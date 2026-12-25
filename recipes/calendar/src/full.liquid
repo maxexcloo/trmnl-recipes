@@ -1,0 +1,71 @@
+<style>
+.cal-head{display:flex;align-items:center;gap:1.4cqh}
+.cal-head .sprite{height:2.8cqh}
+.cal-page{display:grid;grid-template-rows:auto 1fr;width:1.9em;height:1.9em;flex:none;font-size:var(--small);
+  border:var(--frame) solid #000;box-shadow:.4cqh .4cqh 0 #494949;background:#fff}
+.cal-page i{display:block;height:.4em;background:#000}
+.cal-page b{display:grid;place-items:center;line-height:1}
+.cal-page.free{border-color:#494949}.cal-page.free i{background:#929292}
+.cal-rows{display:grid;align-content:space-evenly;min-height:0;overflow:hidden}
+.cal-row{display:grid;grid-template-columns:8ch minmax(0,1fr) auto;align-items:baseline;column-gap:2.4cqh;padding:.5cqh 0}
+.cal-row > *{white-space:nowrap}
+.roomy .cal-row{font-size:var(--title)}
+.cal-what.long{font-size:var(--body)}
+.cal-more{display:none}
+@container (max-height:560px){
+  .roomy .cal-row{font-size:var(--body)}.cal-head .sprite{height:3.6cqh}
+  .cal-what.long{font-size:var(--small)}
+}
+</style>
+<script>
+// Show as many events as fit in each day; the rest become "+N More".
+addEventListener('load', function () { document.fonts.ready.then(function () {
+  document.querySelectorAll('.cal-rows').forEach(function (box) {
+    var rows = box.querySelectorAll('.cal-row'), more = box.querySelector('.cal-more'), k = rows.length;
+    while (box.scrollHeight > box.clientHeight + 1 && k > 1) {
+      rows[--k].style.display = 'none'; more.textContent = '+' + (rows.length - k) + ' More'; more.style.display = 'block';
+    }
+  });
+}); });
+</script>
+{% comment %} Sort key per event: start~summary~who~source~index; an event in several calendars keeps the first. {% endcomment %}
+{% assign names = trmnl.plugin_settings.custom_fields_values.calendars | newline_to_br | strip_newlines | split: '<br />' %}
+{% assign name0 = names[0] | split: ',' | first | strip %}{% assign name1 = names[1] | split: ',' | first | strip %}{% assign name2 = names[2] | split: ',' | first | strip %}
+{% assign keys = '' %}
+{% for ev in IDX_0.data %}{% if ev.start.dateTime %}{% assign s = ev.start.dateTime | date: '%s' %}{% else %}{% assign s = ev.start.date | append: ' 00:00:00' | date: '%s' %}{% endif %}{% assign k = s | append: '~' | append: ev.summary %}{% unless keys contains k %}{% assign keys = keys | append: k | append: '~' | append: name0 | append: '~0~' | append: forloop.index0 | append: '|' %}{% endunless %}{% endfor %}
+{% for ev in IDX_1.data %}{% if ev.start.dateTime %}{% assign s = ev.start.dateTime | date: '%s' %}{% else %}{% assign s = ev.start.date | append: ' 00:00:00' | date: '%s' %}{% endif %}{% assign k = s | append: '~' | append: ev.summary %}{% unless keys contains k %}{% assign keys = keys | append: k | append: '~' | append: name1 | append: '~1~' | append: forloop.index0 | append: '|' %}{% endunless %}{% endfor %}
+{% for ev in IDX_2.data %}{% if ev.start.dateTime %}{% assign s = ev.start.dateTime | date: '%s' %}{% else %}{% assign s = ev.start.date | append: ' 00:00:00' | date: '%s' %}{% endif %}{% assign k = s | append: '~' | append: ev.summary %}{% unless keys contains k %}{% assign keys = keys | append: k | append: '~' | append: name2 | append: '~2~' | append: forloop.index0 | append: '|' %}{% endunless %}{% endfor %}
+{% assign rows = keys | split: '|' | sort %}
+{% assign today = 'now' | date: '%Y-%m-%d' | append: ' 00:00:00' | date: '%s' | plus: 0 %}{% assign weekday = 'now' | date: '%u' | plus: 0 %}
+{% comment %} Count the events overlapping each day first: the counts size the cards and pick the doodles. {% endcomment %}
+{% assign counts = '' %}
+{% for offset in (0..1) %}{% assign d0 = offset | times: 86400 | plus: today %}{% assign d1 = d0 | plus: 86400 %}{% assign n = 0 %}
+  {% for r in rows %}{% assign f = r | split: '~' %}{% assign s = f[0] | plus: 0 %}{% if s < d1 %}
+    {% assign i = f[4] | plus: 0 %}{% if f[3] == '0' %}{% assign ev = IDX_0.data[i] %}{% elsif f[3] == '1' %}{% assign ev = IDX_1.data[i] %}{% else %}{% assign ev = IDX_2.data[i] %}{% endif %}
+    {% if ev.end.dateTime %}{% assign e = ev.end.dateTime | date: '%s' | plus: 0 %}{% elsif ev.end.date %}{% assign e = ev.end.date | append: ' 00:00:00' | date: '%s' | plus: 0 %}{% else %}{% assign e = s | plus: 1 %}{% endif %}
+    {% if e > d0 %}{% assign n = n | plus: 1 %}{% endif %}{% endif %}{% endfor %}
+  {% assign counts = counts | append: n | append: ' ' %}{% endfor %}
+{% assign counts = counts | split: ' ' %}{% assign n0 = counts[0] | plus: 0 %}{% assign n1 = counts[1] | plus: 0 %}{% assign total = n0 | plus: n1 %}
+{% assign w0 = n0 | plus: 2 %}{% if n0 > 6 %}{% assign w0 = 8 %}{% endif %}{% assign w1 = n1 | plus: 2 %}{% if n1 > 6 %}{% assign w1 = 8 %}{% endif %}
+<div class="ds"><div class="ds-page">
+  <header class="ds-head"><h1 class="ds-title">Calendar</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
+  <main class="ds-body{% if total <= 7 %} roomy{% endif %}" style="grid-template-rows:{{ w0 }}fr {{ w1 }}fr">
+    {% for offset in (0..1) %}{% assign n = counts[offset] | plus: 0 %}{% assign wd = weekday | plus: offset %}{% assign d0 = offset | times: 86400 | plus: today %}{% assign d1 = d0 | plus: 86400 %}
+      <section class="blk">
+        <div class="cal-head"><span class="cal-page{% if n == 0 %} free{% endif %}"><i></i><b>{{ d0 | date: '%-d' }}</b></span>
+          {% if wd == 6 or wd == 7 %}{% render 'sprite_doodle_hat', cls: '' %}{% elsif n == 0 %}{% render 'sprite_doodle_free', cls: '' %}{% elsif n >= 4 %}{% render 'sprite_doodle_busy', cls: '' %}{% endif %}
+          <h2 class="lbl">{% if offset == 0 %}Today{% else %}Tomorrow{% endif %}</h2></div>
+        <div class="cal-rows">
+        {% for r in rows %}{% assign f = r | split: '~' %}{% assign s = f[0] | plus: 0 %}{% if s < d1 %}
+          {% assign i = f[4] | plus: 0 %}{% if f[3] == '0' %}{% assign ev = IDX_0.data[i] %}{% elsif f[3] == '1' %}{% assign ev = IDX_1.data[i] %}{% else %}{% assign ev = IDX_2.data[i] %}{% endif %}
+          {% if ev.end.dateTime %}{% assign e = ev.end.dateTime | date: '%s' | plus: 0 %}{% elsif ev.end.date %}{% assign e = ev.end.date | append: ' 00:00:00' | date: '%s' | plus: 0 %}{% else %}{% assign e = s | plus: 1 %}{% endif %}
+          {% if e > d0 %}<div class="cal-row"><span>{% if ev.start.dateTime and s >= d0 %}{{ s | date: '%H:%M' }}{% else %}All Day{% endif %}</span><span class="cal-what{% if ev.summary.size > 30 %} long{% endif %}">{{ ev.summary | escape }}</span><span class="sm">{{ f[2] }}</span></div>{% endif %}
+        {% endif %}{% endfor %}
+        <p class="cal-more"></p>
+        {% if n == 0 %}<p>Nothing On</p>{% endif %}
+        </div>
+      </section>
+    {% endfor %}
+  </main>
+  <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>
+</div></div>

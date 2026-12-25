@@ -1,0 +1,19 @@
+id: 3bf8f05b-8070-447e-8fc8-4895d131893d
+name: Planes Overhead
+strategy: polling
+refresh_interval: 15
+no_screen_padding: "yes"
+polling_url: |-
+  {%- assign home = location | split: ',' -%}
+  https://opensky-network.org/api/states/all?lamin={{ home[0] | minus: 0.125 }}&lomin={{ home[1] | minus: 0.15 }}&lamax={{ home[0] | plus: 0.125 }}&lomax={{ home[1] | plus: 0.15 }}
+polling_verb: get
+custom_fields:
+  - keyname: location
+    name: Location
+    field_type: lat_lon
+    default: -33.8688,151.2093
+  - keyname: outline
+    name: Map Outline
+    field_type: text
+    description: "A coastline or river to draw on the radar, as points in kilometres east,south of the location: -9,-1 0,0.5 9,3"
+    optional: true

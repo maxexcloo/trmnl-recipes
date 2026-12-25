@@ -1,0 +1,43 @@
+<style>
+.rooms .ds-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.rooms .col{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(var(--gap) + var(--shadow));min-height:0}
+.rooms .air .row{grid-template-columns:minmax(0,1fr) auto auto;column-gap:4cqh}
+.rooms .air .row > :not(:first-child){text-align:right}
+.rooms .shut{place-self:center start}
+@container (max-height:560px){.rooms .minor,.rooms .closed{display:none}.rooms .shut{font-size:var(--body)}}
+</style>
+{% assign hour = 'now' | date: '%H' | plus: 0 %}
+{% assign settings = trmnl.plugin_settings.custom_fields_values %}
+{% assign rooms = settings.rooms | newline_to_br | strip_newlines | split: '<br />' %}{% assign openings = settings.openings | newline_to_br | strip_newlines | split: '<br />' %}{% assign people = settings.people | newline_to_br | strip_newlines | split: '<br />' %}
+{% assign climate = states[settings.climate] %}{% assign lock = states[settings.front_door_lock] %}{% assign door = states[settings.front_door_sensor] %}
+<div class="ds"><div class="ds-page rooms">
+  <header class="ds-head"><h1 class="ds-title">Rooms</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
+  <main class="ds-body">
+    <section class="blk blk-bare"><div class="list air">
+      {% for room in rooms %}{% assign f = room | split: ',' %}{% assign id = f[1] | strip %}{% assign t = states[id].state %}{% assign id = f[2] | strip %}{% assign h = states[id].state %}
+      <div class="row{% if f[3] contains 'large' %} minor{% endif %}"><span>{{ f[0] | strip | escape }}</span><span>{% if t != 'unavailable' and t != 'unknown' and t != nil %}{{ t | plus: 0 | round: 1 }}°{% else %}—{% endif %}</span><span>{% if h != 'unavailable' and h != 'unknown' and h != nil %}{{ h | plus: 0 | round }}%{% else %}—{% endif %}</span></div>{% endfor %}
+    </div></section>
+    <div class="col">
+      <section class="blk"><h2 class="lbl">Aircon</h2>
+        <b class="val">{% if climate.state == 'off' or climate.attributes.temperature == nil %}Off{% else %}{{ climate.attributes.temperature }}° {{ climate.state | replace: '_', ' ' | capitalize }}{% endif %}</b>
+      </section>
+      {% if door.state == 'on' %}{% assign front = 'Open' %}{% elsif lock.state == 'locked' %}{% assign front = 'Locked' %}{% else %}{% assign front = lock.state | default: '—' | capitalize %}{% endif %}
+      {% assign open = false %}{% if front != 'Locked' %}{% assign open = true %}{% endif %}{% for opening in openings %}{% assign id = opening | split: ',' | last | strip %}{% if states[id].state != 'off' %}{% assign open = true %}{% endif %}{% endfor %}
+      <section class="blk"><h2 class="lbl">Doors &amp; Windows</h2>
+        {% if open %}<div class="list">
+          <div class="row{% if front == 'Locked' %} closed{% endif %}"><span>Front Door</span>{% if front == 'Locked' %}<span>Locked</span>{% else %}<b>{{ front }}</b>{% endif %}</div>
+          {% for opening in openings %}{% assign f = opening | split: ',' %}{% assign id = f[1] | strip %}{% assign s = states[id].state %}
+          <div class="row{% if s == 'off' %} closed{% endif %}"><span>{{ f[0] | strip | escape }}</span>{% if s == 'on' %}<b>Open</b>{% elsif s == 'off' %}<span>Closed</span>{% else %}<span>—</span>{% endif %}</div>{% endfor %}
+        </div>{% else %}<b class="val shut">All Closed</b>{% endif %}
+      </section>
+      <section class="blk"><div class="blk-head"><h2 class="lbl">People</h2>{% if states[settings.away_mode].state == 'on' %}<span class="sm">Away Mode</span>{% elsif states[settings.guest_mode].state == 'on' %}<span class="sm">Guests</span>{% endif %}</div>
+        <div class="list">
+          {% for person in people %}{% assign f = person | split: ',' %}{% assign id = f[1] | strip %}{% assign s = states[id].state %}
+          <div class="row"><span>{{ f[0] | strip | escape }}</span><span>{% if s == 'home' %}Home{% elsif s == 'not_home' %}Away{% else %}{{ s | replace: '_', ' ' | capitalize }}{% endif %}</span></div>{% endfor %}
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>
+  {% if hour >= 22 or hour < 6 %}{% render 'sprite_mouse_sleep', cls: 'friend' %}{% else %}{% render 'sprite_mouse', cls: 'friend' %}{% endif %}
+</div></div>

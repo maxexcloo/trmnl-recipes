@@ -1,0 +1,35 @@
+# Operations
+[tasks.build]
+description = "Build An Importable Zip Of Every Recipe"
+run = '''
+set -eu
+rm -rf dist
+mkdir dist
+for recipe in recipes/*; do
+  (cd "$recipe/src" && python3 -m zipfile -c "../../../dist/${recipe#recipes/}.zip" *)
+done
+'''
+
+[tasks.preview]
+description = "Preview A Recipe On http://localhost:4567"
+usage = 'arg "<recipe>"'
+run = '''
+engine=$(command -v podman || command -v docker)
+"$engine" run --rm --init --interactive --publish 127.0.0.1:4567:4567 --security-opt label=disable \
+  --volume "$PWD:/repo" --workdir "/repo/recipes/$usage_recipe" docker.io/trmnl/trmnlp serve
+'''
+
+[tasks.upload]
+depends = ["build"]
+description = "Update Recipes In LaraPaper"
+usage = 'arg "<recipe>" var=#true'
+run = '''
+set -eu
+for recipe in $usage_recipe; do
+  id=$(sed -n 's/^id: //p' "recipes/$recipe/src/settings.yml")
+  printf 'header = "Authorization: Bearer %s"\n' "$LARAPAPER_TOKEN" |
+    curl --config - --fail --silent --show-error --output /dev/null --header "Accept: application/json" \
+      --form "file=@dist/$recipe.zip;type=application/zip" "$LARAPAPER_URL/api/plugin_settings/$id/archive"
+  echo "Updated $recipe"
+done
+'''

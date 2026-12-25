@@ -1,0 +1,23 @@
+# Sample data, so the preview works without the real services.
+custom_fields:
+  warnings: sensor.home_warnings
+  weather: weather.home
+  air_quality: sensor.home_air_quality_index
+variables:
+  IDX_0:
+    state: "1"
+    attributes:
+      warnings:
+        - short_title: Flood Watch
+          expiry_time: "2026-01-01T09:00:00+00:00"
+  IDX_1:
+    state: rainy
+    attributes:
+      temperature: 24
+      apparent_temperature: 26.2
+      fire_danger: High
+      uv_index: 11
+      uv_category: extreme
+      extended_text: Cloudy with a high chance of showers and a possible storm in the afternoon.
+  IDX_2:
+    state: "31"

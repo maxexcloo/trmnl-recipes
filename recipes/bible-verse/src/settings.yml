@@ -1,0 +1,7 @@
+id: 594390b8-e76d-4636-a58c-abe76d9e602c
+name: Bible Verse
+strategy: polling
+refresh_interval: 1440
+no_screen_padding: "yes"
+polling_url: https://beta.ourmanna.com/api/v1/get?format=json&order=daily
+polling_verb: get

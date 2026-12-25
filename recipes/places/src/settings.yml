@@ -1,0 +1,9 @@
+id: 732a83c7-6205-4d73-82f2-5e3031ba9850
+name: Places
+strategy: polling
+refresh_interval: 1440
+no_screen_padding: "yes"
+polling_url: |-
+  https://atlas-obscura-potd-staging.slowtech.workers.dev/api/place-of-the-day
+  https://raw.githubusercontent.com/michaelkurath/TRMNL-BUILT/main/data/trmnl.json
+polling_verb: get

@@ -1,0 +1,5 @@
+id: 0a8af475-361d-482e-9449-198e34a2862e
+name: Word of the Day
+strategy: static
+refresh_interval: 1440
+no_screen_padding: "yes"

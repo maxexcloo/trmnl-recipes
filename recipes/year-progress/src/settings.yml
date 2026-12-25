@@ -1,0 +1,5 @@
+id: b3337c99-4b47-48b7-9393-bacac7f2a0de
+name: Year Progress
+strategy: static
+refresh_interval: 60
+no_screen_padding: "yes"

@@ -1,0 +1,7 @@
+id: fd27e44e-9419-427a-a669-79a607b76c13
+name: XKCD
+strategy: polling
+refresh_interval: 360
+no_screen_padding: "yes"
+polling_url: https://xkcd.com/info.0.json
+polling_verb: get

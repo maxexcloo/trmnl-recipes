@@ -1,0 +1,6 @@
+{% assign art = data[0] %}{% assign maker = art.creators[0].description | split: ' (' | first %}
+<div class="ds"><div class="md">
+  <img class="md-img image-dither" src="{{ art.images.print.url | default: art.images.web.url | escape }}" alt="">
+  <div class="md-col"><div class="md-words"><h2 class="md-name">{{ art.title | escape }}</h2></div>
+    <p class="md-cap">{% if maker != blank %}<span>{{ maker | escape }}</span>{% endif %}<span>{{ art.creation_date | escape }}</span></p></div>
+</div></div>

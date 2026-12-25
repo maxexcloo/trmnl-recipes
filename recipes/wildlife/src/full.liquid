@@ -1,0 +1,7 @@
+{% assign pick = results[0] %}{% for r in results %}{% if r.taxon.preferred_common_name %}{% assign pick = r %}{% break %}{% endif %}{% endfor %}
+{% assign taxon = pick.taxon %}
+<div class="ds"><div class="md crop">
+  <img class="md-img image-dither" src="{{ pick.photos[0].url | replace: 'square', 'large' | escape }}" alt="">
+  <div class="md-col"><div class="md-words"><h2 class="md-name">{{ taxon.preferred_common_name | default: taxon.name | escape }}</h2><p class="md-text">Spotted near {{ trmnl.plugin_settings.custom_fields_values.place | escape }} this week</p></div>
+    {% if taxon.preferred_common_name %}<p class="md-cap"><span><i>{{ taxon.name | escape }}</i></span></p>{% endif %}</div>
+</div></div>

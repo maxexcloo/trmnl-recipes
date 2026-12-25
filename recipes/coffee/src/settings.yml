@@ -1,0 +1,5 @@
+id: cfe5f10e-9a1f-4581-b1e4-670c45a7cec6
+name: Coffee
+strategy: static
+refresh_interval: 1440
+no_screen_padding: "yes"

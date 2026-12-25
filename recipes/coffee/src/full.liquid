@@ -1,0 +1,52 @@
+<style>
+.cf{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:calc(var(--pad) * 2);min-height:0}
+.cf-glass{height:100%;width:auto;aspect-ratio:220/340;min-height:0}
+.cf-words{display:grid;align-content:center;gap:var(--gap);min-width:0}
+.cf-name{font-size:min(var(--hero),calc(44cqw / (var(--chars) * .62)));line-height:1;white-space:nowrap}
+.cf-about{line-height:1.3}
+.cf .row{align-items:center}.cf .row > span:first-child{display:flex;align-items:center;gap:1.4cqh}
+.cf-key{width:1em;height:1em;border:var(--frame) solid #000;flex:none}
+@container (max-height:560px){.cf-name{font-size:min(var(--big),calc(44cqw / (var(--chars) * .62)))}}
+</style>
+{% comment %} One drink a day; layers bottom to top as name:fill:ml, drawn to scale in a 260 ml tumbler. {% endcomment %}
+{% assign n = 'now' | date: '%j' | plus: 0 | modulo: 16 %}
+{% case n %}
+{% when 0 %}{% assign drink = 'Espresso' %}{% assign about = 'A short, concentrated shot with a layer of crema.' %}{% assign layers = 'Espresso:#242424:30' %}
+{% when 1 %}{% assign drink = 'Ristretto' %}{% assign about = 'A shorter, sweeter espresso pulled with less water.' %}{% assign layers = 'Espresso:#242424:20' %}
+{% when 2 %}{% assign drink = 'Lungo' %}{% assign about = 'A long-pulled espresso: more water through the same coffee.' %}{% assign layers = 'Espresso:#242424:60' %}
+{% when 3 %}{% assign drink = 'Macchiato' %}{% assign about = 'Espresso “stained” with a dollop of milk foam.' %}{% assign layers = 'Espresso:#242424:30,Foam:#fff:15' %}
+{% when 4 %}{% assign drink = 'Piccolo' %}{% assign about = 'A ristretto topped with warm milk in a small glass.' %}{% assign layers = 'Espresso:#242424:20,Milk:#dbdbdb:70,Foam:#fff:10' %}
+{% when 5 %}{% assign drink = 'Cortado' %}{% assign about = 'Equal parts espresso and warm milk, little foam.' %}{% assign layers = 'Espresso:#242424:30,Milk:#dbdbdb:30' %}
+{% when 6 %}{% assign drink = 'Flat White' %}{% assign about = 'A double shot with silky, thinly textured milk.' %}{% assign layers = 'Espresso:#242424:60,Milk:#dbdbdb:100,Foam:#fff:10' %}
+{% when 7 %}{% assign drink = 'Cappuccino' %}{% assign about = 'Espresso, steamed milk and a deep cap of foam.' %}{% assign layers = 'Espresso:#242424:30,Milk:#dbdbdb:60,Foam:#fff:60' %}
+{% when 8 %}{% assign drink = 'Latte' %}{% assign about = 'A milky, mellow coffee with a thin layer of foam.' %}{% assign layers = 'Espresso:#242424:30,Milk:#dbdbdb:200,Foam:#fff:20' %}
+{% when 9 %}{% assign drink = 'Long Black' %}{% assign about = 'Espresso poured over hot water to keep the crema.' %}{% assign layers = 'Water:#929292:120,Espresso:#242424:60' %}
+{% when 10 %}{% assign drink = 'Americano' %}{% assign about = 'Espresso lengthened with hot water poured on top.' %}{% assign layers = 'Espresso:#242424:60,Water:#929292:120' %}
+{% when 11 %}{% assign drink = 'Mocha' %}{% assign about = 'A latte with chocolate stirred through.' %}{% assign layers = 'Chocolate:#494949:20,Espresso:#242424:30,Milk:#dbdbdb:150,Foam:#fff:20' %}
+{% when 12 %}{% assign drink = 'Affogato' %}{% assign about = 'A scoop of vanilla ice cream drowned in espresso.' %}{% assign layers = 'Ice Cream:#fff:60,Espresso:#242424:30' %}
+{% when 13 %}{% assign drink = 'Vienna' %}{% assign about = 'A double shot crowned with whipped cream.' %}{% assign layers = 'Espresso:#242424:60,Cream:#fff:60' %}
+{% when 14 %}{% assign drink = 'Cold Brew' %}{% assign about = 'Coffee steeped cold for hours, served over ice.' %}{% assign layers = 'Cold Brew:#494949:180,Ice:#b6b6b6:60' %}
+{% when 15 %}{% assign drink = 'Iced Latte' %}{% assign about = 'Espresso and cold milk poured over ice.' %}{% assign layers = 'Espresso:#242424:30,Milk:#dbdbdb:150,Ice:#b6b6b6:60' %}
+{% endcase %}
+{% assign layers = layers | split: ',' %}
+{% assign hour = 'now' | date: '%H' | plus: 0 %}
+<div class="ds"><div class="ds-page">
+  <header class="ds-head"><h1 class="ds-title">Coffee</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
+  <main class="ds-body">
+    <section class="blk blk-bare"><div class="cf">
+      <svg class="cf-glass" viewBox="0 0 220 340" aria-hidden="true">
+        <defs><clipPath id="cf-clip"><path d="M10 10H210L188 330H32Z"/></clipPath></defs>
+        <g clip-path="url(#cf-clip)">{% assign y = 330.0 %}{% for l in layers %}{% assign f = l | split: ':' %}{% assign h = f[2] | times: 310.0 | divided_by: 260 %}{% assign y = y | minus: h %}
+          <rect x="0" y="{{ y }}" width="220" height="{{ h }}" fill="{{ f[1] }}"/><line x1="0" x2="220" y1="{{ y }}" y2="{{ y }}" stroke="#000" stroke-width="3"/>{% endfor %}</g>
+        <path d="M10 10H210L188 330H32Z" fill="none" stroke="#000" stroke-width="6" stroke-linejoin="round"/>
+      </svg>
+      <div class="cf-words">
+        <h2 class="cf-name" style="--chars:{{ drink.size }}">{{ drink }}</h2>
+        <p class="cf-about">{{ about }}</p>
+        <div class="list">{% for l in layers reversed %}{% assign f = l | split: ':' %}
+          <div class="row"><span><i class="cf-key" style="background:{{ f[1] }}"></i>{{ f[0] }}</span><span>{{ f[2] }} ml</span></div>{% endfor %}</div>
+      </div>
+    </div></section>
+  </main>
+  {% if hour >= 5 and hour < 12 %}{% render 'sprite_cup_steam', cls: 'friend' %}{% else %}{% render 'sprite_cup', cls: 'friend' %}{% endif %}
+</div></div>

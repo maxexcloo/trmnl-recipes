@@ -1,0 +1,6 @@
+id: 8dbc1a6f-873a-4992-b798-fd5e72a62a7e
+name: Ducks
+strategy: static
+refresh_interval: 1440
+no_screen_padding: "yes"
+framework_version: 2.3.7

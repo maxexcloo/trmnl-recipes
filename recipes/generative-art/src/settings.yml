@@ -1,0 +1,5 @@
+id: b2c08b9f-03ff-4cd6-b9f4-a7bdbabd9fca
+name: Generative Art
+strategy: static
+refresh_interval: 1440
+no_screen_padding: "yes"

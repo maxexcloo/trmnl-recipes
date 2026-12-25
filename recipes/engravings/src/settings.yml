@@ -1,0 +1,7 @@
+id: 7088ed88-b400-44b7-bf68-0fe566443e84
+name: Engravings
+strategy: polling
+refresh_interval: 1440
+no_screen_padding: "yes"
+polling_url: "https://openaccess-api.clevelandart.org/api/artworks/?type=Print&q=engraving&cc0=1&has_image=1&limit=1&skip={{ 'now' | date: '%j' | plus: 0 | times: 37 | modulo: 2400 }}"
+polling_verb: get

@@ -1,0 +1,48 @@
+id: 27d37851-884f-4c68-96b8-db269ee98bd6
+name: Appliances
+strategy: polling
+refresh_interval: 15
+no_screen_padding: "yes"
+polling_url: |-
+  {%- assign entities = plugs | append: ',' | append: machines | append: ',' | append: vacuum | append: ',' | append: vacuum_parts | append: ',' | append: bill | append: ',' | append: price | newline_to_br | strip_newlines | replace: '<br />', ',' | split: ',' -%}
+  {% for entity in entities %}{% assign id = entity | strip %}{% if id contains '.' %}
+  {{ home_assistant_url }}/api/states/{{ id }}
+  {% endif %}{% endfor %}
+  {% capture counters %}{% for entity in entities %}{% assign id = entity | strip %}{% if id contains 'counter.' %}{{ id }},{% endif %}{% endfor %}{% endcapture %}
+  {{ home_assistant_url }}/api/history/period/{{ 'now' | date: '%s' | minus: 1209600 | date: '%Y-%m-%d' }}T00:00:00?filter_entity_id={{ counters | split: ',' | join: ',' }}&minimal_response&no_attributes&end_time={{ 'now' | date: '%s' | plus: 86400 | date: '%Y-%m-%d' }}T00:00:00
+polling_verb: get
+polling_headers: Authorization=Bearer {{ home_assistant_token }}
+custom_fields:
+  - keyname: home_assistant_url
+    name: Home Assistant URL
+    field_type: url
+    default: http://homeassistant.local:8123
+  - keyname: home_assistant_token
+    name: Home Assistant Token
+    field_type: password
+    description: Long-lived access token; a read-only user is enough.
+  - keyname: plugs
+    name: Plugs
+    field_type: text
+    description: "One per line: name, power sensor in watts."
+  - keyname: machines
+    name: Machines
+    field_type: text
+    description: "Up to three, one per line: name, power sensor, counter of finished cycles."
+  - keyname: vacuum
+    name: Vacuum
+    field_type: string
+    description: Name, vacuum, sensor for the end of the last clean.
+  - keyname: vacuum_parts
+    name: Vacuum Parts
+    field_type: text
+    description: "One per line: name, sensor for the time left."
+    optional: true
+  - keyname: bill
+    name: Electricity Bill Sensor
+    field_type: string
+    description: Cost of the last 30 days.
+  - keyname: price
+    name: Electricity Price Sensor
+    field_type: string
+    description: Price per kWh.

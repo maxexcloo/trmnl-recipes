@@ -1,0 +1,14 @@
+{% assign scenes = 'Howls Moving Castle_11|Howls Moving Castle_16|Howls Moving Castle_40|Kikis Delivery Service_1|Kikis Delivery Service_11|Kikis Delivery Service_38|Laputa Castle in the Sky_1|Laputa Castle in the Sky_38|Laputa Castle in the Sky_40|Ponyo on the Cliff by the Sea_30|Ponyo on the Cliff by the Sea_35|Ponyo on the Cliff by the Sea_40|Porco Rosso_1|Porco Rosso_2|Porco Rosso_26|Princess Mononoke_24|Princess Mononoke_3|Princess Mononoke_33' | split: '|' %}
+{% assign scene = scenes | sample %}{% assign film = scene | split: '_' | first %}
+{% case film %}
+  {% when 'Howls Moving Castle' %}{% assign film = 'Howl’s Moving Castle' %}{% assign year = '2004' %}
+  {% when 'Kikis Delivery Service' %}{% assign film = 'Kiki’s Delivery Service' %}{% assign year = '1989' %}
+  {% when 'Laputa Castle in the Sky' %}{% assign film = 'Castle in the Sky' %}{% assign year = '1986' %}
+  {% when 'Ponyo on the Cliff by the Sea' %}{% assign film = 'Ponyo' %}{% assign year = '2008' %}
+  {% when 'Porco Rosso' %}{% assign year = '1992' %}
+  {% when 'Princess Mononoke' %}{% assign year = '1997' %}
+{% endcase %}
+<div class="ds"><div class="md crop">
+  <img class="md-img image-dither" src="https://raw.githubusercontent.com/aziac/trmnl-ghibli-backgrounds/main/data/{{ scene | replace: ' ', '%20' }}.png" alt="">
+  <div class="md-col"><p class="md-cap"><span>{{ film }}</span><span>{{ year }}</span></p></div>
+</div></div>

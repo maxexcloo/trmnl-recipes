@@ -1,0 +1,13 @@
+{% comment %} Alternates daily between Atlas Obscura's place of the day (IDX_0) and a landmark from the built-world list (IDX_1). {% endcomment %}
+{% assign odd = 'now' | date: '%j' | plus: 0 | modulo: 2 %}{% assign items = IDX_1.items %}
+{% if items.size == 0 or odd == 0 and IDX_0.image_url %}
+  {% assign src = IDX_0.image_url %}{% assign what = IDX_0.title %}{% assign where = nil %}
+{% else %}
+  {% assign day = 'now' | date: '%j' | plus: 0 %}{% assign pick = day | modulo: items.size %}{% assign site = items[pick] %}
+  {% assign src = site.artwork.landscape | default: site.artwork.wide | prepend: 'https://raw.githubusercontent.com/michaelkurath/TRMNL-BUILT/main/' %}
+  {% assign what = site.name %}{% assign where = site.location %}{% if site.year %}{% assign where = where | append: ' · ' | append: site.year %}{% endif %}
+{% endif %}
+<div class="ds"><div class="md crop">
+  <img class="md-img image-dither" src="{{ src | escape }}" alt="">
+  <div class="md-col"><p class="md-cap"><span>{{ what | escape }}</span>{% if where %}<span>{{ where | escape }}</span>{% endif %}</p></div>
+</div></div>

@@ -1,0 +1,9 @@
+id: 0e759c78-479f-436e-be36-e8cd6da10afc
+name: TV Quotes
+strategy: polling
+refresh_interval: 60
+no_screen_padding: "yes"
+polling_url: |-
+  https://thesimpsonsapi.com/api/characters?page=1
+  https://officeapi.akashrajpurohit.com/quote/random
+polling_verb: get

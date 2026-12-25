@@ -1,0 +1,31 @@
+id: 79c122e5-21b0-4df9-b5dc-95bbbabf01eb
+name: Calendar
+strategy: polling
+refresh_interval: 15
+no_screen_padding: "yes"
+polling_url: |-
+  {%- assign today = 'now' | date: '%Y-%m-%d' -%}
+  {%- assign day_after_tomorrow = today | append: ' 12:00:00' | date: '%s' | plus: 172800 | date: '%Y-%m-%d' -%}
+  {%- assign start_tz = today | append: ' 00:00:00' | date: '%z' -%}
+  {%- assign range_start = today | append: 'T00:00:00' | append: start_tz | url_encode -%}
+  {%- assign end_tz = day_after_tomorrow | append: ' 00:00:00' | date: '%z' -%}
+  {%- assign range_end = day_after_tomorrow | append: 'T00:00:00' | append: end_tz | url_encode -%}
+  {%- assign calendars = calendars | newline_to_br | strip_newlines | split: '<br />' -%}
+  {% for i in (0..2) %}{% assign calendar = calendars[i] | default: calendars[0] | split: ',' %}
+  {{ home_assistant_url }}/api/calendars/{{ calendar[1] | strip }}?start={{ range_start }}&end={{ range_end }}
+  {% endfor %}
+polling_verb: get
+polling_headers: Authorization=Bearer {{ home_assistant_token }}
+custom_fields:
+  - keyname: home_assistant_url
+    name: Home Assistant URL
+    field_type: url
+    default: http://homeassistant.local:8123
+  - keyname: home_assistant_token
+    name: Home Assistant Token
+    field_type: password
+    description: Long-lived access token; a read-only user is enough.
+  - keyname: calendars
+    name: Calendars
+    field_type: text
+    description: "Up to three, one per line: name, calendar. An event in several shows the first name."

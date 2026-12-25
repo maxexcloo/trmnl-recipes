@@ -1,0 +1,5 @@
+id: 770391d9-9835-42fc-92b8-8b08ee5d07aa
+name: Haiku
+strategy: static
+refresh_interval: 1440
+no_screen_padding: "yes"

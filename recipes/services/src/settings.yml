@@ -1,0 +1,35 @@
+id: 59b1a7bb-4d7b-40f1-a173-361f206faa9c
+name: Services
+strategy: polling
+refresh_interval: 15
+no_screen_padding: "yes"
+polling_url: |-
+  {{ gatus_url }}/api/v1/endpoints/statuses
+  {{ prometheus_url }}/api/v1/query?query=max%20by%20%28namespace%29%20%28time%28%29%20-%20kube_cronjob_status_last_successful_time%7Bcronjob%3D~%22.%2B-backup%22%7D%29
+  {{ prometheus_url }}/api/v1/query?query=max%20by%20%28namespace%29%20%28time%28%29%20-%20barman_cloud_cloudnative_pg_io_last_available_backup_timestamp%29
+  {{ prometheus_url }}/api/v1/query?query=kube_node_status_condition%7Bcondition%3D%22Ready%22%2Cstatus%3D%22true%22%7D
+  {{ prometheus_url }}/api/v1/query?query=sum%20by%20%28namespace%29%20%28kube_pod_status_phase%7Bphase%3D~%22Pending%7CFailed%7CUnknown%22%7D%29%20%3E%200
+  {{ prometheus_url }}/api/v1/query?query=sum%28kube_pod_status_phase%7Bphase%3D%22Running%22%7D%29
+  {{ alerts_url | default: prometheus_url }}/api/v1/alerts
+  {{ inventory_url }}
+polling_verb: get
+custom_fields:
+  - keyname: gatus_url
+    name: Gatus URL
+    field_type: url
+    placeholder: https://status.example.com
+  - keyname: prometheus_url
+    name: Prometheus URL
+    field_type: url
+    description: Prometheus or VictoriaMetrics with kube-state-metrics.
+    placeholder: http://prometheus:9090
+  - keyname: alerts_url
+    name: Alerts URL
+    field_type: url
+    description: Only if alerts are served elsewhere, such as vmalert.
+    optional: true
+  - keyname: inventory_url
+    name: Inventory URL
+    field_type: url
+    description: JSON list of machines and services; those marked unmonitored are left out.
+    optional: true

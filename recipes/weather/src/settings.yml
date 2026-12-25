@@ -1,0 +1,14 @@
+id: 7b863343-61e8-43a4-a856-b34e1525a45a
+name: Weather
+strategy: polling
+refresh_interval: 30
+no_screen_padding: "yes"
+polling_url: |-
+  {%- assign home = location | split: ',' -%}
+  https://api.open-meteo.com/v1/forecast?latitude={{ home[0] }}&longitude={{ home[1] }}&timezone=auto&current=temperature_2m,apparent_temperature,weather_code,is_day,relative_humidity_2m,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=6
+polling_verb: get
+custom_fields:
+  - keyname: location
+    name: Location
+    field_type: lat_lon
+    default: -33.8688,151.2093

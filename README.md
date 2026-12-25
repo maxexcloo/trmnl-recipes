@@ -1,0 +1,90 @@
+# TRMNL Recipes
+
+E-paper recipes for [LaraPaper](https://github.com/usetrmnl/larapaper), the
+self-hosted TRMNL server, in one pixel-art style. They fit 800 × 480 up to
+1872 × 1404 screens.
+
+## Usage
+
+1. Download a recipe below.
+2. In LaraPaper's recipes, choose **Import Recipe Archive**, then fill in the
+   recipe's settings.
+3. Add it to a playlist.
+
+Importing a newer zip updates the recipe and keeps its settings.
+
+| Recipe                                                                                                        | Shows                                      | Needs                                             |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------- |
+| [Alerts](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/alerts.zip)                     | Weather warnings, air quality and forecast | Home Assistant, Bureau of Meteorology integration |
+| [Appliances](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/appliances.zip)             | Energy use, machines and vacuum            | Home Assistant                                    |
+| [Bible Verse](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/bible-verse.zip)           | Verse of the day                           |                                                   |
+| [Calendar](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/calendar.zip)                 | Today's and tomorrow's events              | Home Assistant                                    |
+| [City Weather](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/city-weather.zip)         | Sydney and Seoul side by side              |                                                   |
+| [Coffee](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/coffee.zip)                     | A coffee drink a day                       |                                                   |
+| [Departures](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/departures.zip)             | Next trains and ferries                    | Home Assistant, Transport NSW integration         |
+| [Dogs](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/dogs.zip)                         | Breed and fact of the day                  |                                                   |
+| [Ducks](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/ducks.zip)                       | Duck of the day                            |                                                   |
+| [Engravings](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/engravings.zip)             | Public domain engravings                   |                                                   |
+| [Fuel](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/fuel.zip)                         | Nearby fuel prices                         | A location in New South Wales                     |
+| [Generative Art](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/generative-art.zip)     | New pattern every day                      |                                                   |
+| [Ghibli Scenes](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/ghibli-scenes.zip)       | Studio Ghibli film scenes                  |                                                   |
+| [Haiku](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/haiku.zip)                       | Haiku through the Australian seasons       |                                                   |
+| [Modern Art](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/modern-art.zip)             | Modern artwork of the day                  |                                                   |
+| [Network](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/network.zip)                   | Internet speed, UPS and backups            | Home Assistant                                    |
+| [Photo of the Day](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/photo-of-the-day.zip) | Photo of the day                           |                                                   |
+| [Places](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/places.zip)                     | Remarkable places                          |                                                   |
+| [Planes Overhead](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/planes-overhead.zip)   | Radar of nearby aircraft                   | Location                                          |
+| [Pokémon](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/pokemon.zip)                   | Random Pokémon                             |                                                   |
+| [Rooms](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/rooms.zip)                       | Climate, doors, windows and people         | Home Assistant                                    |
+| [Services](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/services.zip)                 | Uptime checks and cluster health           | Gatus and Prometheus                              |
+| [Shopping List](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/shopping-list.zip)       | Open shopping list items                   | Home Assistant                                    |
+| [Sky](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/sky.zip)                           | Moon, sun and tides                        | Location                                          |
+| [TV Quotes](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/tv-quotes.zip)               | The Simpsons and The Office                |                                                   |
+| [Weather](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/weather.zip)                   | Current weather and forecast               | Location                                          |
+| [Wildlife](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/wildlife.zip)                 | Recent sightings nearby                    | Location                                          |
+| [Word of the Day](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/word-of-the-day.zip)   | Uncommon English words                     |                                                   |
+| [XKCD](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/xkcd.zip)                         | Latest comic                               |                                                   |
+| [Year Progress](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/year-progress.zip)       | How much of the year has passed            |                                                   |
+
+Recipes for Home Assistant need its URL and a long-lived access token; use a
+read-only user. Appliances, Departures, Planes Overhead and Rooms also need
+LaraPaper's JavaScript
+[transforms](https://github.com/usetrmnl/larapaper/blob/main/docs/docs/usage/transform.md).
+
+## Development
+
+Install the
+[shared Mise configuration](https://github.com/maxexcloo/dotfiles#shared-tools--tasks)
+and Podman or Docker.
+
+```sh
+mise run preview weather  # live preview with trmnlp on http://localhost:4567
+mise run build            # build every zip into dist/
+mise run upload weather   # update LaraPaper; set LARAPAPER_URL and LARAPAPER_TOKEN
+```
+
+Pick a screen size in the preview. Recipes that need your own services preview
+with the sample data in their `.trmnlp.yml`.
+
+## Sources
+
+Images, quotes and data are fetched when a recipe runs, are not part of this
+repository and belong to their owners:
+
+- **Art:** Cleveland Museum of Art (Engravings),
+  [Modern Art of the Day](https://trmnlplugins.xyz)
+- **Data:** adsbdb, FuelCheck NSW, iNaturalist, Open-Meteo, OpenSky Network,
+  SunriseSunset.io
+- **Entertainment:** PokéGen, The Office API, The Simpsons API,
+  [Studio Ghibli Backgrounds](https://github.com/aziac/trmnl-ghibli-backgrounds),
+  xkcd
+- **Photos:** Atlas Obscura, National Geographic, random-d.uk,
+  [TRMNL Built](https://github.com/michaelkurath/TRMNL-BUILT), Wikimedia Commons
+- **Words:** Dog API, OurManna
+
+The font is [Departure Mono](https://departuremono.com), and images pass through
+wsrv.nl or i0.wp.com for resizing.
+
+## Licence
+
+AGPL-3.0 - see [LICENSE](LICENSE).

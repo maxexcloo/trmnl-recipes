@@ -1,0 +1,24 @@
+{% assign hour = 'now' | date: '%H' | plus: 0 %}
+<div class="ds"><div class="ds-page">
+  <header class="ds-head"><h1 class="ds-title">Network</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
+  <main class="ds-body" style="grid-template-rows:1fr 1fr">
+    <section class="blk"><h2 class="lbl">Internet</h2>
+      <div class="stats">
+        <div class="stat"><span class="sm">Status</span><b class="val">{% if IDX_3.state == 'on' %}Online{% else %}Offline{% endif %}</b><span class="sm">&nbsp;</span></div>
+        <div class="stat"><span class="sm">Download</span><b class="val">{{ IDX_0.state | plus: 0 | round }}</b><span class="sm">Mbit/s</span></div>
+        <div class="stat"><span class="sm">Upload</span><b class="val">{{ IDX_1.state | plus: 0 | round }}</b><span class="sm">Mbit/s</span></div>
+        <div class="stat"><span class="sm">Ping</span><b class="val">{{ IDX_2.state | plus: 0 | round }}</b><span class="sm">ms</span></div>
+      </div>
+    </section>
+    <section class="blk"><h2 class="lbl">Power &amp; Backups</h2>
+      <div class="stats">
+        <div class="stat"><span class="sm">UPS</span><b class="val">{{ IDX_4.state | default: '—' }}</b><span class="sm">Load {{ IDX_7.state | plus: 0 | round }}%</span></div>
+        <div class="stat"><span class="sm">Battery</span><b class="val">{{ IDX_5.state | plus: 0 | round }}%</b><span class="sm">{{ IDX_6.state | plus: 0 | divided_by: 60 | round }} min</span></div>
+        <div class="stat"><span class="sm">Backups</span><b class="val">{% if IDX_8.state == 'off' %}Fresh{% elsif IDX_8.state == 'on' %}Stale{% else %}—{% endif %}</b><span class="sm">&nbsp;</span></div>
+        <div class="stat"><span class="sm">HA Backup</span><b class="val">{{ IDX_9.state | date: '%s' | date: '%H:%M' }}</b><span class="sm">{% assign bd = IDX_9.state | date: '%s' | date: '%Y%m%d' %}{% assign td = 'now' | date: '%Y%m%d' %}{% if bd == td %}Today{% else %}{{ IDX_9.state | date: '%s' | date: '%a %-d %b' }}{% endif %}</span></div>
+      </div>
+    </section>
+  </main>
+  <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>
+  {% if hour >= 22 or hour < 6 %}{% render 'sprite_spider_sleep', cls: 'friend' %}{% else %}{% render 'sprite_spider', cls: 'friend' %}{% endif %}
+</div></div>

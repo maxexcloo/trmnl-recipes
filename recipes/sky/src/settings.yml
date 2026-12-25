@@ -1,0 +1,21 @@
+id: d7d2bb02-11d3-468f-89c7-85eb850178a1
+name: Sky
+strategy: polling
+refresh_interval: 60
+no_screen_padding: "yes"
+polling_url: |-
+  {%- assign home = location | split: ',' -%}
+  {%- assign tide = tide_location | split: ',' -%}
+  https://api.sunrisesunset.io/json?lat={{ home[0] }}&lng={{ home[1] }}&time_format=24
+  https://marine-api.open-meteo.com/v1/marine?latitude={{ tide[0] }}&longitude={{ tide[1] }}&hourly=sea_level_height_msl&timezone=auto&forecast_days=2&timeformat=unixtime
+polling_verb: get
+custom_fields:
+  - keyname: location
+    name: Location
+    field_type: lat_lon
+    default: -33.8688,151.2093
+  - keyname: tide_location
+    name: Tide Location
+    field_type: lat_lon
+    description: Point on the water for tide heights.
+    default: -33.89,151.29

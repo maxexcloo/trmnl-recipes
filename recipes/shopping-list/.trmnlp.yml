@@ -1,0 +1,16 @@
+# Sample data, so the preview works without the real services.
+custom_fields: {}
+variables:
+  service_response:
+    todo.shopping_list:
+      items:
+        - summary: Bananas
+          status: needs_action
+        - summary: Bread
+          status: needs_action
+        - summary: Coffee Beans
+          status: needs_action
+        - summary: Milk
+          status: needs_action
+        - summary: Olive Oil
+          status: needs_action

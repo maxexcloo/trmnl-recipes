@@ -1,0 +1,60 @@
+name: Check
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  cancel-in-progress: true
+  group: check-${{ github.ref }}
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set Up Shared Tools & Tasks
+        uses: maxexcloo/dotfiles/.github/actions/mise@main
+        with:
+          tools: arbitre node npm:renovate oxfmt
+      - name: Run Checks
+        run: mise run check
+      - name: Build Recipes
+        run: mise run build
+      - name: Upload Recipes
+        uses: actions/upload-artifact@v7
+        with:
+          name: recipes
+          path: dist/
+
+  publish:
+    name: Publish
+    if: github.ref == 'refs/heads/main'
+    needs: check
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Recipes
+        uses: actions/download-artifact@v8
+        with:
+          name: recipes
+          path: dist
+      - name: Publish Recipes
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view recipes > /dev/null 2>&1 ||
+            gh release create recipes --title Recipes --notes "The current version of every recipe, ready to import into LaraPaper."
+          gh release upload recipes dist/*.zip --clobber

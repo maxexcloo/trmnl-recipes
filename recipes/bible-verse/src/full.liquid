@@ -1,0 +1,24 @@
+<style>
+.bv{grid-template-rows:minmax(0,1fr) auto}
+.bv-text{align-self:center;font-size:var(--big);line-height:1.25;text-wrap:pretty}
+.bv-m .bv-text{font-size:var(--value)}.bv-l .bv-text{font-size:var(--title)}.bv-xl .bv-text{font-size:var(--body)}
+.bv-ref{justify-self:end;white-space:nowrap}
+@container (max-height:560px){.bv-text{font-size:var(--value)}.bv-m .bv-text{font-size:var(--title)}.bv-l .bv-text{font-size:var(--body)}.bv-xl .bv-text{font-size:var(--small)}}
+</style>
+{% assign v = verse.details %}{% assign length = v.text | strip | size %}
+{% if length > 300 %}{% assign size = 'bv-xl' %}{% elsif length > 170 %}{% assign size = 'bv-l' %}{% elsif length > 100 %}{% assign size = 'bv-m' %}{% endif %}
+{% assign hour = 'now' | date: '%H' | plus: 0 %}
+<div class="ds"><div class="ds-page">
+  <header class="ds-head"><h1 class="ds-title">Bible Verse</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
+  <main class="ds-body">
+    {% if v.text %}
+    <section class="blk blk-bare bv {{ size }}">
+      <p class="bv-text">“{{ v.text | strip | escape }}”</p>
+      <p class="bv-ref">{{ v.reference | escape }}{% if v.version %} · {{ v.version | escape }}{% endif %}</p>
+    </section>
+    {% else %}
+    <section class="blk blk-bare"><p class="empty">Verse Unavailable</p></section>
+    {% endif %}
+  </main>
+  {% if hour >= 22 or hour < 6 %}{% render 'sprite_dove_sleep', cls: 'friend' %}{% else %}{% render 'sprite_dove', cls: 'friend' %}{% endif %}
+</div></div>

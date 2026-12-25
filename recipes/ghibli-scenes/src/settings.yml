@@ -1,0 +1,6 @@
+id: a777facd-2080-4be4-863b-1f32bd7706f6
+name: Ghibli Scenes
+strategy: static
+refresh_interval: 30
+no_screen_padding: "yes"
+framework_version: 2.3.7

@@ -1,0 +1,39 @@
+<style>
+.fuel{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);grid-template-rows:auto minmax(0,1fr)}
+.fuel .wide{grid-column:1 / -1}
+.e10{display:grid;align-content:center;gap:1cqh}
+.e10 > *{white-space:nowrap}
+.e10 b + .sm{margin-left:1cqh}
+.near .row{grid-template-columns:minmax(0,1fr) auto 7ch;text-align:right}
+.near .row > :first-child{text-align:left}
+@container (max-height:560px){.near .row:nth-child(n+3){display:none}}
+</style>
+{% comment %} E10 stations ranked by price: key is price in tenths of a cent (padded for sorting), then the station index. {% endcomment %}
+{% assign keys = '' %}{% for s in data %}{% for p in s.Prices %}{% if p.FuelType == 'E10' and p.Price > 0 %}{% assign cents = p.Price | times: 10 | round | plus: 100000 %}{% assign keys = keys | append: cents | append: '~' | append: forloop.parentloop.index0 | append: '|' %}{% endif %}{% endfor %}{% endfor %}
+{% assign ranked = keys | split: '|' | sort %}
+<div class="ds"><div class="ds-page">
+  <header class="ds-head"><h1 class="ds-title">Fuel</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
+  {% if ranked.size > 0 %}{% assign top = ranked[0] | split: '~' %}{% assign i = top[1] | plus: 0 %}{% assign s = data[i] %}{% assign dk = s.Distance | round: 1 | append: '' %}{% unless dk contains '.' %}{% assign dk = dk | append: '.0' %}{% endunless %}
+  <main class="ds-body fuel">
+    <section class="blk others"><h2 class="lbl">Other Fuels</h2>
+      <div class="list">{% assign types = 'U91|P98|DL' | split: '|' %}{% for t in types %}{% assign best = 0 %}
+        {% for st in data %}{% for p in st.Prices %}{% if p.FuelType == t and p.Price > 0 %}{% if best == 0 or p.Price < best %}{% assign best = p.Price %}{% endif %}{% endif %}{% endfor %}{% endfor %}
+        {% if best > 0 %}<div class="row"><span>{% if t == 'DL' %}Diesel{% else %}{{ t }}{% endif %}</span><b class="val">{{ best | times: 10 | round | divided_by: 10.0 }}</b></div>{% endif %}{% endfor %}
+      </div>
+    </section>
+    <section class="blk"><h2 class="lbl">E10</h2>
+      <div class="e10"><p><b class="hero">{{ top[0] | minus: 100000 | divided_by: 10.0 }}</b><span class="sm">c/L</span></p>
+        <p>{{ s.Name | split: ' (' | first | escape }}</p><p class="sm">{{ dk }} km away</p></div>
+    </section>
+    <section class="blk wide near"><div class="blk-head"><h2 class="lbl">Nearby E10</h2><span class="sm">Cents per Litre</span></div>
+      <div class="list">{% for k in ranked offset: 1 limit: 5 %}{% assign f = k | split: '~' %}{% assign i = f[1] | plus: 0 %}{% assign s = data[i] %}{% assign dk = s.Distance | round: 1 | append: '' %}{% unless dk contains '.' %}{% assign dk = dk | append: '.0' %}{% endunless %}
+        <div class="row"><span>{{ s.Name | split: ' (' | first | escape }}</span><b>{{ f[0] | minus: 100000 | divided_by: 10.0 }}</b><span class="sm">{{ dk }} km</span></div>{% endfor %}
+      </div>
+    </section>
+  </main>
+  {% else %}
+  <main class="ds-body"><section class="blk blk-bare"><p class="empty">Fuel Prices Unavailable</p></section></main>
+  {% endif %}
+  <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>
+  {% assign hour = 'now' | date: '%H' | plus: 0 %}{% if hour >= 22 or hour < 6 %}{% render 'sprite_car_sleep', cls: 'friend' %}{% else %}{% render 'sprite_car', cls: 'friend' %}{% endif %}
+</div></div>

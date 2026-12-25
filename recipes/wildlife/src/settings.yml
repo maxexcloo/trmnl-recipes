@@ -1,0 +1,19 @@
+id: 3acad897-dca9-4668-adb3-36bd074e5b4c
+name: Wildlife
+strategy: polling
+refresh_interval: 1440
+no_screen_padding: "yes"
+polling_url: |-
+  {%- assign home = location | split: ',' -%}
+  https://api.inaturalist.org/v2/observations?lat={{ home[0] }}&lng={{ home[1] }}&radius=10&quality_grade=research&photos=true&per_page=30&order_by=votes&d1={{ 'now' | date: '%s' | minus: 604800 | date: '%Y-%m-%d' }}&fields=observed_on,taxon.name,taxon.preferred_common_name,taxon.iconic_taxon_name,photos.url
+polling_verb: get
+custom_fields:
+  - keyname: location
+    name: Location
+    field_type: lat_lon
+    description: Sightings within 10 km.
+    default: -33.8688,151.2093
+  - keyname: place
+    name: Place Name
+    field_type: string
+    default: Sydney

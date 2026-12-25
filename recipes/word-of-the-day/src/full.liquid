@@ -1,0 +1,122 @@
+<style>
+.wd{grid-template-rows:none;align-content:center;row-gap:var(--gap)}
+.wd-word{font-size:min(calc(var(--hero) * 1.15),calc(88cqw / (var(--chars) * .62)));line-height:.95;white-space:nowrap}
+.wd-say{display:flex;gap:2cqh;white-space:nowrap}
+.wd-def{font-size:var(--title);line-height:1.25;text-wrap:balance}.d-l .wd-def{font-size:var(--body)}
+.wd-ex{font-style:italic;line-height:1.25}
+@container (max-height:560px){.wd-word{font-size:min(var(--hero),calc(86cqw / (var(--chars) * .62)))}
+  .wd-def{font-size:var(--body)}.d-l .wd-def,.wd-ex{font-size:var(--small)}.d-l .wd-ex{display:none}}
+</style>
+{% capture words %}serendipity|noun|ser·en·dip·i·ty|The happy accident of finding something good without looking for it.|Finding the café on a wrong turn was pure serendipity.
+petrichor|noun|pet·ri·chor|The earthy smell after rain falls on dry ground.|The first storm of summer filled the street with petrichor.
+sonder|noun|son·der|The realisation that every passer-by has a life as vivid as your own.|Watching the ferry crowd, she felt a wave of sonder.
+liminal|adjective|lim·i·nal|Relating to a threshold or transitional stage.|Dawn is a liminal hour, neither night nor day.
+halcyon|adjective|hal·cy·on|Calm, peaceful and happy, often of a time remembered fondly.|They spoke of the halcyon summers at the beach house.
+ephemeral|adjective|e·phem·er·al|Lasting for a very short time.|The jacaranda bloom is beautiful but ephemeral.
+mellifluous|adjective|mel·lif·lu·ous|Sweet and smooth to hear.|Her mellifluous voice carried across the room.
+quixotic|adjective|quix·ot·ic|Exceedingly idealistic; unrealistic and impractical.|It was a quixotic plan to cycle to Perth.
+ineffable|adjective|in·ef·fa·ble|Too great or extreme to be expressed in words.|The view from the ridge was ineffable.
+sanguine|adjective|san·guine|Optimistic, especially in a difficult situation.|He remained sanguine about the delayed train.
+crepuscular|adjective|cre·pus·cu·lar|Active or appearing in twilight.|Possums are crepuscular visitors to the garden.
+susurrus|noun|su·sur·rus|A soft whispering or rustling sound.|The susurrus of the gums lulled her to sleep.
+apricity|noun|a·pric·i·ty|The warmth of the sun in winter.|They sat on the balcony enjoying the apricity.
+hiraeth|noun|hir·aeth|A homesickness for a home you can't return to, or that never was.|Old photos stirred a quiet hiraeth.
+vellichor|noun|vel·li·chor|The wistfulness of used bookshops.|Browsing Newtown's shelves brought on vellichor.
+eloquence|noun|el·o·quence|Fluent, persuasive speaking or writing.|The speech moved the room with its eloquence.
+luminous|adjective|lu·mi·nous|Full of or giving off light; bright or shining.|A luminous moon hung over the harbour.
+solitude|noun|sol·i·tude|The state of being alone, often by choice and enjoyed.|Early morning swims offered rare solitude.
+wanderlust|noun|wan·der·lust|A strong desire to travel.|Every airport departure board feeds his wanderlust.
+nostalgia|noun|nos·tal·gia|A sentimental longing for the past.|The smell of sunscreen brings back nostalgia.
+ebullient|adjective|e·bul·lient|Cheerful and full of energy.|The ebullient puppy greeted every visitor.
+laconic|adjective|la·con·ic|Using very few words.|His laconic reply was simply 'Righto.'
+gregarious|adjective|gre·gar·i·ous|Fond of company; sociable.|Cockatoos are gregarious birds.
+verdant|adjective|ver·dant|Green with grass or rich vegetation.|After the rain the park was verdant again.
+effervescent|adjective|ef·fer·ves·cent|Bubbly; vivacious and enthusiastic.|She has an effervescent laugh.
+perspicacious|adjective|per·spi·ca·cious|Having a ready insight into things.|A perspicacious reader spots the twist early.
+ubiquitous|adjective|u·biq·ui·tous|Present or found everywhere.|Flat whites are ubiquitous in Sydney.
+cacophony|noun|ca·coph·o·ny|A harsh, discordant mixture of sounds.|Dawn brought a cacophony of lorikeets.
+penumbra|noun|pe·num·bra|The partially shaded outer region of a shadow.|They stood in the penumbra of the fig tree.
+zephyr|noun|zeph·yr|A soft, gentle breeze.|A zephyr drifted in off the river.
+eventide|noun|eve·n·tide|The end of the day; evening.|Bats crossed the sky at eventide.
+gossamer|noun|gos·sa·mer|A fine, filmy substance, like cobwebs.|Gossamer threads glinted on the hedge.
+felicity|noun|fe·lic·i·ty|Intense happiness; a well-chosen expression.|She wrote with rare felicity.
+idyllic|adjective|i·dyl·lic|Extremely happy, peaceful or picturesque.|An idyllic cove lay just past the headland.
+resilience|noun|re·sil·ience|The capacity to recover quickly from difficulties.|The bush shows remarkable resilience after fire.
+tenacious|adjective|te·na·cious|Holding firmly; persistent.|A tenacious vine had climbed the fence.
+languid|adjective|lan·guid|Relaxed and slow; lacking energy.|It was a languid Sunday afternoon.
+bucolic|adjective|bu·col·ic|Relating to the pleasant side of country life.|Weekends in the bucolic Southern Highlands.
+aplomb|noun|a·plomb|Self-confidence or assurance in a demanding situation.|She handled the questions with aplomb.
+candour|noun|can·dour|The quality of being open and honest.|I appreciated his candour about the delays.
+diaphanous|adjective|di·aph·a·nous|Light, delicate and translucent.|Diaphanous curtains moved in the breeze.
+epiphany|noun|e·piph·a·ny|A sudden, striking realisation.|Halfway up the stairs she had an epiphany.
+fastidious|adjective|fas·tid·i·ous|Very attentive to accuracy and detail.|He is fastidious about his espresso grind.
+garrulous|adjective|gar·ru·lous|Excessively talkative.|The garrulous driver narrated the whole trip.
+insouciant|adjective|in·sou·ci·ant|Showing a casual lack of concern.|She gave an insouciant shrug.
+juxtapose|verb|jux·ta·pose|To place close together for contrasting effect.|The gallery juxtaposes old and new works.
+kerfuffle|noun|ker·fuf·fle|A commotion or fuss.|There was a kerfuffle over the last seat.
+lethologica|noun|leth·o·log·i·ca|The inability to remember the word you want.|A bout of lethologica stalled the story.
+meander|verb|me·an·der|To follow a winding course.|The track meanders along the creek.
+nonchalant|adjective|non·cha·lant|Calm and relaxed; appearing not to care.|He was nonchalant about the storm warning.
+oblivion|noun|ob·liv·i·on|The state of being unaware of what is happening.|He napped into blissful oblivion.
+palimpsest|noun|pal·imp·sest|Something reused or altered but still bearing traces of its earlier form.|The old wall is a palimpsest of posters.
+quintessential|adjective|quin·tes·sen·tial|Representing the most perfect example of something.|A sausage sizzle is quintessential election day.
+reverie|noun|rev·er·ie|A state of being pleasantly lost in thought.|The ferry horn broke her reverie.
+scintilla|noun|scin·til·la|A tiny trace or spark.|There wasn't a scintilla of doubt.
+tranquil|adjective|tran·quil|Free from disturbance; calm.|The bay was tranquil at sunrise.
+umbra|noun|um·bra|The darkest part of a shadow.|The moon passed into Earth's umbra.
+vicissitude|noun|vi·cis·si·tude|A change of circumstances, usually unwelcome.|The vicissitudes of Sydney weather.
+whimsical|adjective|whim·si·cal|Playfully quaint or fanciful.|A whimsical mural brightened the lane.
+yonder|adverb|yon·der|At some distance in the direction indicated.|The storm is gathering over yonder hills.
+zenith|noun|ze·nith|The highest point reached.|The sun was at its zenith at noon.
+alacrity|noun|a·lac·ri·ty|Brisk and cheerful readiness.|She accepted the invitation with alacrity.
+benevolent|adjective|be·nev·o·lent|Well meaning and kindly.|A benevolent neighbour fed the cat.
+cognisant|adjective|cog·ni·sant|Having knowledge or awareness.|Be cognisant of the rip currents.
+dulcet|adjective|dul·cet|Sweet and soothing, usually of sound.|The dulcet tones of the radio host.
+enigma|noun|e·nig·ma|A person or thing that is mysterious.|The cat's moods remain an enigma.
+frisson|noun|fris·son|A sudden strong feeling of excitement.|A frisson ran through the crowd.
+gumption|noun|gump·tion|Shrewd or spirited initiative.|It took gumption to start the business.
+hubbub|noun|hub·bub|A chaotic din caused by a crowd.|The hubbub of the fish market at dawn.
+incandescent|adjective|in·can·des·cent|Emitting light as a result of being heated; full of strong emotion.|The sunset was incandescent.
+jocular|adjective|joc·u·lar|Fond of or characterised by joking.|He kept a jocular tone all evening.
+kaleidoscope|noun|ka·lei·do·scope|A constantly changing pattern or sequence.|The market was a kaleidoscope of colour.
+lucid|adjective|lu·cid|Expressed clearly; easy to understand.|Her explanation was lucid and brief.
+magnanimous|adjective|mag·nan·i·mous|Generous or forgiving, especially towards a rival.|The winner was magnanimous in victory.
+nebulous|adjective|neb·u·lous|Unclear, vague or ill-defined.|The plans remained nebulous.
+opulent|adjective|op·u·lent|Ostentatiously rich and luxurious.|An opulent old theatre on George Street.
+panacea|noun|pan·a·ce·a|A solution for all difficulties.|There is no panacea for traffic.
+quaint|adjective|quaint|Attractively unusual or old-fashioned.|A quaint cottage stood by the wharf.
+raconteur|noun|rac·on·teur|A person who tells anecdotes skilfully.|Grandpa was a born raconteur.
+sagacious|adjective|sa·ga·cious|Having keen judgement.|A sagacious choice of route.
+taciturn|adjective|tac·i·turn|Reserved or uncommunicative in speech.|The taciturn fisherman simply nodded.
+unfathomable|adjective|un·fath·om·a·ble|Incapable of being fully understood.|The night sky felt unfathomable.
+vivacious|adjective|vi·va·cious|Attractively lively and animated.|A vivacious host kept the party going.
+wistful|adjective|wist·ful|Having a feeling of vague or regretful longing.|She gave a wistful look at the sea.
+xenial|adjective|xe·ni·al|Relating to hospitality towards guests.|The xenial custom of sharing tea.
+yearn|verb|yearn|To have an intense feeling of longing.|In winter we yearn for long beach days.
+zeal|noun|zeal|Great energy or enthusiasm for a cause.|She tackled the garden with zeal.
+anodyne|adjective|an·o·dyne|Not likely to cause offence; bland.|An anodyne press release.
+bonhomie|noun|bon·ho·mie|Cheerful friendliness.|The bonhomie of a Friday barbecue.
+chiaroscuro|noun|chi·a·ro·scu·ro|The treatment of light and shade in art.|The photo's chiaroscuro suits e-paper.
+defenestrate|verb|de·fen·es·trate|To throw out of a window.|He threatened to defenestrate the printer.
+equanimity|noun|e·qua·nim·i·ty|Mental calmness, especially in difficulty.|She met the delay with equanimity.
+flâneur|noun|flâ·neur|A person who strolls the city as an observer.|A flâneur on the harbour foreshore.
+gloaming|noun|gloam·ing|Twilight; dusk.|Kookaburras laughed in the gloaming.
+hygge|noun|hyg·ge|A cosy, contented mood of comfort.|Rainy evenings call for hygge.
+iridescent|adjective|ir·i·des·cent|Showing shifting colours when seen from different angles.|An iridescent beetle on the leaf.
+jubilant|adjective|ju·bi·lant|Feeling or expressing great happiness.|Jubilant fans spilled onto the street.
+kinship|noun|kin·ship|A feeling of being close or similar to others.|Neighbours share a quiet kinship.
+lagniappe|noun|lan·yap|A small gift given with a purchase.|The baker added a biscuit as lagniappe.{% endcapture %}
+{% assign list = words | strip | split: '
+' %}{% assign i = 'now' | date: '%j' | plus: 0 | modulo: list.size %}{% assign w = list[i] | split: '|' %}{% assign hour = 'now' | date: '%H' | plus: 0 %}
+<div class="ds"><div class="ds-page">
+  <header class="ds-head"><h1 class="ds-title">Word of the Day</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
+  <main class="ds-body">
+    <section class="blk wd{% if w[3].size > 70 %} d-l{% endif %}" style="--chars:{{ w[0].size }}">
+      <h2 class="wd-word">{{ w[0] }}</h2>
+      <p class="wd-say"><span>{{ w[2] }}</span><i>{{ w[1] }}</i></p>
+      <p class="wd-def">{{ w[3] }}</p>
+      {% if w[4] != blank %}<p class="wd-ex">“{{ w[4] }}”</p>{% endif %}
+    </section>
+  </main>
+  {% if hour >= 5 and hour < 10 %}{% render 'sprite_cat_morning', cls: 'friend' %}{% elsif hour >= 10 and hour < 21 %}{% render 'sprite_cat_read', cls: 'friend' %}{% else %}{% render 'sprite_cat_sleep', cls: 'friend' %}{% endif %}
+</div></div>

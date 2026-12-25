@@ -1,0 +1,37 @@
+<style>
+.alerts .ds-body{grid-template-rows:minmax(0,1fr) auto auto}
+.alerts .warn{display:grid;gap:var(--gap);align-content:center}
+.alerts .warn > div{display:grid;gap:1.2cqh}
+.alerts .prose{line-height:1.3}
+@container (max-height:560px){.alerts .ds-body{grid-template-rows:1fr 1fr}.alerts .forecast{display:none}}
+</style>
+{% assign warnings = IDX_0.attributes.warnings | sort_natural: 'short_title' %}
+{% assign aqi = IDX_2.state %}{% if aqi == 'unavailable' or aqi == 'unknown' %}{% assign aqi = nil %}{% endif %}
+<div class="ds"><div class="ds-page alerts">
+  <header class="ds-head"><h1 class="ds-title">Alerts</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
+  <main class="ds-body">
+    {% if warnings.size > 0 %}
+    <section class="blk blk-bare">
+      <div class="warn">{% for w in warnings %}
+        <div><b class="{% if warnings.size > 1 %}val{% else %}big{% endif %}">{{ w.short_title | escape }}</b>
+        <span class="sm">Until {{ w.expiry_time | date: '%s' | date: '%a %-d %b %H:%M' }}</span></div>{% endfor %}
+      </div>
+    </section>
+    {% else %}
+    <section class="blk blk-bare"><b class="big empty">No Warnings</b></section>
+    {% endif %}
+    <section class="blk"><h2 class="lbl">Today</h2>
+      <div class="stats">
+        <div class="stat"><span class="sm">Air Quality</span>{% if aqi %}{% assign a = aqi | plus: 0 %}<b class="val">{{ a | round }}</b><span class="sm">{% if a < 34 %}Good{% elsif a < 67 %}Fair{% elsif a < 100 %}Poor{% elsif a < 150 %}Very Poor{% else %}Hazardous{% endif %}</span>{% else %}<b class="val">—</b><span class="sm">&nbsp;</span>{% endif %}</div>
+        <div class="stat"><span class="sm">Feels Like</span><b class="val">{{ IDX_1.attributes.apparent_temperature | round }}°</b>{% assign feels = IDX_1.attributes.apparent_temperature | round %}{% assign actual = IDX_1.attributes.temperature | round %}{% if feels != actual %}<span class="sm">Actual {{ actual }}°</span>{% else %}<span class="sm">&nbsp;</span>{% endif %}</div>
+        <div class="stat"><span class="sm">Fire Danger</span><b class="val">{{ IDX_1.attributes.fire_danger | default: '—' }}</b><span class="sm">&nbsp;</span></div>
+        <div class="stat"><span class="sm">UV Index</span><b class="val">{{ IDX_1.attributes.uv_index | default: '—' }}</b><span class="sm">{{ IDX_1.attributes.uv_category | capitalize | default: '&nbsp;' }}</span></div>
+      </div>
+    </section>
+    {% if IDX_1.attributes.extended_text != blank %}
+    <section class="blk forecast"><h2 class="lbl">Forecast</h2><p class="prose">{{ IDX_1.attributes.extended_text | escape }}</p></section>
+    {% endif %}
+  </main>
+  <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>
+  {% if warnings.size > 0 %}{% render 'sprite_dog_alert', cls: 'friend' %}{% else %}{% render 'sprite_dog_sleep', cls: 'friend' %}{% endif %}
+</div></div>

@@ -1,0 +1,56 @@
+<style>
+.svc .ds-body{grid-template:"hero tot" auto "hero list" minmax(0,1fr) / auto minmax(0,1fr)}
+.svc .ds-body.ok{grid-template:"hero" minmax(0,1fr) "tot" auto / minmax(0,1fr)}
+.svc .hero-card{grid-area:hero}.svc .tot{grid-area:tot}.svc .fails{grid-area:list}
+.svc .count{display:grid;align-content:center;gap:1.2cqh;padding-right:4cqh}
+.svc .ok .count{place-self:center;justify-items:center;padding:0}
+.svc .sm-only{display:none}
+@container (max-height:560px){
+  .svc .ds-body{grid-template:"hero list" minmax(0,1fr) / auto minmax(0,1fr)}
+  .svc .ds-body.ok{grid-template:"hero" minmax(0,1fr) / minmax(0,1fr)}
+  .svc .tot,.svc .fails .sm,.svc .lg-only{display:none}.svc .sm-only{display:grid}
+}
+</style>
+{% comment %} Checks for machines and services that the optional inventory (IDX_7) marks unmonitored are left out. {% endcomment %}
+{% assign inv = IDX_7 %}{% assign muted = '|' %}
+{% unless inv.providers.gatus.monitoring %}{% assign muted = muted | append: inv.providers.gatus.group | append: '~' | append: inv.providers.gatus.name | append: '|' %}{% endunless %}
+{% for pair in inv.machines %}{% assign m = pair[1] %}{% unless m.monitoring %}{% assign muted = muted | append: 'Servers~' | append: m.location | append: '|Servers~' | append: m.location | append: ' (External)|' %}{% endunless %}{% endfor %}
+{% for pair in inv.services %}{% assign s = pair[1] %}{% assign m = inv.machines[s.machine] %}{% unless m.monitoring and s.monitoring %}{% assign g = s.group | default: 'Infrastructure' %}{% assign n = s.monitoring_name | default: s.name %}{% assign muted = muted | append: g | append: '~' | append: n | append: '|' %}{% endunless %}{% endfor %}
+{% assign checks = 0 %}{% assign fail_rows = '' %}{% for ep in IDX_0.data %}{% assign id = '|' | append: ep.group | append: '~' | append: ep.name | append: '|' %}{% unless muted contains id %}{% assign checks = checks | plus: 1 %}{% assign latest = ep.results | last %}{% unless latest.success %}{% assign fail_rows = fail_rows | append: ep.name | append: '~' | append: ep.group | append: '|' %}{% endunless %}{% endunless %}{% endfor %}
+{% assign fail_rows = fail_rows | split: '|' | sort_natural %}{% assign failing = fail_rows.size %}
+{% assign nodes = IDX_3.data.result %}{% assign ready = 0 %}{% for n in nodes %}{% if n.value[1] == '1' %}{% assign ready = ready | plus: 1 %}{% endif %}{% endfor %}
+{% assign stuck = 0 %}{% for s in IDX_4.data.result %}{% assign stuck = stuck | plus: s.value[1] %}{% endfor %}
+{% assign running = IDX_5.data.result[0].value[1] | plus: 0 %}
+{% assign alerts = IDX_6.data.alerts | where: 'state', 'firing' %}
+{% assign backups = 0 %}{% assign stale_backups = 0 %}
+{% for src in (1..2) %}{% if src == 1 %}{% assign rows = IDX_1.data.result %}{% else %}{% assign rows = IDX_2.data.result %}{% endif %}{% for r in rows %}{% assign hours = r.value[1] | plus: 0 | divided_by: 3600 | round %}{% assign backups = backups | plus: 1 %}{% if hours > 26 %}{% assign stale_backups = stale_backups | plus: 1 %}{% endif %}{% endfor %}{% endfor %}
+{% assign lg_cap = 8 %}{% assign sm_cap = 7 %}
+<div class="ds"><div class="ds-page svc">
+  <header class="ds-head"><h1 class="ds-title">Services</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
+  <main class="ds-body{% if failing == 0 %} ok{% endif %}">
+    {% if failing > 0 %}
+    <section class="blk hero-card"><h2 class="lbl">Failing</h2>
+      <div class="count"><b class="hero">{{ failing }}</b><span class="sm">of {{ checks }} Checks</span></div>
+    </section>
+    <section class="blk blk-bare fails">
+      <div class="list">{% for row in fail_rows %}{% assign f = row | split: '~' %}{% if forloop.index < lg_cap or failing == lg_cap %}
+        <div class="row{% if failing > sm_cap and forloop.index >= sm_cap %} lg-only{% endif %}"><span>{{ f[0] | escape }}</span><span class="sm">{{ f[1] | replace: 'Artificial Intelligence', 'AI' | escape }}</span></div>{% endif %}{% endfor %}
+        {% if failing > lg_cap %}<div class="row lg-only"><span>+{{ failing | minus: lg_cap | plus: 1 }} More</span></div>{% endif %}
+        {% if failing > sm_cap %}<div class="row sm-only"><span>+{{ failing | minus: sm_cap | plus: 1 }} More</span></div>{% endif %}
+      </div>
+    </section>
+    {% else %}
+    <section class="blk blk-bare hero-card"><div class="count"><b class="big">All Healthy</b><span class="sm">{{ checks }} Checks</span></div></section>
+    {% endif %}
+    <section class="blk tot"><h2 class="lbl">Cluster</h2>
+      <div class="stats">
+        <div class="stat"><span class="sm">Nodes</span><b class="val">{{ ready }}/{{ nodes.size }}</b><span class="sm">{% if ready < nodes.size %}{{ nodes.size | minus: ready }} Not Ready{% else %}Ready{% endif %}</span></div>
+        <div class="stat"><span class="sm">Pods</span><b class="val">{{ running }}</b><span class="sm">{% if stuck > 0 %}{{ stuck }} Stuck{% else %}Running{% endif %}</span></div>
+        <div class="stat"><span class="sm">Backups</span><b class="val">{{ backups }}</b><span class="sm">{% if stale_backups > 0 %}{{ stale_backups }} Stale{% else %}All Fresh{% endif %}</span></div>
+        <div class="stat"><span class="sm">Alerts</span><b class="val">{{ alerts.size }}</b><span class="sm">Firing</span></div>
+      </div>
+    </section>
+  </main>
+  <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>
+  {% if failing > 0 %}{% render 'sprite_robot_sad', cls: 'friend' %}{% else %}{% render 'sprite_robot', cls: 'friend' %}{% endif %}
+</div></div>

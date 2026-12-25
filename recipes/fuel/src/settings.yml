@@ -1,0 +1,15 @@
+id: 537a1f65-a340-49ac-94d9-e9f702d4586f
+name: Fuel
+strategy: polling
+refresh_interval: 60
+no_screen_padding: "yes"
+polling_url: |-
+  {%- assign home = location | split: ',' -%}
+  https://www.fuelcheck.nsw.gov.au/fuel/api/v1/fuel/prices/bylocation?bottomLeftLatitude={{ home[0] | minus: 0.03 }}&bottomLeftLongitude={{ home[1] | minus: 0.04 }}&topRightLatitude={{ home[0] | plus: 0.03 }}&topRightLongitude={{ home[1] | plus: 0.04 }}&fuelType=E10&brands=
+polling_verb: get
+custom_fields:
+  - keyname: location
+    name: Location
+    field_type: lat_lon
+    description: In New South Wales; prices within about 3 km.
+    default: -33.8688,151.2093

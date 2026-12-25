@@ -1,0 +1,51 @@
+<style>
+.ds-body{grid-template-rows:minmax(0,1fr)}
+.todo{display:grid;grid-auto-flow:column;column-gap:4cqh;min-height:0;min-width:0;visibility:hidden}
+.todo > li{display:flex;align-items:center;min-width:0;white-space:nowrap}
+.todo > li.ruled{border-top:var(--rule)}
+.todo > li.wrap{white-space:normal}
+.todo > li[hidden]{display:none}
+.todo .sm{margin-left:2cqh}
+</style>
+<script>
+// Largest type token at which every item fits in equal columns; otherwise body size with "+N More" in the last slot.
+addEventListener('load', function () { document.fonts.ready.then(function () {
+  var box = document.querySelector('.todo'); if (!box) return;
+  var items = [].slice.call(box.querySelectorAll('li:not(.more)')), more = box.querySelector('.more'), n = items.length;
+  var sizes = ['var(--big)', 'var(--value)', 'calc((var(--value) + var(--body)) / 2)', 'var(--body)'];
+  for (var s = 0; s < sizes.length; s++) {
+    box.style.fontSize = sizes[s];
+    var b = box.getBoundingClientRect(), W = b.width, H = b.height, gap = parseFloat(getComputedStyle(box).columnGap) * W / box.offsetWidth;
+    var w = Math.max.apply(null, items.map(function (e) { var r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().width; }));
+    var h = items[0].firstElementChild.getBoundingClientRect().height * 1.4;
+    var cols = Math.max(1, Math.min(n, Math.floor((W + gap) / (w + gap)))), rows = Math.max(1, Math.floor(H / h));
+    if (n <= cols * rows || s === sizes.length - 1) break;
+  }
+  var shown = Math.min(n, cols * rows), cut = shown < n;
+  if (cut) { shown -= 1; more.firstElementChild.textContent = '+' + (n - shown) + ' More'; more.hidden = false; }
+  items.forEach(function (e, i) { e.hidden = i >= shown; });
+  var slots = shown + (cut ? 1 : 0); rows = Math.ceil(slots / cols);
+  box.style.gridTemplateRows = 'repeat(' + rows + ',minmax(0,1fr))';
+  box.style.gridTemplateColumns = 'repeat(' + Math.ceil(slots / rows) + ',minmax(0,1fr))';
+  items.concat(more).forEach(function (e, i) { e.classList.toggle('ruled', i % rows > 0); e.classList.toggle('wrap', w > W); });
+  box.style.visibility = 'visible';
+}); });
+</script>
+{% assign items = service_response[trmnl.plugin_settings.custom_fields_values.list].items %}
+{% assign keys = '' %}{% for item in items %}{% if item.due %}{% assign keys = keys | append: item.due | append: '~' | append: forloop.index0 | append: ';' %}{% endif %}{% endfor %}
+{% assign dated = keys | split: ';' | sort %}{% assign undated = items | sort_natural: 'summary' %}
+<div class="ds"><div class="ds-page">
+  <header class="ds-head"><h1 class="ds-title">Shopping List</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
+  <main class="ds-body">
+    <section class="blk blk-bare">
+      {% if items.size > 0 %}<ul class="todo">
+        {% for k in dated %}{% assign idx = k | split: '~' | last | plus: 0 %}{% assign item = items[idx] %}<li><span>{{ item.summary | escape }}<span class="sm">{% if item.due contains 'T' %}{{ item.due | date: '%s' | date: '%a %-d %b %H:%M' }}{% else %}{{ item.due | date: '%a %-d %b' }}{% endif %}</span></span></li>{% endfor %}
+        {% for item in undated %}{% unless item.due %}<li><span>{{ item.summary | escape }}</span></li>{% endunless %}{% endfor %}
+        <li class="more" hidden><span></span></li>
+      </ul>{% else %}<b class="big empty">Nothing to Buy</b>{% endif %}
+    </section>
+  </main>
+  {% capture stale %}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}{% endcapture %}
+  {% if stale != blank or items.size > 0 %}<footer class="ds-foot">{{ stale }}{% if stale != blank and items.size > 0 %} · {% endif %}{% if items.size > 0 %}{{ items.size }} Open{% endif %}</footer>{% endif %}
+  {% if items.size > 0 %}{% render 'sprite_trolley_full', cls: 'friend' %}{% else %}{% render 'sprite_trolley', cls: 'friend' %}{% endif %}
+</div></div>

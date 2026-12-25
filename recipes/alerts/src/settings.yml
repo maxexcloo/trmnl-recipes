@@ -1,0 +1,34 @@
+id: b4c23d8a-f200-4e1e-a7c0-6c3c09fc424a
+name: Alerts
+strategy: polling
+refresh_interval: 15
+no_screen_padding: "yes"
+polling_url: |-
+  {{ home_assistant_url }}/api/states/{{ warnings }}
+  {{ home_assistant_url }}/api/states/{{ weather }}
+  {{ home_assistant_url }}/api/states/{{ air_quality }}
+polling_verb: get
+polling_headers: Authorization=Bearer {{ home_assistant_token }}
+custom_fields:
+  - keyname: home_assistant_url
+    name: Home Assistant URL
+    field_type: url
+    default: http://homeassistant.local:8123
+  - keyname: home_assistant_token
+    name: Home Assistant Token
+    field_type: password
+    description: Long-lived access token; a read-only user is enough.
+  - keyname: warnings
+    name: Warnings Sensor
+    field_type: string
+    description: "Bureau of Meteorology integration: sensor with a warnings attribute."
+    placeholder: sensor.home_warnings
+  - keyname: weather
+    name: Weather Entity
+    field_type: string
+    description: "Bureau of Meteorology integration: weather entity."
+    placeholder: weather.home
+  - keyname: air_quality
+    name: Air Quality Index Sensor
+    field_type: string
+    placeholder: sensor.home_air_quality_index

@@ -1,0 +1,76 @@
+id: 199d21f8-2bd8-4a43-bfc4-9dda2ce3c6d3
+name: Network
+strategy: polling
+refresh_interval: 15
+no_screen_padding: "yes"
+polling_url: |-
+  {{ home_assistant_url }}/api/states/{{ download }}
+  {{ home_assistant_url }}/api/states/{{ upload }}
+  {{ home_assistant_url }}/api/states/{{ ping }}
+  {{ home_assistant_url }}/api/states/{{ internet }}
+  {{ home_assistant_url }}/api/states/{{ ups_status }}
+  {{ home_assistant_url }}/api/states/{{ ups_battery }}
+  {{ home_assistant_url }}/api/states/{{ ups_runtime }}
+  {{ home_assistant_url }}/api/states/{{ ups_load }}
+  {{ home_assistant_url }}/api/states/{{ backup_stale }}
+  {{ home_assistant_url }}/api/states/{{ backup_last }}
+polling_verb: get
+polling_headers: Authorization=Bearer {{ home_assistant_token }}
+custom_fields:
+  - keyname: home_assistant_url
+    name: Home Assistant URL
+    field_type: url
+    default: http://homeassistant.local:8123
+  - keyname: home_assistant_token
+    name: Home Assistant Token
+    field_type: password
+    description: Long-lived access token; a read-only user is enough.
+  - keyname: download
+    name: Download Sensor
+    field_type: string
+    description: Mbit/s
+    placeholder: sensor.speedtest_download
+  - keyname: upload
+    name: Upload Sensor
+    field_type: string
+    description: Mbit/s
+    placeholder: sensor.speedtest_upload
+  - keyname: ping
+    name: Ping Sensor
+    field_type: string
+    description: Milliseconds
+    placeholder: sensor.speedtest_ping
+  - keyname: internet
+    name: Internet Sensor
+    field_type: string
+    description: Binary sensor that is on while online.
+    placeholder: binary_sensor.internet
+  - keyname: ups_status
+    name: UPS Status Sensor
+    field_type: string
+    placeholder: sensor.ups_status
+  - keyname: ups_battery
+    name: UPS Battery Sensor
+    field_type: string
+    description: Percent
+    placeholder: sensor.ups_battery_charge
+  - keyname: ups_runtime
+    name: UPS Runtime Sensor
+    field_type: string
+    description: Seconds
+    placeholder: sensor.ups_battery_runtime
+  - keyname: ups_load
+    name: UPS Load Sensor
+    field_type: string
+    description: Percent
+    placeholder: sensor.ups_load
+  - keyname: backup_stale
+    name: Stale Backup Sensor
+    field_type: string
+    description: Binary sensor that is on when backups are stale.
+    placeholder: binary_sensor.backup_stale
+  - keyname: backup_last
+    name: Home Assistant Backup Sensor
+    field_type: string
+    description: Time of the last successful backup.
+    placeholder: sensor.backup_last_successful_automatic_backup

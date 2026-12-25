@@ -1,0 +1,23 @@
+# Sample data, so the preview works without the real services.
+custom_fields:
+  calendars: |-
+    Family, calendar.family
+    Alex, calendar.alex
+    Sam, calendar.sam
+variables:
+  IDX_0:
+    data:
+      - summary: Beach Holiday
+        start:
+          date: "2020-01-01"
+        end:
+          date: "2099-01-01"
+  IDX_1:
+    data:
+      - summary: Guitar Lesson
+        start:
+          date: "2020-01-01"
+        end:
+          date: "2099-01-01"
+  IDX_2:
+    data: []

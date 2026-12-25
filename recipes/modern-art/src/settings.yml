@@ -1,0 +1,8 @@
+id: 493da302-8148-486e-a774-3f6b5a3db236
+name: Modern Art
+strategy: polling
+refresh_interval: 360
+no_screen_padding: "yes"
+framework_version: 2.3.7
+polling_url: https://trmnlplugins.xyz/modernartoftheday/index.php
+polling_verb: get

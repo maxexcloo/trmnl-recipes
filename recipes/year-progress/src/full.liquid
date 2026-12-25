@@ -1,0 +1,35 @@
+<style>
+.yp{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-content:space-evenly;align-items:center;gap:var(--gap) calc(var(--pad) * 1.5)}
+.yp-name{display:grid;gap:.6cqh}
+.yp-name > *{white-space:nowrap}
+.yp-bar{height:8cqh;border:var(--frame) solid #000}
+.yp-bar span{display:block;height:100%;background:#000}
+.yp .val{text-align:right}
+@container (max-height:560px){.yp-bar{height:6cqh}}
+</style>
+{% assign year = 'now' | date: '%Y' | plus: 0 %}{% assign doy = 'now' | date: '%j' | plus: 0 %}
+{% assign hour = 'now' | date: '%H' | plus: 0 %}{% assign minute = 'now' | date: '%M' | plus: 0 %}
+{% assign days_in_year = 365 %}{% assign m4 = year | modulo: 4 %}{% assign m100 = year | modulo: 100 %}{% assign m400 = year | modulo: 400 %}
+{% if m4 == 0 and m100 != 0 or m400 == 0 %}{% assign days_in_year = 366 %}{% endif %}
+{% assign dom = 'now' | date: '%d' | plus: 0 %}
+{% assign dim = 'now' | date: '%Y-%m-01 12:00:00' | date: '%s' | plus: 3110400 | date: '%Y-%m-01 12:00:00' | date: '%s' | minus: 86400 | date: '%d' | plus: 0 %}
+{% assign dow = 'now' | date: '%u' | plus: 0 %}
+{% assign day_frac = hour | times: 60 | plus: minute | divided_by: 1440.0 %}
+{% assign year_pct = doy | minus: 1 | plus: day_frac | times: 100.0 | divided_by: days_in_year %}
+{% assign month_pct = dom | minus: 1 | plus: day_frac | times: 100.0 | divided_by: dim %}
+{% assign week_pct = dow | minus: 1 | plus: day_frac | times: 100.0 | divided_by: 7 %}
+{% assign day_pct = day_frac | times: 100.0 %}
+{% assign days_left = days_in_year | minus: doy %}{% assign month_left = dim | minus: dom %}{% assign week_left = 7 | minus: dow %}{% assign hours_left = 23 | minus: hour %}
+{% capture rows %}Year|{{ year_pct }}|{{ days_left }} {% if days_left == 1 %}Day{% else %}Days{% endif %} Left;Month|{{ month_pct }}|{{ month_left }} {% if month_left == 1 %}Day{% else %}Days{% endif %} Left;Week {{ 'now' | date: '%V' | plus: 0 }}|{{ week_pct }}|{{ week_left }} {% if week_left == 1 %}Day{% else %}Days{% endif %} Left;Day|{{ day_pct }}|{{ hours_left }} {% if hours_left == 1 %}Hour{% else %}Hours{% endif %} Left{% endcapture %}
+<div class="ds"><div class="ds-page">
+  <header class="ds-head"><h1 class="ds-title">Year Progress</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
+  <main class="ds-body">
+    <section class="blk blk-bare"><div class="yp">
+      {% assign items = rows | split: ';' %}{% for item in items %}{% assign f = item | split: '|' %}{% assign pct = f[1] | plus: 0 %}
+      <div class="yp-name"><span>{{ f[0] }}</span><span class="sm">{{ f[2] }}</span></div>
+      <div class="yp-bar"><span style="width:{{ pct | round: 1 }}%"></span></div>
+      <b class="val">{{ pct | floor }}%</b>{% endfor %}
+    </div></section>
+  </main>
+  {% if hour >= 22 or hour < 6 %}{% render 'sprite_snail_sleep', cls: 'friend' %}{% else %}{% render 'sprite_snail', cls: 'friend' %}{% endif %}
+</div></div>

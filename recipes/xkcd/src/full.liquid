@@ -1,0 +1,5 @@
+<div class="ds"><div class="md">
+  {% comment %} The 2x file where xkcd has one; older comics only have the original. {% endcomment %}
+  <img class="md-img" src="{{ img | replace: '.png', '_2x.png' | escape }}" onerror="this.onerror=null;this.src='{{ img | escape }}'" alt="">
+  <div class="md-col"><p class="md-cap"><span>{{ safe_title | escape }}</span><span>No. {{ num }}</span></p></div>
+</div></div>

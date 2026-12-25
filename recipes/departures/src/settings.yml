@@ -1,0 +1,26 @@
+id: 340ebf68-0f32-4e42-a8f5-bd39f726932b
+name: Departures
+strategy: polling
+refresh_interval: 15
+no_screen_padding: "yes"
+polling_url: |-
+  {%- assign parts = services | newline_to_br | strip_newlines | replace: '<br />', ',' | split: ',' -%}
+  {% for part in parts %}{% assign id = part | strip %}{% if id contains 'sensor.' %}{% for trip in (1..3) %}
+  {{ home_assistant_url }}/api/states/{{ id }}_trip_{{ trip }}_departure_from_origin
+  {{ home_assistant_url }}/api/states/{{ id }}_trip_{{ trip }}_delay
+  {% endfor %}{% endif %}{% endfor %}
+polling_verb: get
+polling_headers: Authorization=Bearer {{ home_assistant_token }}
+custom_fields:
+  - keyname: home_assistant_url
+    name: Home Assistant URL
+    field_type: url
+    default: http://homeassistant.local:8123
+  - keyname: home_assistant_token
+    name: Home Assistant Token
+    field_type: password
+    description: Long-lived access token; a read-only user is enough.
+  - keyname: services
+    name: Services
+    field_type: text
+    description: "Two lines of: badge, Train or Ferry, direction, sensor prefix, direction, sensor prefix. A prefix is the part before _trip_1_departure_from_origin."

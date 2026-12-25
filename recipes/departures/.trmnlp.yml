@@ -1,0 +1,78 @@
+# Sample data, so the preview works without the real services.
+custom_fields:
+  services: |-
+    T1, Train, To City, sensor.train_city, To Beach, sensor.train_beach
+    F1, Ferry, To Harbour, sensor.ferry_harbour, To Island, sensor.ferry_island
+variables:
+  IDX_0:
+    entity_id: sensor.train_city_trip_1_departure_from_origin
+    state: "2099-01-01T08:15:00+00:00"
+  IDX_1:
+    entity_id: sensor.train_city_trip_1_delay
+    state: "0"
+  IDX_2:
+    entity_id: sensor.train_city_trip_2_departure_from_origin
+    state: "2099-01-01T08:30:00+00:00"
+  IDX_3:
+    entity_id: sensor.train_city_trip_2_delay
+    state: "0"
+  IDX_4:
+    entity_id: sensor.train_city_trip_3_departure_from_origin
+    state: "2099-01-01T08:45:00+00:00"
+  IDX_5:
+    entity_id: sensor.train_city_trip_3_delay
+    state: "0"
+  IDX_6:
+    entity_id: sensor.train_beach_trip_1_departure_from_origin
+    state: "2099-01-01T09:15:00+00:00"
+  IDX_7:
+    entity_id: sensor.train_beach_trip_1_delay
+    state: "0"
+  IDX_8:
+    entity_id: sensor.train_beach_trip_2_departure_from_origin
+    state: "2099-01-01T09:30:00+00:00"
+  IDX_9:
+    entity_id: sensor.train_beach_trip_2_delay
+    state: "0"
+  IDX_10:
+    entity_id: sensor.train_beach_trip_3_departure_from_origin
+    state: "2099-01-01T09:45:00+00:00"
+  IDX_11:
+    entity_id: sensor.train_beach_trip_3_delay
+    state: "0"
+  IDX_12:
+    entity_id: sensor.ferry_harbour_trip_1_departure_from_origin
+    state: "2099-01-01T08:15:00+00:00"
+  IDX_13:
+    entity_id: sensor.ferry_harbour_trip_1_delay
+    state: "4"
+  IDX_14:
+    entity_id: sensor.ferry_harbour_trip_2_departure_from_origin
+    state: "2099-01-01T08:30:00+00:00"
+  IDX_15:
+    entity_id: sensor.ferry_harbour_trip_2_delay
+    state: "4"
+  IDX_16:
+    entity_id: sensor.ferry_harbour_trip_3_departure_from_origin
+    state: "2099-01-01T08:45:00+00:00"
+  IDX_17:
+    entity_id: sensor.ferry_harbour_trip_3_delay
+    state: "4"
+  IDX_18:
+    entity_id: sensor.ferry_island_trip_1_departure_from_origin
+    state: "2099-01-01T10:15:00+00:00"
+  IDX_19:
+    entity_id: sensor.ferry_island_trip_1_delay
+    state: "0"
+  IDX_20:
+    entity_id: sensor.ferry_island_trip_2_departure_from_origin
+    state: "2099-01-01T10:30:00+00:00"
+  IDX_21:
+    entity_id: sensor.ferry_island_trip_2_delay
+    state: "0"
+  IDX_22:
+    entity_id: sensor.ferry_island_trip_3_departure_from_origin
+    state: "2099-01-01T10:45:00+00:00"
+  IDX_23:
+    entity_id: sensor.ferry_island_trip_3_delay
+    state: "0"

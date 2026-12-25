@@ -1,0 +1,24 @@
+id: 64b46544-911e-4c21-8875-9de0977b9763
+name: Shopping List
+strategy: polling
+refresh_interval: 15
+no_screen_padding: "yes"
+polling_url: "{{ home_assistant_url }}/api/services/todo/get_items?return_response"
+polling_verb: post
+polling_headers: |-
+  Authorization=Bearer {{ home_assistant_token }}
+  Content-Type=application/json
+polling_body: '{"entity_id":"{{ list }}","status":"needs_action"}'
+custom_fields:
+  - keyname: home_assistant_url
+    name: Home Assistant URL
+    field_type: url
+    default: http://homeassistant.local:8123
+  - keyname: home_assistant_token
+    name: Home Assistant Token
+    field_type: password
+    description: Long-lived access token; a read-only user is enough.
+  - keyname: list
+    name: To-Do List
+    field_type: string
+    default: todo.shopping_list

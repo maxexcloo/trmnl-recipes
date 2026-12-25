@@ -1,0 +1,57 @@
+# Sample data, so the preview works without the real services.
+custom_fields: {}
+variables:
+  IDX_0:
+    data:
+      - name: Photos
+        group: Media
+        results:
+          - success: true
+      - name: Recipes
+        group: Home
+        results:
+          - success: false
+      - name: Website
+        group: Public
+        results:
+          - success: true
+  IDX_1:
+    data:
+      result:
+        - value:
+            - 0
+            - "7200"
+        - value:
+            - 0
+            - "10800"
+  IDX_2:
+    data:
+      result:
+        - value:
+            - 0
+            - "3600"
+  IDX_3:
+    data:
+      result:
+        - value:
+            - 0
+            - "1"
+        - value:
+            - 0
+            - "1"
+        - value:
+            - 0
+            - "1"
+  IDX_4:
+    data:
+      result: []
+  IDX_5:
+    data:
+      result:
+        - value:
+            - 0
+            - "84"
+  IDX_6:
+    data:
+      alerts:
+        - state: firing

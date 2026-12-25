@@ -1,0 +1,92 @@
+<style>
+.hk{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:var(--pad);min-height:0}
+.hk-lines{display:grid;gap:2.4cqh;font-size:var(--title)}
+.hk-lines p{white-space:nowrap}.hk-lines p:nth-child(2){padding-left:1.5em}.hk-lines p:nth-child(3){padding-left:3em}
+.hk-art{justify-self:center;height:auto;max-height:100%;width:100%;max-width:100%;aspect-ratio:1}
+@container (max-height:560px){.hk-lines{font-size:var(--body);gap:2cqh}.hk-lines p:nth-child(2){padding-left:1em}.hk-lines p:nth-child(3){padding-left:2em}}
+</style>
+{% capture poems %}sun|Summer|Cicadas at noon|the whole street hums with the heat|even the shade sweats
+wave|Summer|Salt on my sunglasses|the ferry leans into blue|Manly in the haze
+flower|Spring|Jacaranda rain|purple on the footpath stones|exams are coming
+moon|Summer|Late swim at Bronte|the moon breaks into pieces|on the rockpool's skin
+bird|Spring|Magpie at the fence|warbling its long silver song|before the alarm
+rain|Summer|Southerly buster|the whole sky changes its mind|washing on the line
+leaf|Autumn|Plane trees letting go|one gold leaf rides the river|past the wharf at dusk
+sun|Winter|Winter sun on bricks|the cat moves across the floor|following the warmth
+star|Winter|Cold clear Blue Mountains|more stars than I remembered|breath turns into cloud
+bird|Autumn|Cockatoos at dusk|screeching home across the sky|the gums answer back
+wave|Winter|Grey whales passing by|a spout far off the headland|everyone points, gasps
+moon|Autumn|Harvest moon rising|orange over Parramatta|the river holds it
+rain|Autumn|Rain on the tin roof|the kettle sings its answer|nowhere to be now
+flower|Spring|Wattle by the track|the bees are already drunk|on yellow sunlight
+leaf|Spring|New leaves on the fig|the possum tests every one|and leaves the bitter
+sun|Summer|Long light after eight|the barbecue smoke drifts slow|kids still in the pool
+star|Summer|Christmas lights strung up|the Southern Cross overhead|outshining them all
+wave|Spring|First swim of the year|the ocean still keeps winter|in its deepest blue
+bird|Winter|Kookaburra laughs|at the frost on the windscreen|and the scraping hands
+moon|Spring|Half moon in daylight|a ghost above the playground|nobody looks up
+rain|Spring|Spring storm rolling in|the frangipani holds on|to its last white bloom
+leaf|Winter|Bare branch, one leaf left|the wind keeps asking for it|it keeps saying no
+flower|Summer|Frangipani scent|drifting over the back fence|someone's grandma's tree
+sun|Autumn|Autumn afternoon|the light comes in sideways now|gold on everything
+star|Autumn|Power out at home|we find candles, then the stars|we had forgotten
+wave|Autumn|Low tide at Balmoral|crabs scatter from our shadows|the harbour breathes out
+bird|Summer|Lorikeets at dawn|a riot in the bottlebrush|colour made of noise
+moon|Winter|Full moon, frosty grass|the dog's breath silver with cold|the street fast asleep
+rain|Winter|Drizzle at the stop|umbrellas bloom one by one|the bus is running late
+leaf|Summer|Gum leaves in the heat|eucalyptus fills the air|the hills turning blue
+flower|Autumn|Last rose of the year|a bee asleep inside it|I let it be
+sun|Spring|Spring equinox|day and night share the table|then the day grows bold
+star|Spring|Satellite drifting|a slow bright stitch through the dark|mending something
+wave|Summer|Sandcastle at noon|by four it's a gentle hill|by six, only sea
+bird|Autumn|Pelican glides low|not a single wingbeat wasted|across the still bay
+moon|Summer|Moon over the harbour|the bridge hums with late traffic|the ferries asleep
+rain|Summer|Steam off the hot road|after the five o'clock storm|the whole city sighs
+leaf|Autumn|Raking up the leaves|the wind has other ideas|we call it a draw
+flower|Winter|Camellia in bloom|pink against the winter grey|a small stubborn joy
+sun|Winter|Shortest day of the year|the sun barely clears the roofs|and goes home early
+star|Winter|Milky Way at camp|the fire pops, someone whispers|how small we all are
+wave|Spring|Whitewash on the rocks|a kid in a too-big wetsuit|grinning, blue-lipped, brave
+bird|Spring|Ducklings on the pond|the mother counts them again|one, two, three, four, five
+moon|Autumn|Crescent moon at five|the baker's light already on|flour in the cold air
+rain|Spring|Puddles on the path|the toddler finds every one|boots full, heart full too
+leaf|Spring|Herbs on the windowsill|basil leaning to the sun|I turn it around
+flower|Spring|Waratah in bloom|a red flare in the grey bush|the honeyeaters come
+sun|Summer|Heatwave afternoon|even the fan gives up|watermelon helps
+star|Summer|Shooting star at night|we both saw it, didn't speak|the wish stays a wish
+wave|Winter|Winter swell rising|surfers dark on silver sea|waiting for the set
+bird|Winter|Rosellas at the feeder|red and blue on frosty wood|breakfast for us all
+moon|Spring|Moonlight on the creek|frogs begin their evening talk|about the long rain
+rain|Autumn|First autumn rainfall|the dust remembers the smell|petrichor rises
+leaf|Winter|Fog in the valley|the trees appear one by one|as the morning wakes
+flower|Summer|Sunflowers lean east|waiting for the sun to come|patient, gold, and tall
+sun|Autumn|Daylight saving ends|an hour gifted back to us|spent on breakfast slow
+star|Autumn|Venus at sunset|the first light in a dark sky|then the city's lights
+wave|Autumn|Ferry wake spreading|the mangroves nod as it passes|the river settles
+bird|Summer|Ibis by the bin|a scholar in a lab coat|studying our trash
+moon|Winter|Long night, moonlit room|the house creaks as it cools down|a book, a blanket{% endcapture %}
+{% assign month = 'now' | date: '%-m' | plus: 0 %}{% if month == 12 or month <= 2 %}{% assign season = 'Summer' %}{% elsif month <= 5 %}{% assign season = 'Autumn' %}{% elsif month <= 8 %}{% assign season = 'Winter' %}{% else %}{% assign season = 'Spring' %}{% endif %}
+{% assign tag = '|' | append: season | append: '|' %}{% assign all = poems | strip | split: '
+' %}{% assign pool = '' %}{% for line in all %}{% if line contains tag %}{% assign pool = pool | append: line | append: '¶' %}{% endif %}{% endfor %}
+{% assign list = pool | split: '¶' %}{% assign i = 'now' | date: '%j' | plus: 0 | modulo: list.size %}{% assign p = list[i] | split: '|' %}
+{% assign hour = 'now' | date: '%H' | plus: 0 %}
+<div class="ds"><div class="ds-page">
+  <header class="ds-head"><h1 class="ds-title">Haiku</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
+  <main class="ds-body">
+    <section class="blk blk-bare"><div class="hk">
+      <div class="hk-lines"><p>{{ p[2] }}</p><p>{{ p[3] }}</p><p>{{ p[4] }}</p></div>
+      {% case p[0] %}
+      {% when 'moon' %}<svg class="sprite hk-art" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M6 1h4v1h-4zM4 2h2v1h-2zM10 2h2v1h-2zM3 3h1v1h-1zM12 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM2 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM3 12h1v1h-1zM12 12h1v1h-1zM4 13h2v1h-2zM10 13h2v1h-2zM6 14h4v1h-4z"/><path fill="#b6b6b6" d="M6 2h4v1h-4zM4 3h2v1h-2zM9 3h3v1h-3zM3 4h1v1h-1zM9 4h2v1h-2zM12 4h1v1h-1zM3 5h1v1h-1zM8 5h5v1h-5zM2 6h1v1h-1zM7 6h4v1h-4zM12 6h2v1h-2zM2 7h1v1h-1zM6 7h8v1h-8zM2 8h1v1h-1zM5 8h3v1h-3zM9 8h5v1h-5zM2 9h12v1h-12zM3 10h7v1h-7zM11 10h2v1h-2zM3 11h2v1h-2zM6 11h7v1h-7zM4 12h8v1h-8zM6 13h4v1h-4z"/><path fill="#fff" d="M6 3h3v1h-3zM4 4h5v1h-5zM4 5h4v1h-4zM3 6h4v1h-4zM3 7h3v1h-3zM3 8h2v1h-2z"/><path fill="#929292" d="M11 4h1v1h-1zM11 6h1v1h-1zM8 8h1v1h-1zM10 10h1v1h-1zM5 11h1v1h-1z"/></svg>
+      {% when 'wave' %}<svg class="sprite hk-art" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M6 2h5v1h-5zM4 3h2v1h-2zM11 3h2v1h-2zM3 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM8 5h2v1h-2zM13 5h1v1h-1zM2 6h1v1h-1zM7 6h1v1h-1zM10 6h1v1h-1zM13 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM12 7h1v1h-1zM1 8h1v1h-1zM4 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM10 9h4v1h-4zM0 10h1v1h-1zM5 10h1v1h-1zM8 10h2v1h-2zM14 10h2v1h-2zM0 11h1v1h-1zM6 11h2v1h-2zM0 12h1v1h-1z"/><path fill="#929292" d="M6 3h5v1h-5zM4 4h2v1h-2zM11 4h2v1h-2zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM2 7h1v1h-1zM11 7h1v1h-1zM2 8h1v1h-1zM1 9h2v1h-2zM1 10h3v1h-3zM10 10h4v1h-4zM1 11h4v1h-4zM8 11h8v1h-8zM3 12h11v1h-11z"/><path fill="#b6b6b6" d="M6 4h5v1h-5zM4 5h1v1h-1zM10 5h2v1h-2zM4 6h1v1h-1zM11 6h1v1h-1zM3 7h1v1h-1zM3 8h1v1h-1zM3 9h1v1h-1zM4 10h1v1h-1zM5 11h1v1h-1z"/><path fill="#fff" d="M5 5h3v1h-3zM5 6h2v1h-2zM4 7h1v1h-1z"/><path fill="#494949" d="M1 12h2v1h-2zM14 12h2v1h-2zM0 13h16v1h-16zM0 14h16v1h-16z"/></svg>
+      {% when 'leaf' %}<svg class="sprite hk-art" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M11 1h3v1h-3zM9 2h2v1h-2zM13 2h1v1h-1zM7 3h2v1h-2zM13 3h1v1h-1zM6 4h1v1h-1zM13 4h1v1h-1zM5 5h1v1h-1zM13 5h1v1h-1zM4 6h1v1h-1zM12 6h1v1h-1zM4 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM11 8h1v1h-1zM3 9h1v1h-1zM9 9h2v1h-2zM2 10h1v1h-1zM7 10h2v1h-2zM2 11h1v1h-1zM5 11h2v1h-2zM1 12h1v1h-1zM3 12h2v1h-2zM1 13h2v1h-2zM0 14h1v1h-1z"/><path fill="#929292" d="M11 2h2v1h-2zM9 3h2v1h-2zM12 3h1v1h-1zM7 4h2v1h-2zM11 4h2v1h-2zM6 5h1v1h-1zM9 5h4v1h-4zM5 6h1v1h-1zM7 6h4v1h-4zM5 7h5v1h-5zM4 8h4v1h-4zM4 9h3v1h-3zM3 10h2v1h-2zM3 11h1v1h-1z"/><path fill="#b6b6b6" d="M11 3h1v1h-1zM9 4h2v1h-2zM7 5h2v1h-2zM6 6h1v1h-1z"/><path fill="#494949" d="M11 6h1v1h-1zM10 7h2v1h-2zM8 8h3v1h-3zM7 9h2v1h-2zM5 10h2v1h-2zM4 11h1v1h-1zM2 12h1v1h-1z"/></svg>
+      {% when 'bird' %}<svg class="sprite hk-art" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M10 2h3v1h-3zM9 3h1v1h-1zM13 3h1v1h-1zM9 4h1v1h-1zM12 4h3v1h-3zM8 5h1v1h-1zM13 5h3v1h-3zM2 6h3v1h-3zM8 6h1v1h-1zM13 6h1v1h-1zM1 7h1v1h-1zM5 7h3v1h-3zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM4 10h2v1h-2zM11 10h1v1h-1zM6 11h5v1h-5zM7 12h1v1h-1zM10 12h1v1h-1zM7 13h1v1h-1zM10 13h1v1h-1zM6 14h2v1h-2zM9 14h2v1h-2z"/><path fill="#929292" d="M10 3h3v1h-3zM10 4h1v1h-1zM9 5h4v1h-4zM9 6h4v1h-4zM2 7h3v1h-3zM8 7h5v1h-5zM3 8h10v1h-10zM4 9h8v1h-8zM6 10h5v1h-5z"/><path fill="#fff" d="M11 4h1v1h-1z"/></svg>
+      {% when 'rain' %}<svg class="sprite hk-art" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M4 1h6v1h-6zM2 2h2v1h-2zM10 2h3v1h-3zM1 3h1v1h-1zM13 3h1v1h-1zM0 4h1v1h-1zM14 4h1v1h-1zM0 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM13 6h1v1h-1zM2 7h11v1h-11zM2 9h1v1h-1zM6 9h1v1h-1zM10 9h1v1h-1zM14 9h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM10 10h1v1h-1zM14 10h1v1h-1zM4 12h1v1h-1zM8 12h1v1h-1zM12 12h1v1h-1zM4 13h1v1h-1zM8 13h1v1h-1zM12 13h1v1h-1z"/><path fill="#b6b6b6" d="M4 2h6v1h-6zM2 3h11v1h-11zM1 4h13v1h-13zM2 5h11v1h-11z"/><path fill="#929292" d="M1 5h1v1h-1zM13 5h1v1h-1zM2 6h11v1h-11z"/></svg>
+      {% when 'sun' %}<svg class="sprite hk-art" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M7 1h2v1h-2zM2 2h1v1h-1zM7 2h2v1h-2zM13 2h1v1h-1zM3 3h1v1h-1zM12 3h1v1h-1zM6 4h4v1h-4zM5 5h1v1h-1zM10 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM0 7h2v1h-2zM4 7h1v1h-1zM11 7h1v1h-1zM14 7h2v1h-2zM0 8h2v1h-2zM4 8h1v1h-1zM11 8h1v1h-1zM14 8h2v1h-2zM4 9h1v1h-1zM11 9h1v1h-1zM5 10h1v1h-1zM10 10h1v1h-1zM6 11h4v1h-4zM3 12h1v1h-1zM12 12h1v1h-1zM2 13h1v1h-1zM7 13h2v1h-2zM13 13h1v1h-1zM7 14h2v1h-2z"/><path fill="#b6b6b6" d="M6 5h4v1h-4zM5 6h1v1h-1zM9 6h2v1h-2zM5 7h1v1h-1zM8 7h3v1h-3zM5 8h1v1h-1zM7 8h4v1h-4zM5 9h6v1h-6zM6 10h4v1h-4z"/><path fill="#fff" d="M6 6h3v1h-3zM6 7h2v1h-2zM6 8h1v1h-1z"/></svg>
+      {% when 'flower' %}<svg class="sprite hk-art" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M5 1h2v1h-2zM9 1h2v1h-2zM4 2h1v1h-1zM7 2h2v1h-2zM11 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM1 4h2v1h-2zM4 4h1v1h-1zM11 4h1v1h-1zM13 4h2v1h-2zM0 5h1v1h-1zM3 5h2v1h-2zM11 5h2v1h-2zM15 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM2 8h2v1h-2zM12 8h2v1h-2zM4 9h1v1h-1zM7 9h2v1h-2zM11 9h1v1h-1zM4 10h1v1h-1zM6 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM5 11h1v1h-1zM7 11h2v1h-2zM10 11h1v1h-1zM7 12h2v1h-2zM7 13h2v1h-2zM6 14h1v1h-1zM9 14h1v1h-1z"/><path fill="#929292" d="M5 2h2v1h-2zM9 2h2v1h-2zM5 3h6v1h-6zM5 4h2v1h-2zM9 4h2v1h-2zM1 5h2v1h-2zM5 5h1v1h-1zM10 5h1v1h-1zM13 5h2v1h-2zM1 6h5v1h-5zM10 6h5v1h-5zM2 7h5v1h-5zM9 7h5v1h-5zM4 8h8v1h-8zM5 9h2v1h-2zM9 9h2v1h-2zM5 10h1v1h-1zM10 10h1v1h-1z"/><path fill="#b6b6b6" d="M7 4h2v1h-2zM6 5h1v1h-1zM9 5h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM7 7h2v1h-2z"/><path fill="#fff" d="M7 5h2v1h-2zM7 6h2v1h-2z"/><path fill="#494949" d="M7 14h2v1h-2z"/></svg>
+      {% when 'star' %}<svg class="sprite hk-art" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M7 1h1v1h-1zM7 2h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM14 4h1v1h-1zM1 5h5v1h-5zM9 5h5v1h-5zM2 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM11 7h1v1h-1zM4 8h1v1h-1zM10 8h1v1h-1zM3 9h1v1h-1zM6 9h3v1h-3zM11 9h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM9 10h1v1h-1zM11 10h1v1h-1zM2 11h1v1h-1zM4 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM2 12h2v1h-2zM11 12h2v1h-2zM1 13h1v1h-1zM13 13h1v1h-1z"/><path fill="#929292" d="M7 3h1v1h-1zM7 4h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM3 6h3v1h-3zM9 6h3v1h-3zM4 7h2v1h-2zM9 7h2v1h-2zM5 8h5v1h-5zM4 9h2v1h-2zM9 9h2v1h-2zM4 10h1v1h-1zM10 10h1v1h-1zM3 11h1v1h-1zM11 11h1v1h-1z"/><path fill="#fff" d="M7 5h1v1h-1zM6 6h3v1h-3zM6 7h3v1h-3z"/></svg>
+      {% endcase %}
+    </div></section>
+  </main>
+  <footer class="ds-foot">{{ season }}</footer>
+  {% if hour >= 22 or hour < 6 %}{% render 'sprite_frog_sleep', cls: 'friend' %}{% else %}{% render 'sprite_frog', cls: 'friend' %}{% endif %}
+</div></div>

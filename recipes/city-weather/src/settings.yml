@@ -1,0 +1,15 @@
+id: a8f0166a-1035-4aab-8eb2-3d074e8b3f2c
+name: City Weather
+strategy: polling
+refresh_interval: 15
+no_screen_padding: "yes"
+polling_url: |-
+  {%- assign home = location | split: ',' -%}
+  https://api.open-meteo.com/v1/forecast?latitude={{ home[0] }},37.57&longitude={{ home[1] }},126.98&timezone=Australia%2FSydney,Asia%2FSeoul&current=temperature_2m,relative_humidity_2m,weather_code,is_day&forecast_days=1&timeformat=unixtime
+polling_verb: get
+custom_fields:
+  - keyname: location
+    name: Location
+    field_type: lat_lon
+    description: Where in Sydney to measure; the second city is Seoul.
+    default: -33.8688,151.2093
