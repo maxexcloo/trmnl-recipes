@@ -10,13 +10,22 @@ polling_url: |-
   {{ home_assistant_url }}/api/states/{{ internet }}
   {{ home_assistant_url }}/api/states/{{ ups_status }}
   {{ home_assistant_url }}/api/states/{{ ups_battery }}
-  {{ home_assistant_url }}/api/states/{{ ups_runtime }}
-  {{ home_assistant_url }}/api/states/{{ ups_load }}
   {{ home_assistant_url }}/api/states/{{ backup_stale }}
-  {{ home_assistant_url }}/api/states/{{ backup_last }}
 polling_verb: get
 polling_headers: Authorization=Bearer {{ home_assistant_token }}
 custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: dot
   - keyname: home_assistant_url
     name: Home Assistant URL
     field_type: url
@@ -54,23 +63,8 @@ custom_fields:
     field_type: string
     description: Percent
     placeholder: sensor.ups_battery_charge
-  - keyname: ups_runtime
-    name: UPS Runtime Sensor
-    field_type: string
-    description: Seconds
-    placeholder: sensor.ups_battery_runtime
-  - keyname: ups_load
-    name: UPS Load Sensor
-    field_type: string
-    description: Percent
-    placeholder: sensor.ups_load
   - keyname: backup_stale
     name: Stale Backup Sensor
     field_type: string
     description: Binary sensor that is on when backups are stale.
     placeholder: binary_sensor.backup_stale
-  - keyname: backup_last
-    name: Home Assistant Backup Sensor
-    field_type: string
-    description: Time of the last successful backup.
-    placeholder: sensor.backup_last_successful_automatic_backup

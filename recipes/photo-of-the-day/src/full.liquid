@@ -6,7 +6,10 @@
   {% assign src = pic.thumburl | split: '?' | first %}{% assign what = pic.extmetadata.ObjectName.value | strip_html | split: ' -- ' | first %}
   {% assign who = pic.extmetadata.Artist.value | strip_html | strip | truncatewords: 4, '' %}
 {% endif %}
-<div class="ds"><div class="md crop">
-  {% if src %}<img class="md-img image-dither" src="{{ src | escape }}" alt="">{% endif %}
-  <div class="md-col"><p class="md-cap"><span>{{ what | escape }}</span>{% if who != blank %}<span>{{ who | escape }}</span>{% endif %}</p></div>
-</div></div>
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="photo-of-the-day">
+  <img data-src="{{ src | escape }}" data-photo>
+  <div class="cap">
+    <h1 class="ttl">{{ what | escape }}</h1>
+    <p class="sub">{{ who | escape }}</p>
+  </div>
+</main>

@@ -1,268 +1,764 @@
 <style>
-/* Mi Casa Pixel: see STYLE.md. Every size on every screen comes from these tokens. */
-@font-face{font-family:"Departure Mono";src:url(https://cdn.jsdelivr.net/gh/rektdeckard/departure-mono@v1.500/public/assets/DepartureMono-Regular.woff2) format("woff2")}
-.ds{width:100%;height:100%;container-type:size;background:#fff}
-.ds > *{--pad:2.6cqh;--gap:1.8cqh;--title:4.8cqh;--label:3.4cqh;--body:4.1cqh;--small:3.2cqh;--value:6.5cqh;--big:8.5cqh;--hero:18cqh;
-  --frame:max(2px,.25cqh);--shadow:max(3px,.7cqh);--cy:1.4cqh;--cx:1.8cqh;--friend:8cqh;--rule:max(2px,.2cqh) solid #929292;
-  position:relative;box-sizing:border-box;width:100%;height:100%;overflow:hidden;color:#000;
-  font:400 var(--body)/1.2 "Departure Mono",monospace;font-variant-numeric:tabular-nums}
-@container (max-height:560px){.ds > *{--pad:3cqh;--gap:2cqh;--title:6.2cqh;--label:5cqh;--body:6cqh;--small:4.9cqh;--value:8.5cqh;--big:12cqh;--hero:24cqh;
-  --cy:1.6cqh;--cx:2.2cqh;--friend:10cqh}}
-:where(.ds) *,:where(.ds) *::before,:where(.ds) *::after{box-sizing:border-box}
-:where(.ds) :where(h1,h2,h3,p,dl,dt,dd,ul,ol,li,figure,b){margin:0;padding:0;font:inherit;list-style:none}
+/* Seven styles for one poster layout: see STYLE.md. Lengths are canvas units; the script scales the poster to the panel. */
+.poster { position: absolute; left: 0; top: 0; width: var(--w); height: 702px; transform-origin: 0 0; box-sizing: border-box; margin: 0; overflow: hidden; background: #fff; color: #000; line-height: 1.08 }
+.poster * { box-sizing: border-box; margin: 0; padding: 0; font: inherit; letter-spacing: inherit; color: inherit }
+.poster > * { position: absolute }
+.poster .kick, .poster .sub, .poster .by { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.poster .big, .poster .body { overflow: hidden; overflow-wrap: anywhere; text-wrap: balance }
+.poster.num .big { white-space: nowrap; overflow-x: clip !important; overflow-y: visible !important }
+.poster .rows { display: flex; flex-direction: column; overflow: hidden }
+.poster .row { flex: none; display: flex; align-items: center; gap: 16px; overflow: hidden }
+.poster .row b, .poster .row i { font: inherit; white-space: nowrap; line-height: 1.36 }
+.poster .row b { flex: 1; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
+.poster .row i { flex: none; max-width: 62%; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums }
+.poster .m { fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; overflow: visible }
+.poster .m .f { fill: var(--f, var(--pale)); stroke: none }
+.poster .m .b { fill: currentColor; stroke: none }
+.poster .m .lit { fill: #fff; stroke: none }
+.poster canvas { display: block }
+.poster .half { top: 0; height: 702px; width: 50%; overflow: hidden }
+.poster .half:first-child { left: 0 }
+.poster .half:last-child { left: 50% }
+.poster .half > * { position: absolute; z-index: 2 }
+.poster .half .n, .poster .half .d, .poster .half .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 
-/* Page: title top-left, date top-right, cards filling the rest, optional meta bottom-right. */
-.ds-page{padding:var(--pad);display:grid;grid-template-rows:auto minmax(0,1fr);grid-auto-rows:auto;row-gap:var(--gap)}
-.ds-head{display:flex;align-items:baseline;justify-content:space-between;gap:2cqh;min-width:0}
-.ds-title{font-size:var(--title);white-space:nowrap}
-.ds-date{font-size:var(--small);white-space:nowrap}
-.ds-body{min-height:0;min-width:0;display:grid;gap:calc(var(--gap) + var(--shadow));padding:0 var(--shadow) var(--shadow) 0}
-.ds-foot{display:flex;justify-content:flex-end;font-size:var(--small);white-space:nowrap}
-.ds-foot:empty{display:none}
+/* Pictures: whole and as large as the screen allows, the caption takes only what is left */
+.poster.pic { --bg: #fff; --ink: #000; background: var(--bg); color: var(--ink) }
+.poster.pic.geo, .poster.pic.grain, .poster.pic.dot { --bg: #000; --ink: #fff; background: #000 }
+.poster.pic.soft { --bg: var(--pale) }
+.poster.pic .ttl, .poster.pic .sub { line-height: 1.12; overflow: hidden; overflow-wrap: normal; flex: none; text-wrap: balance }
+.poster.pic .cap { display: flex }
+.poster.pic .cap.side { flex-direction: column; justify-content: flex-end; gap: 14px }
+.poster.pic.edit .cap.side { justify-content: center }
+.poster.pic .cap.foot { align-items: center; justify-content: space-between; gap: 36px }
+.poster.pic .cap.foot > * { white-space: nowrap; text-overflow: ellipsis }
+.poster.pic .cap.foot .sub { flex: none }
+.poster.pic .cap.foot .ttl { min-width: 0; flex: 0 1 auto }
+.poster.pic.edit .cap.foot { justify-content: center }
+.poster.pic .cap.chip { background: var(--bg) }
+.poster.pic.edit .sub { font-style: italic }
+.poster.pic.geo .ttl { font-weight: 900 }
+.poster.pic.quiet .sub, .poster.pic.line .sub { color: var(--dim) }
+.poster.pic.dot .sub { font-family: "DM Mono", "Noto Sans KR", sans-serif; font-weight: 500 }
+.poster.pic.soft .cap { font-weight: 700 }
+.poster.pic.line .shot { outline: 5px solid #000; outline-offset: -5px }
 
-/* Card: label top-left, optional meta top-right, body filling the rest. */
-.blk{min-height:0;min-width:0;border:var(--frame) solid #000;box-shadow:var(--shadow) var(--shadow) 0 #000;padding:var(--cy) var(--cx);
-  background:#fff;display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:1cqh}
-.blk-bare{grid-template-rows:minmax(0,1fr)}
-.blk-head{display:flex;align-items:baseline;justify-content:space-between;gap:2cqh}
-.lbl{font-size:var(--label);white-space:nowrap}
+/* Quiet: white space, one hairline per fact */
+.poster.quiet { font-family: "Inter Tight", "Noto Sans KR", sans-serif; font-weight: 600; letter-spacing: -0.02em }
+.poster.quiet.dark { background: #000; color: #fff }
+.poster.quiet .kick { left: 48px; right: 48px; top: 40px; font-size: 56px; color: var(--dim) }
+.poster.quiet.dark .kick, .poster.quiet.dark .by { color: var(--mid) }
+.poster.quiet .art { display: none }
+.poster.quiet.num .big { left: 40px; width: 44%; top: 250px; height: 300px; font-size: 330px; line-height: 300px; letter-spacing: -0.06em; overflow: visible }
+.poster.quiet.num .sub { left: 48px; width: 41%; bottom: 44px; height: 76px; font-size: 62px; line-height: 76px }
+.poster.quiet.num .rows { left: 50%; right: 48px; top: 140px; bottom: 44px; justify-content: flex-end }
+.poster.quiet .row { border-top: 3px solid currentColor }
+.poster.quiet .row b { color: var(--dim) }
+.poster.quiet.dark .row b { color: var(--pale) }
+.poster.quiet .row.head { border: 0; color: var(--dim) }
+.poster.quiet.word .big { left: 44px; right: 44px; top: 112px; height: 210px; font-size: 170px; letter-spacing: -0.05em; line-height: 1 }
+.poster.quiet.word .sub { left: 48px; right: 48px; top: 330px; height: 74px; font-size: 60px; line-height: 74px }
+.poster.quiet.word .rows { left: 48px; right: 48px; top: 420px; bottom: 36px; justify-content: flex-end }
+.poster.quiet.text .body { left: 48px; right: 48px; top: 140px; height: 440px; font-size: 112px; display: flex; flex-direction: column; justify-content: flex-end; letter-spacing: -0.035em; line-height: 1.1 }
+.poster.quiet.text .by { left: 48px; right: 48px; bottom: 40px; font-size: 56px; height: 68px; color: var(--dim) }
+.poster.quiet.text.w .big { left: 44px; right: 44px; top: 120px; height: 210px; font-size: 200px; letter-spacing: -0.05em }
+.poster.quiet.text.w .body { top: 350px; height: 230px; font-size: 80px }
+.poster.quiet.pair .half { border-left: 3px solid }
+.poster.quiet.pair .half:first-child { border: 0 }
+.poster.quiet .half .n { left: 44px; right: 30px; top: 40px; font-size: 60px; color: var(--dim) }
+.poster.quiet .half .t { left: 36px; right: 20px; top: 280px; height: 230px; line-height: 230px; font-size: 250px; letter-spacing: -0.06em }
+.poster.quiet .half .d { left: 44px; right: 30px; bottom: 44px; font-size: 60px; height: 74px; line-height: 74px }
 
-/* Type: body text is the default; stat values use .val; one .big or .hero per card at most. */
-.hero{font-size:var(--hero);line-height:.95;white-space:nowrap}
-.big{font-size:var(--big);line-height:1;white-space:nowrap}
-.val{font-size:var(--value);line-height:1.05;white-space:nowrap}
-.sm{font-size:var(--small)}
-.empty{place-self:center;text-align:center}
+/* Editorial: a page from a magazine */
+.poster.edit { font-family: "Instrument Serif", "Noto Sans KR", sans-serif; background: #fff }
+.poster.edit .kick { left: 44px; right: 44px; top: 30px; height: 82px; line-height: 70px; font-size: 62px; font-style: italic; text-align: center; border-bottom: 8px double; overflow: visible }
+.poster.edit .art { display: none }
+.poster.edit.num .big { left: 44px; right: 44px; top: 122px; height: 300px; line-height: 290px; font-size: 340px; text-align: center; letter-spacing: -0.04em }
+.poster.edit.num .sub { left: 44px; right: 44px; top: 424px; height: 80px; line-height: 76px; font-size: 70px; font-style: italic; text-align: center }
+.poster.edit.num .rows { left: 44px; right: 44px; top: 524px; bottom: 30px; flex-direction: row; border-top: 3px solid }
+.poster.edit.num .row { flex: 1; flex-direction: column-reverse; justify-content: center; gap: 0; border-left: 2px solid; font-size: 66px !important; height: 100% !important; padding: 0 10px }
+.poster.edit.num .row:first-child { border: 0 }
+.poster.edit.num .row b { flex: none; max-width: 100%; font-size: 52px; font-style: italic; line-height: 60px }
+.poster.edit.num .row i { max-width: 100%; font-size: 74px; line-height: 78px }
+.poster.edit.word .big { left: 44px; right: 44px; top: 122px; height: 220px; font-size: 210px; line-height: 0.98; letter-spacing: -0.03em; text-align: center }
+.poster.edit.word .sub { left: 44px; right: 44px; top: 346px; height: 78px; line-height: 74px; font-size: 68px; font-style: italic; text-align: center }
+.poster.edit.word .rows { left: 44px; right: 44px; top: 442px; bottom: 26px; justify-content: center }
+.poster.edit.word .row { border-top: 2px solid var(--rule) }
+.poster.edit.word .row.head { font-style: italic; border: 0 }
+.poster.edit .row i { font-style: italic }
+.poster.edit.text .body { left: 60px; right: 60px; top: 136px; height: 450px; font-size: 130px; line-height: 1.02; display: flex; flex-direction: column; justify-content: center; text-align: center; font-style: italic }
+.poster.edit.text .by { left: 60px; right: 60px; bottom: 28px; height: 74px; font-size: 60px; text-align: center }
+.poster.edit.text.w .big { left: 44px; right: 44px; top: 128px; height: 230px; line-height: 1; font-size: 220px; text-align: center; letter-spacing: -0.03em }
+.poster.edit.text.w .body { top: 370px; height: 220px; font-size: 90px }
+.poster.edit.pair .half:last-child { background: #000; color: #fff }
+.poster.edit .half > * { left: 20px; right: 20px; text-align: center }
+.poster.edit .half .n { top: 50px; height: 100px; line-height: 96px; font-size: 92px; font-style: italic }
+.poster.edit .half .t { top: 200px; height: 300px; line-height: 290px; font-size: 300px; letter-spacing: -0.04em }
+.poster.edit .half .d { bottom: 50px; height: 84px; line-height: 80px; font-size: 70px }
 
-/* Stats: equal columns of label, value and optional note. */
-.stats{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--gap);align-items:center;min-height:0}
-.stat{display:grid;gap:.6cqh;min-width:0}.stat > *{white-space:nowrap}
+/* Soft: rounded tiles in tones of grey */
+.poster.soft { font-family: Figtree, "Noto Sans KR", sans-serif; font-weight: 700; background: var(--pale); letter-spacing: -0.02em; --g: 18px }
+.poster.soft .kick { left: 58px; top: 46px; font-size: 54px; width: calc(var(--w)*0.5); color: #fff; z-index: 3; height: 66px }
+.poster.soft.num .big { left: 18px; top: 18px; width: 58%; height: 432px; border-radius: 52px; background: #000; color: #fff; font-size: 290px; padding: 110px 34px 0; line-height: 300px; letter-spacing: -0.05em }
+.poster.soft.num .sub { left: 18px; width: 58%; bottom: 18px; height: 216px; border-radius: 52px; background: #fff; font-size: 66px; line-height: 216px; padding: 0 40px }
+.poster.soft.num .art { display: none }
+.poster.soft.num .rows { left: calc(58% + 36px); right: 18px; top: 18px; bottom: 18px; gap: 18px }
+.poster.soft .row { background: #fff; border-radius: 44px; padding: 0 34px }
+.poster.soft .row.on { background: #000; color: #fff }
+.poster.soft.num .row { flex: 1 !important; padding: 0 24px }
+.poster.soft.num .row.stack { flex-direction: column; justify-content: center; align-items: flex-start; gap: 0 }
+.poster.soft.num .row.stack b { flex: none; max-width: 100%; font-size: 48px; line-height: 54px; color: var(--dim) }
+.poster.soft.num .row.stack.on b { color: var(--pale) }
+.poster.soft.num .row.stack i { max-width: 100%; font-size: 76px; line-height: 80px }
+.poster.soft.word .big { left: 18px; top: 18px; width: calc(100% - 290px); height: 300px; border-radius: 52px; background: #000; color: #fff; padding: 108px 40px 0; font-size: 130px; line-height: 1; padding-bottom: 16px }
+.poster.soft.word .art { right: 18px; top: 18px; width: 236px; height: 300px; border-radius: 52px; background: var(--mid); display: grid; place-items: center; --f: var(--pale) }
+.poster.soft.word .art .m { width: 180px; height: 180px }
+.poster.soft.word .sub { left: 18px; right: 18px; top: 336px; height: 96px; border-radius: 44px; background: var(--mid); font-size: 58px; line-height: 96px; padding: 0 40px }
+.poster.soft.word .rows { left: 18px; right: 18px; top: 450px; bottom: 18px; border-radius: 44px; background: #fff; padding: 8px 40px; justify-content: center }
+.poster.soft.word .row { border-radius: 0; padding: 0; background: none; color: #000 }
+.poster.soft.word .row.head { color: var(--dim) }
+.poster.soft.word.nosub .rows { top: 336px }
+.poster.soft.text .art { right: 18px; top: 18px; width: 236px; height: 220px; border-radius: 52px; background: var(--mid); display: grid; place-items: center; --f: var(--pale) }
+.poster.soft.text .art .m { width: 150px; height: 150px }
+.poster.soft.text .kick { left: 18px; top: 18px; width: calc(100% - 290px); height: 220px; border-radius: 52px; background: #000; font-size: 76px; line-height: 220px; padding: 0 44px }
+.poster.soft.text .body { left: 18px; right: 18px; top: 256px; height: 428px; border-radius: 52px; background: #fff; padding: 34px 48px; font-size: 100px; display: flex; flex-direction: column; justify-content: center; line-height: 1.14 }
+.poster.soft.text.b .body { height: 320px }
+.poster.soft.text .by { left: 18px; right: 18px; bottom: 18px; height: 90px; line-height: 90px; border-radius: 44px; background: var(--mid); padding: 0 48px; font-size: 56px }
+.poster.soft.text.w .kick { display: none }
+.poster.soft.text.w .big { left: 18px; top: 18px; width: calc(100% - 290px); height: 220px; border-radius: 52px; background: #000; color: #fff; font-size: 130px; padding: 36px 44px; display: flex; align-items: center }
+.poster.soft.pair .half { top: 18px; height: 666px; border-radius: 52px; background: #fff; width: calc(50% - 27px) }
+.poster.soft.pair .half:first-child { left: 18px }
+.poster.soft.pair .half:last-child { left: calc(50% + 9px) }
+.poster.soft.pair .half.night { background: #000; color: #fff }
+.poster.soft .half .n { left: 44px; right: 30px; top: 40px; height: 84px; line-height: 80px; font-size: 70px }
+.poster.soft .half .t { left: 36px; right: 16px; top: 220px; height: 240px; line-height: 240px; font-size: 230px; letter-spacing: -0.06em }
+.poster.soft .half .d { left: 30px; right: 30px; bottom: 30px; height: 96px; line-height: 96px; border-radius: 44px; background: var(--pale); color: #000; padding: 0 30px; font-size: 56px }
 
-/* List: rows of name and value, ruled between, spread over the card. */
-.list{display:grid;grid-auto-rows:1fr;min-height:0}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:baseline;column-gap:2cqh;padding:.7cqh 0}
-.row + .row{border-top:var(--rule)}.row > *{white-space:nowrap}.row > :first-child{overflow:hidden;text-overflow:ellipsis}
+/* Line: stationery drawings, no faces */
+.poster.line { font-family: "Zen Maru Gothic", "Noto Sans KR", sans-serif; font-weight: 700; background: #fff; --f: var(--pale) }
+.poster.line .art { left: 40px; top: 120px; width: 360px; height: 360px }
+.poster.line .art .m { width: 360px; height: 360px; stroke-width: 4.4 }
+.poster.line .kick { left: 48px; top: 36px; width: calc(var(--w) - 96px); height: 70px; font-size: 54px; color: var(--dim) }
+.poster.line.num .big { left: 48%; right: 36px; top: 110px; height: 230px; line-height: 230px; font-size: 240px; letter-spacing: -0.04em }
+.poster.line.num .sub { left: calc(48% + 6px); right: 36px; top: 342px; height: 76px; line-height: 74px; font-size: 58px }
+.poster.line.num .rows { left: calc(48% + 6px); right: 44px; top: 440px; bottom: 30px; justify-content: center }
+.poster.line .row { border-top: 4px dotted var(--rule) }
+.poster.line .row:first-child { border: 0 }
+.poster.line .row.head { border: 0; color: var(--dim) }
+.poster.line .row i { font-weight: 900 }
+.poster.line .row.on i { text-decoration: underline; text-decoration-thickness: 5px; text-underline-offset: 9px }
+.poster.line.num .art { top: 190px }
+.poster.line.word .art { left: auto; right: 44px; top: 30px; width: 250px; height: 250px }
+.poster.line.word .art .m { width: 250px; height: 250px }
+.poster.line.word .kick { width: calc(var(--w) - 370px) }
+.poster.line.word .big { left: 44px; width: calc(100% - 370px); top: 104px; height: 190px; font-size: 120px; line-height: 1.05 }
+.poster.line.word .sub { left: 48px; right: 48px; top: 300px; height: 72px; line-height: 70px; font-size: 56px }
+.poster.line.word .rows { left: 48px; right: 48px; top: 386px; bottom: 26px; justify-content: center }
+.poster.line.text .art { left: auto; right: 40px; top: 26px; width: 230px; height: 230px }
+.poster.line.text .art .m { width: 230px; height: 230px }
+.poster.line.text .kick { width: calc(var(--w) - 340px); top: 60px; font-size: 62px }
+.poster.line.text .body { left: 48px; right: 48px; top: 262px; height: 406px; font-size: 92px; line-height: 1.24; display: flex; flex-direction: column; justify-content: center }
+.poster.line.text.b .body { height: 320px }
+.poster.line.text .by { left: 48px; right: 48px; bottom: 30px; height: 72px; font-size: 54px; color: var(--dim) }
+.poster.line.text.w .kick { top: 36px }
+.poster.line.text.w .big { left: 44px; width: calc(100% - 330px); top: 110px; height: 150px; font-size: 130px }
+.poster.line.pair .half > * { left: 24px; right: 24px; text-align: center }
+.poster.line .half .ic { top: 36px; height: 210px }
+.poster.line .half .ic .m { width: 210px; height: 210px }
+.poster.line .half .t { top: 262px; height: 210px; line-height: 210px; font-size: 210px; letter-spacing: -0.04em }
+.poster.line .half .n { top: 486px; height: 92px; line-height: 90px; font-size: 74px; font-weight: 900 }
+.poster.line .half .d { bottom: 34px; height: 78px; line-height: 74px; font-size: 54px; color: var(--dim) }
+.poster.line.pair .half:last-child::before { content: ""; position: absolute; left: 0; top: 60px; bottom: 60px; border-left: 5px dotted var(--rule); right: auto }
 
-/* Sprites and the friend (placed by the script below). */
-.sprite{display:block;height:100%;width:auto;image-rendering:pixelated;shape-rendering:crispEdges}
-.friend{position:absolute;height:var(--friend);visibility:hidden}
+/* Geo: turned quarter circles beside heavy type */
+.poster.geo { font-family: "Schibsted Grotesk", "Noto Sans KR", sans-serif; font-weight: 800; letter-spacing: -0.035em }
+.poster.geo.dark { background: #000; color: #fff }
+.poster.geo .art { right: 0; top: 0; width: 234px; height: 702px }
+.poster.geo .kick { left: 40px; top: 34px; width: calc(var(--w) - 310px); height: 70px; font-size: 56px }
+.poster.geo.num .big { left: 32px; width: calc(100% - 290px); top: 104px; height: 270px; line-height: 270px; font-size: 320px; font-weight: 900; letter-spacing: -0.07em }
+.poster.geo.num .sub { left: 40px; width: calc(100% - 310px); top: 376px; height: 76px; line-height: 74px; font-size: 60px }
+.poster.geo.num .rows, .poster.geo.word .rows { left: 40px; width: calc(100% - 314px); top: 466px; bottom: 28px; justify-content: center }
+.poster.geo .row { border-top: 7px solid }
+.poster.geo .row.head { border: 0; color: var(--dim) }
+.poster.geo .row i { font-weight: 900 }
+.poster.geo.word .big { left: 36px; width: calc(100% - 310px); top: 106px; height: 250px; font-size: 150px; line-height: 0.98; font-weight: 900 }
+.poster.geo.word .sub { left: 40px; width: calc(100% - 310px); top: 366px; height: 76px; line-height: 74px; font-size: 58px }
+.poster.geo.word .rows { top: 452px }
+.poster.geo.top .art { width: 100%; height: 234px; left: 0 }
+.poster.geo.top .kick { top: 252px; width: calc(var(--w) - 80px) }
+.poster.geo.top.num .big { top: 330px; left: 32px; width: 47%; height: 240px; line-height: 240px; font-size: 270px }
+.poster.geo.top.num .sub { top: 580px; width: 48% }
+.poster.geo.top.num .rows { left: 52%; width: calc(48% - 40px); top: 330px }
+.poster.geo.top.word .big { top: 326px; height: 140px; width: calc(100% - 72px); font-size: 130px }
+.poster.geo.top.word .sub { top: 466px; width: calc(100% - 80px) }
+.poster.geo.top.word .rows { top: 546px; width: calc(100% - 80px); bottom: 20px }
+.poster.geo.text .body { left: 40px; width: calc(100% - 314px); top: 116px; height: 470px; font-size: 104px; line-height: 1.06; display: flex; flex-direction: column; justify-content: center }
+.poster.geo.text .by { left: 40px; width: calc(100% - 314px); bottom: 32px; height: 70px; font-size: 56px }
+.poster.geo.text.w .big { left: 36px; width: calc(100% - 310px); top: 110px; height: 200px; font-size: 160px; font-weight: 900; line-height: 1 }
+.poster.geo.text.w .body { top: 330px; height: 250px; font-size: 74px }
+.poster.geo.pair .half:last-child { background: #000; color: #fff }
+.poster.geo .half .n { left: 36px; right: 24px; top: 36px; height: 84px; font-size: 72px }
+.poster.geo .half .t { left: 28px; right: 10px; top: 130px; height: 270px; line-height: 270px; font-size: 280px; font-weight: 900; letter-spacing: -0.07em }
+.poster.geo .half .d { left: 36px; right: 24px; top: 400px; height: 80px; line-height: 76px; font-size: 58px }
+.poster.geo .half .ic { left: 0; bottom: 0; height: 156px; width: 100% }
 
-/* Image screens, no screen title: .md > img.md-img + .md-col > optional .md-words (.md-name, .md-text), optional .md-cap
-   (spans joined by " · "). The script picks md-fill (photos only, no words), md-side (image left) or md-wide (image across). */
-.md{background:#fff;--r:1}
-.md-img{display:block;object-fit:contain}
-.md-col{min-width:0}
-.md-words{display:grid;align-content:center;gap:1.6cqh;min-height:0}
-.md-name,.md-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;overflow-wrap:anywhere}
-.md-name{font-size:var(--big);line-height:1.1}
-.md-text{line-height:1.3;-webkit-line-clamp:7}
-.md-cap{font-size:var(--small);display:flex;min-width:0}
-.md-cap span{white-space:pre;flex:none;max-width:100%}
-.md-cap span:first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.md-fill .md-cap span + span::before,.md-wide .md-cap span + span::before{content:" · "}
-.md-fill .md-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.md-fill .md-cap{position:absolute;background:#fff;border:var(--frame) solid #000;box-shadow:var(--shadow) var(--shadow) 0 #000;padding:.8cqh 1.4cqh}
-.md-fill .md-cap{right:calc(var(--pad) + var(--shadow));bottom:calc(var(--pad) + var(--shadow));max-width:calc(100% - 2 * var(--pad))}
-.md-side{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-.md-side .md-col{grid-column:2;grid-row:1;padding:var(--pad);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:var(--gap)}
-.md-side .md-img{grid-column:1;grid-row:1;height:100%;width:auto;max-width:62cqw;aspect-ratio:var(--r)}
-.md-side.crop .md-img{object-fit:cover}
-.md-side .md-name{font-size:var(--value)}.md-side .md-name.long{font-size:var(--title);-webkit-line-clamp:6}
-.md-side .md-cap{grid-row:2;display:grid;grid-template-columns:minmax(0,1fr);gap:.6cqh;justify-items:end;text-align:right}
-.md-side .md-cap span:first-child{font-size:var(--body);white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
-.md-side.gap .md-img{padding:var(--pad)}
-.md-wide{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:var(--gap);padding:var(--pad)}
-.md-wide .md-col{display:contents}
-.md-wide .md-img{grid-row:1;width:100%;height:100%;min-height:0}
-.md-wide .md-words{grid-row:2;grid-column:1;justify-self:start}
-.md-wide .md-name{font-size:var(--body);-webkit-line-clamp:1;overflow-wrap:normal;word-break:break-all}
-.md-wide .md-words + .md-cap{grid-row:3}
-.md-wide .md-cap{grid-row:2;grid-column:1;justify-self:end;align-self:end}
+/* Grain: soft light and shadow, the way e-ink prints it */
+.poster.grain { font-family: "Bricolage Grotesque", "Noto Sans KR", sans-serif; font-weight: 700; letter-spacing: -0.03em }
+.poster.grain .art { left: 0; top: 0; width: 100%; height: 100%; overflow: hidden }
+.poster.grain .kick { left: 44px; top: 32px; width: calc(var(--w) - 88px); height: 74px; font-size: 58px; color: #fff }
+.poster.grain.num .art, .poster.grain.word .art { height: 430px }
+.poster.grain.num .big { left: 36px; right: 36px; top: 96px; height: 250px; line-height: 250px; font-size: 290px; color: #fff; letter-spacing: -0.06em }
+.poster.grain.num .sub { left: 44px; right: 44px; top: 340px; height: 78px; line-height: 74px; font-size: 62px; color: #fff }
+.poster.grain .rows { left: 44px; right: 44px; top: 442px; bottom: 22px; justify-content: center }
+.poster.grain .row { border-top: 3px solid var(--rule) }
+.poster.grain .row:first-child { border: 0 }
+.poster.grain .row.head { border: 0; color: var(--dim) }
+.poster.grain.num .rows.few { flex-direction: row; gap: 16px; align-items: center }
+.poster.grain.num .few .row { flex: 1; border: 0; flex-direction: column; align-items: flex-start; gap: 0; height: auto !important }
+.poster.grain.num .few .row b { flex: none; max-width: 100%; font-size: 52px; color: var(--dim) }
+.poster.grain.num .few .row i { max-width: 100%; font-size: 92px; line-height: 96px }
+.poster.grain.word .big { left: 40px; right: 40px; top: 100px; height: 236px; font-size: 170px; line-height: 0.98; color: #fff; display: block; align-items: flex-end }
+.poster.grain.word .sub { left: 44px; right: 44px; top: 342px; height: 74px; line-height: 70px; font-size: 58px; color: #fff }
+.poster.grain.norows .art { height: 100% }
+.poster.grain.text .body { left: 44px; right: 44px; top: 120px; height: 450px; font-size: 112px; line-height: 1.08; color: #fff; display: flex; flex-direction: column; justify-content: flex-end }
+.poster.grain.text .by { left: 44px; right: 44px; bottom: 36px; height: 76px; font-size: 58px; color: #fff }
+.poster.grain.text.w .big { left: 40px; right: 40px; top: 110px; height: 230px; font-size: 190px; color: #fff }
+.poster.grain.text.w .body { top: 350px; height: 220px; font-size: 78px }
+.poster.grain .half { color: #fff }
+.poster.grain .half .ic { left: 0; top: 0 }
+.poster.grain .half .n { left: 40px; right: 24px; top: 40px; height: 88px; font-size: 74px }
+.poster.grain .half .t { left: 32px; right: 12px; top: 310px; height: 240px; line-height: 240px; font-size: 250px; letter-spacing: -0.06em }
+.poster.grain .half .d { left: 40px; right: 24px; bottom: 44px; height: 80px; font-size: 60px }
+
+/* Dot: everything on a dot matrix */
+.poster.dot { font-family: "DM Mono", "Noto Sans KR", sans-serif; font-weight: 500; letter-spacing: -0.05em; background: #fff }
+.poster.dot.dark { background: #000; color: #fff }
+.poster.dot .big, .poster.dot .t { font-family: Doto, "Noto Sans KR", sans-serif; font-weight: 900; letter-spacing: -0.03em; -webkit-text-stroke: 3px currentColor }
+.poster.dot .kick { left: 44px; top: 34px; width: calc(var(--w) - 88px); height: 72px; font-size: 54px }
+.poster.dot .art { left: 44px; top: 150px; width: 360px; height: 360px }
+.poster.dot.num .big { left: 44%; right: 24px; top: 120px; height: 230px; line-height: 230px; font-size: 290px }
+.poster.dot.num .sub { left: 46%; right: 36px; top: 352px; height: 74px; font-size: 56px; line-height: 72px }
+.poster.dot.num .rows { left: 46%; right: 44px; top: 440px; bottom: 28px; justify-content: center }
+.poster.dot .row { border-top: 4px dotted }
+.poster.dot .row:first-child { border: 0 }
+.poster.dot .row.head { border: 0; color: var(--dim) }
+.poster.dot .row.on i { background: currentColor; padding: 0 14px; border-radius: 12px }
+.poster.dot .row.on i::first-line { color: #fff }
+.poster.dot.dark .row.on i::first-line { color: #000 }
+.poster.dot.word .art { left: auto; right: 44px; top: 28px; width: 230px; height: 230px }
+.poster.dot.word .kick { width: calc(var(--w) - 340px) }
+.poster.dot.word .big { left: 40px; width: calc(100% - 330px); top: 104px; height: 200px; font-size: 150px; line-height: 0.94 }
+.poster.dot.word .sub { left: 44px; right: 44px; top: 314px; height: 72px; line-height: 70px; font-size: 54px }
+.poster.dot.word .rows { left: 44px; right: 44px; top: 398px; bottom: 24px; justify-content: center }
+.poster.dot.text .art { left: auto; right: 44px; top: 28px; width: 200px; height: 200px }
+.poster.dot.text .kick { width: calc(var(--w) - 310px); top: 70px; font-size: 60px }
+.poster.dot.text .body { left: 44px; right: 44px; top: 240px; height: 430px; font-size: 88px; line-height: 1.16; display: flex; flex-direction: column; justify-content: center }
+.poster.dot.text.b .body { height: 340px }
+.poster.dot.text .by { left: 44px; right: 44px; bottom: 28px; height: 70px; font-size: 52px }
+.poster.dot.text.w .kick { top: 34px }
+.poster.dot.text.w .big { left: 40px; width: calc(100% - 300px); top: 104px; height: 150px; font-size: 150px; line-height: 1 }
+.poster.dot.pair .half:last-child { background: #000; color: #fff }
+.poster.dot .half .n { left: 36px; right: 20px; top: 36px; height: 84px; font-size: 62px }
+.poster.dot .half .ic { left: 36px; top: 130px; width: 210px; height: 210px }
+.poster.dot .half .t { left: 24px; right: 8px; top: 350px; height: 210px; line-height: 210px; font-size: 240px }
+.poster.dot .half .d { left: 36px; right: 20px; bottom: 36px; height: 78px; line-height: 74px; font-size: 52px }
+
+/* Nothing else to say: the main thing takes the room */
+.poster.info.norows .rows { display: none }
+.poster.info.norows.quiet .big { top: 220px; left: 44px; right: 44px; width: auto; height: 340px; line-height: 1 }
+.poster.info.norows.quiet .sub { top: auto; bottom: 44px; width: auto; right: 48px }
+.poster.info.norows.edit .big { top: 170px; height: 320px }
+.poster.info.norows.edit .sub { top: 520px }
+.poster.info.norows.soft .big { width: calc(100% - 36px); height: 432px }
+.poster.info.norows.soft .sub { width: calc(100% - 36px); top: auto; bottom: 18px; height: 216px; line-height: 216px; background: #fff }
+.poster.info.norows.soft.word .art { top: auto; bottom: 18px; height: 216px }
+.poster.info.norows.soft.word .sub { width: calc(100% - 290px); right: auto }
+.poster.info.norows.soft.word.nosub .big { height: 666px; width: calc(100% - 290px) }
+.poster.info.norows.soft.word.nosub .art { top: 18px; height: 666px }
+.poster.info.norows.line .art, .poster.info.norows.dot .art { left: 60px; top: 160px; right: auto; width: 360px; height: 360px }
+.poster.info.norows.line .art .m { width: 360px; height: 360px }
+.poster.info.norows.line .big, .poster.info.norows.dot .big { left: 50%; right: 36px; width: auto; top: 190px; height: 260px; line-height: 1.02; display: flex; align-items: center }
+.poster.info.norows.line .sub, .poster.info.norows.dot .sub { left: 50%; right: 36px; width: auto; top: 460px }
+.poster.info.norows.geo.word:not(.top) .big, .poster.info.norows.geo.num:not(.top) .big { top: 180px; height: 330px }
+.poster.info.norows.geo:not(.top) .sub { top: auto; bottom: 40px }
+.poster.info.norows.geo.top .big { width: calc(100% - 72px) }
+.poster.info.norows.geo.top .sub { top: 590px }
+.poster.info.norows.grain .big { top: auto; bottom: 146px }
+.poster.info.norows.grain .sub { top: auto; bottom: 40px }
+.poster > .art { z-index: 0 }
+.poster > .kick, .poster > .big, .poster > .sub, .poster > .by, .poster > .body, .poster > .ttl, .poster > .rows { z-index: 2 }
+.poster .half > .ic { z-index: 0 }
+.poster .kick { padding-bottom: 0.12em }
+.poster.geo.dark .row.head, .poster.dot.dark .row.head { color: var(--pale) }
+.poster.line.norows .sub, .poster.dot.norows .sub { white-space: normal !important; height: 150px !important; line-height: 1.2 !important }
+.poster .half .t { overflow-x: clip !important; overflow-y: visible !important; text-overflow: clip !important }
+.poster.dot .pc { font-family: "DM Mono", "Noto Sans KR", sans-serif; font-size: 0.62em; -webkit-text-stroke: 0; letter-spacing: 0; margin-left: 0.06em }
+.poster.edit .half .n, .poster.edit .half .d { padding-bottom: 0.1em }
 </style>
-<script>
-// Friend: the first card corner, nearest the page's own corner, where it covers no text, image, rule or fill;
-// then the same at 65% size; otherwise it stays hidden. Runs once fonts and images have loaded.
-(function () {
-  function place() {
-    var f = document.querySelector('.friend'); if (!f) return;
-    var host = f.parentElement, base = host.getBoundingClientRect(), k = base.width / host.offsetWidth;
-    var full = f.getBoundingClientRect(), ratio = full.width / full.height;
-    var cards = [].slice.call(document.querySelectorAll('.blk')).filter(function (c) { return c.offsetWidth && c.offsetHeight; }), stuff = [];
-    cards.forEach(function (c) {
-      [c].concat([].slice.call(c.querySelectorAll('*'))).forEach(function (e) {
-        if (e === f || e.closest('svg') !== null && e.tagName !== 'svg') return;
-        var s = getComputedStyle(e);
-        if (s.display === 'none' || s.visibility === 'hidden') return;
-        if (e !== c && (/^(IMG|CANVAS|VIDEO|svg)$/.test(e.tagName) || parseFloat(s.borderTopWidth) || parseFloat(s.borderBottomWidth) ||
-            parseFloat(s.borderLeftWidth) || parseFloat(s.borderRightWidth) || !/^rgba?\((255, 255, 255|0, 0, 0, 0)\)$/.test(s.backgroundColor)))
-          stuff.push(e.getBoundingClientRect());
-        e.childNodes.forEach(function (n) {
-          if (n.nodeType !== 3 || !n.textContent.trim()) return;
-          var r = document.createRange(); r.selectNodeContents(n); [].push.apply(stuff, [].slice.call(r.getClientRects()));
-        });
-      });
-    });
-    function free(x, y, w, h) {
-      var m = h * .12;
-      return !stuff.some(function (r) { return r.width && r.height && x - m < r.right && x + w + m > r.left && y - m < r.bottom && y + h + m > r.top; });
-    }
-    var sizes = [1, .65], corners = ['bl', 'br', 'tr', 'tl'];
-    for (var i = 0; i < sizes.length; i++) for (var j = 0; j < corners.length; j++) {
-      var h = full.height * sizes[i], w = h * ratio, t = corners[j][0] === 't', l = corners[j][1] === 'l';
-      var near = cards.slice().sort(function (a, b) {
-        function d(c) { var r = c.getBoundingClientRect(); return Math.hypot((l ? r.left - base.left : base.right - r.right), (t ? r.top - base.top : base.bottom - r.bottom)); }
-        return d(a) - d(b);
-      });
-      for (var n = 0; n < near.length; n++) {
-        var c = near[n], r = c.getBoundingClientRect(), s = getComputedStyle(c), z = r.width / c.offsetWidth;
-        function inset(side) { return Math.max(z * (parseFloat(s['border' + side + 'Width']) + parseFloat(s['padding' + side])), h * .25); }
-        var x0 = r.left + inset('Left'), x1 = r.right - inset('Right'), y0 = r.top + inset('Top'), y1 = r.bottom - inset('Bottom');
-        if (w > x1 - x0 || h > y1 - y0) continue;
-        var x = l ? x0 : x1 - w, y = t ? y0 : y1 - h;
-        if (free(x, y, w, h)) {
-          f.style.height = h / k + 'px'; f.style.left = (x - base.left) / k + 'px'; f.style.top = (y - base.top) / k + 'px';
-          f.style.visibility = 'visible'; return;
-        }
-      }
+<script type="module">
+// Lays out one poster (see STYLE.md): measured on a canvas 702 units high, then scaled to the panel.
+const poster = document.querySelector(".poster");
+document.body.append(poster); // out of the framework's own scaling
+const { clientWidth, clientHeight } = document.documentElement;
+const H = 702, scale = clientHeight / H, W = Math.round(clientWidth / scale);
+const style = poster.dataset.style, art = poster.dataset.art;
+const all = (selector, root = poster) => [...root.querySelectorAll(selector)];
+const one = (selector, root = poster) => root.querySelector(selector);
+const has = (name) => poster.classList.contains(name);
+
+// Even greys that LaraPaper's quantiser keeps: 4 on the 2-bit panel, 8 on the 16-grey panels.
+const levels = clientHeight <= 500 ? 4 : 8;
+const grey = (v) => { const c = Math.round((Math.round(v * (levels - 1)) / (levels - 1)) * 255); return `rgb(${c},${c},${c})`; };
+poster.style.setProperty("--w", W + "px");
+for (const [name, v] of levels === 4 ? [["dim", 0.33], ["rule", 0.33], ["mid", 1], ["pale", 0.67]] : [["dim", 0.29], ["rule", 0.43], ["mid", 0.71], ["pale", 0.86]]) poster.style.setProperty("--" + name, grey(v));
+
+// Fonts: only the family this style needs, plus Hangul if the text has any.
+const FONTS = {
+  quiet: ["Inter+Tight:wght@600", "600 9px 'Inter Tight'"],
+  edit: ["Instrument+Serif:ital@0;1", "9px 'Instrument Serif'", "italic 9px 'Instrument Serif'"],
+  soft: ["Figtree:wght@700", "700 9px Figtree"],
+  line: ["Zen+Maru+Gothic:wght@700;900", "700 9px 'Zen Maru Gothic'", "900 9px 'Zen Maru Gothic'"],
+  geo: ["Schibsted+Grotesk:wght@800;900", "800 9px 'Schibsted Grotesk'", "900 9px 'Schibsted Grotesk'"],
+  grain: ["Bricolage+Grotesque:wght@700", "700 9px 'Bricolage Grotesque'"],
+  dot: ["DM+Mono:wght@500&family=Doto:wght@900", "500 9px 'DM Mono'", "900 9px Doto"],
+};
+const [family, ...faces] = FONTS[style];
+const text = poster.textContent + "+0123456789", hangul = /[가-힣]/.test(text);
+const sheet = document.createElement("link");
+sheet.rel = "stylesheet";
+sheet.href = `https://fonts.googleapis.com/css2?family=${family}${hangul ? "&family=Noto+Sans+KR:wght@700" : ""}&display=swap`;
+await new Promise((done) => { sheet.onload = sheet.onerror = done; document.head.append(sheet); });
+await Promise.allSettled([...faces, ...(hangul ? ["700 9px 'Noto Sans KR'"] : [])].map((face) => document.fonts.load(face, text)));
+
+/* Drawings */
+
+// Line drawings on a 200 × 200 grid; .f is the soft fill behind the line, .b is solid.
+const p = (d, attrs = "") => `<path d="${d}" ${attrs}/>`, c = (x, y, r, attrs = "") => `<circle cx="${x}" cy="${y}" r="${r}" ${attrs}/>`, F = 'class="f"', B = 'class="b"';
+const cloud="M52 128a32 32 0 0 1 4-64a44 44 0 0 1 84-8a36 36 0 0 1 8 72z";
+const motif = {
+  sun:c(108,108,44,F)+c(100,100,44)+[...Array(12)].map((_,i)=>{const a=i*Math.PI/6;return p(`M${100+62*Math.cos(a)} ${100+62*Math.sin(a)}L${100+78*Math.cos(a)} ${100+78*Math.sin(a)}`)}).join(""),
+  cloud:p(cloud,F+' transform="translate(10 12)"')+p(cloud,'transform="translate(0 4)"'),
+  rain:p(cloud,F+' transform="translate(9 -8)"')+p(cloud,'transform="translate(0 -18)"')+p("M62 134l-10 26M96 134l-10 26M130 134l-10 26M80 162l-7 18M114 162l-7 18"),
+  storm:p(cloud,F+' transform="translate(9 -8)"')+p(cloud,'transform="translate(0 -18)"')+p("M106 118l-22 34h26l-18 34"),
+  calendar:p("M44 62h132v118H44z",F)+p("M34 50h132v118H34zM34 82h132M66 34v30M134 34v30")+c(116,126,13,B)+p("M58 108h16M58 136h16M92 108h0"),
+  departures:p("M66 40h84a14 14 0 0 1 14 14v84a14 14 0 0 1-14 14H66z",F)+p("M58 28h84a16 16 0 0 1 16 16v84a16 16 0 0 1-16 16H58a16 16 0 0 1-16-16V44a16 16 0 0 1 16-16zM42 88h116M100 40v48M66 144l-20 30M134 144l20 30M54 162h92")+c(68,116,7,B)+c(132,116,7,B),
+  rooms:p("M48 96l62-52l62 52v84H48z",F)+p("M28 92l72-60l72 60M44 80v88h112V80M84 168v-46h32v46")+c(100,86,9,B),
+  alerts:p("M62 138c14-14 10-34 12-54a36 36 0 0 1 72 0c2 20-2 40 12 54z",F)+p("M46 136c16-14 12-36 14-56a40 40 0 0 1 80 0c2 20-2 42 14 56zM100 40V26M84 152a17 17 0 0 0 32 0M30 66a56 56 0 0 1 16-32M170 66a56 56 0 0 0-16-32"),
+  fuel:p("M58 44h62v134H58z",F)+p("M46 172V46a12 12 0 0 1 12-12h50a12 12 0 0 1 12 12v126M34 172h98M62 52h42v34H62zM120 96h14a10 10 0 0 1 10 10v34a13 13 0 0 0 26 0V78l-22-22M170 84h-16V64"),
+  shopping:p("M52 80h108l10 102H42z",F)+p("M42 72h108l10 100H32zM68 90V56a28 28 0 0 1 56 0v34M96 72C92 40 110 18 134 14c2 24-10 48-38 58M96 72C84 52 66 42 48 44c4 18 22 28 48 28"),
+  appliances:p("M50 34h118v146H50z",F)+p("M40 24h120v148H40zM40 56h120M56 40h26")+c(142,40,5,B)+c(100,114,38)+p("M64 118q12-10 24 0t24 0t24 0"),
+  services:p("M46 40h128v36H46zM46 128h128v36H46z",F)+p("M34 30h132v38H34zM34 82h132v38H34zM34 134h132v38H34zM56 49h30M56 101h30M56 153h30")+c(144,49,5,B)+c(144,101,5,B)+c(144,153,5,B),
+  network:c(108,150,34,F)+p("M28 84a104 104 0 0 1 144 0M54 112a66 66 0 0 1 92 0M78 138a32 32 0 0 1 44 0")+c(100,162,8,B),
+  sky:c(112,104,62,F)+p("M124 36A66 66 0 1 0 164 124A54 54 0 0 1 124 36zM150 48v20M140 58h20M172 84v12M166 90h12"),
+  planes:p("M40 104L184 40L142 172L100 132z",F)+p("M20 98L176 28L132 164L86 122zM176 28L86 122V164L108 142M20 152q20-10 36-6M34 176q14-8 26-6"),
+  word:p("M108 60c20-16 50-18 74-10v108c-26-8-54-6-74 10z",F)+p("M100 52C80 36 48 34 22 42v110c26-8 58-6 78 10c20-16 52-18 78-10V42c-26-8-58-6-78 10zM100 52v110M42 66c14-2 28 0 40 6M42 90c14-2 28 0 40 6M118 72c12-6 26-8 40-6M118 96c12-6 26-8 40-6"),
+  coffee:p("M48 84h104v40a44 44 0 0 1-44 44H92a44 44 0 0 1-44-44z",F)+p("M36 74h108v46a44 44 0 0 1-44 44H80a44 44 0 0 1-44-44zM144 88h12a20 20 0 0 1 0 42h-14M24 180h136M70 54c-10-12 10-20 0-34M106 54c-10-12 10-20 0-34"),
+  year:c(128,72,34,F)+p("M100 184C100 130 96 90 104 20M101 140C80 130 64 112 58 90M102 104C122 96 138 80 144 58M103 66C90 58 80 46 78 32M58 90c-14 0-24-8-26-22c16 0 26 8 26 22zM144 58c-2-14 6-26 20-30c4 14-4 28-20 30zM70 184h60"),
+  haiku:c(136,64,38,F)+p("M12 150C60 142 110 146 188 118M120 140C132 158 150 166 168 166M74 143c-26-2-40-26-32-48c4-12 18-18 30-12c12 4 16 14 26 22l30 22c-16 14-34 18-54 16zM43 92l-17 4l16 8M84 143v14M70 142v14")+c(58,94,4,B),
+  wave:p("M30 118c30-70 100-76 122-28c10 24-8 44-28 38c22 20 46 14 60 4v46H30z",F)+p("M20 128c20-84 100-96 128-50c16 30-6 54-30 44c-14-6-14-24 0-28M118 122c20 14 44 12 62-2M20 154q20-14 40 0t40 0t40 0t40 0M20 178q20-14 40 0t40 0t40 0t40 0"),
+  verse:c(108,72,46,F)+p("M78 92h44v76H78zM60 168h80M100 92V78M100 78c-16-8-14-24 0-44c14 20 16 36 0 44zM92 92v16M112 92v26"),
+  tv:p("M40 60h136v96H40z",F)+p("M28 52h140v96H28zM98 52L66 20M98 52L134 18M58 148l-10 28M138 148l10 28M44 68h84v64H44z")+c(148,82,5,B)+c(148,106,5,B),
+};
+// Moon at a phase from 0 (new) to 1; seen from the southern hemisphere it lights up from the left.
+const moon = (phase) => {
+  const waxing = phase < 0.5, edge = 66 * Math.cos(2 * Math.PI * phase);
+  const limb = (left) => `M100 34A66 66 0 0 ${left ? 0 : 1} 100 166`, back = `A${Math.abs(edge)} 66 0 0 ${edge > 0 === waxing ? 1 : 0} 100 34z`;
+  return p(limb(waxing) + back, 'class="lit"') + p(limb(!waxing) + back, 'class="b"') + c(100, 100, 66);
+};
+const drawing = (name) => (name === "moon" ? moon(+poster.dataset.phase || 0) : motif[name] || motif.haiku);
+const svg = (name) => `<svg class="m" viewBox="0 0 200 200" width="200" height="200">${drawing(name)}</svg>`;
+const ink = (name) => "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400" fill="none" stroke="#000" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><style>.f{fill:none;stroke:none}.b{fill:#000}.lit{fill:#000}.lit~.b{fill:none}</style>${drawing(name)}</svg>`);
+
+const hash = (s) => [...s].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+const random = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// Quarter circles turned at random.
+const tiles = (w, h, size, seed, dark) => {
+  const next = random(seed + 3), out = [];
+  for (let y = 0; y < h; y += size) for (let x = 0; x < w; x += size) {
+    const shape = Math.floor(next() * 5), turn = Math.floor(next() * 4) * 90, tint = [grey(0.45), grey(0.8)][Math.floor(next() * 2)];
+    const back = next() < 0.3 ? tint : "none", fill = next() < 0.22 ? tint : dark ? "#fff" : "#000";
+    out.push(`<g transform="translate(${x + size / 2} ${y + size / 2}) rotate(${turn}) scale(${size / 100})" fill="${fill}"><rect x="-50.5" y="-50.5" width="101" height="101" fill="${back}"/>${[
+      '<path d="M-50 -50H50A100 100 0 0 1 -50 50z"/>', '<circle r="50"/>', '<path d="M-50 -50H50V50z"/>',
+      '<path d="M-50 0A50 50 0 0 1 50 0zM-50 50A50 50 0 0 1 50 50z"/>', '<rect x="-50" y="-50" width="50" height="100"/>'][shape]}</g>`);
+  }
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${out.join("")}</svg>`;
+};
+
+// A canvas at the panel's own pixels, so nothing is resampled later.
+const sharp = (canvas, w, h) => {
+  Object.assign(canvas, { width: Math.round(w * scale), height: Math.round(h * scale) });
+  canvas.style.cssText += `;width:${w}px;height:${h}px;image-rendering:pixelated`;
+  return canvas.getContext("2d");
+};
+
+// Floyd–Steinberg to the panel's exact greys, so LaraPaper's quantiser has nothing left to band.
+const dither = (ctx, g, w, h) => {
+  const step = 255 / (levels - 1), image = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    const dir = y % 2 ? -1 : 1;
+    for (let k = 0; k < w; k++) {
+      const x = dir > 0 ? k : w - 1 - k, j = y * w + x, q = Math.max(0, Math.min(255, Math.round(g[j] / step) * step)), e = g[j] - q;
+      const ahead = x + dir >= 0 && x + dir < w, behind = x - dir >= 0 && x - dir < w;
+      if (ahead) g[j + dir] += (e * 7) / 16;
+      if (y + 1 < h) { if (behind) g[j + w - dir] += (e * 3) / 16; g[j + w] += (e * 5) / 16; if (ahead) g[j + w + dir] += e / 16; }
+      image.data.fill(Math.round(q), j * 4, j * 4 + 3); image.data[j * 4 + 3] = 255;
     }
   }
-  function go() { document.fonts.ready.then(function () { requestAnimationFrame(place); }); }
-  if (document.readyState === 'complete') go(); else addEventListener('load', go);
-})();</script>
-<script>
-// Image screens: fill (photos only, gentle crops, no words), side (image left, words right) or wide (image across).
-document.addEventListener('DOMContentLoaded', function () {
-  document.querySelectorAll('.md').forEach(function (md) {
-    var img = md.querySelector('.md-img'); if (!img) return;
-    function fit() {
-      var r = img.naturalWidth / img.naturalHeight, panel = md.clientWidth / md.clientHeight;
-      var crop = md.classList.contains('crop'), words = md.querySelector('.md-words');
-      md.classList.add(crop && !words && r > panel * .7 && r < panel * 1.4 ? 'md-fill' : r > panel * (words ? 1.1 : .9) ? 'md-wide' : 'md-side');
-      md.style.setProperty('--r', r);
-      var name = md.querySelector('.md-name'); if (name) name.classList.toggle('long', name.textContent.length > 40);
-      // A caption stays on one line: drop a third detail first, then shorten the title and keep the credit.
-      document.fonts.ready.then(function () { var cap = md.querySelector('.md-cap'), first = cap && cap.firstElementChild;
-        if (!first || md.classList.contains('md-side')) return;
-        function cut() { return first.scrollWidth > first.clientWidth; }
-        while (cut() && cap.children.length > 2) cap.lastElementChild.remove();
-        while (cut() && first.textContent.length > 2) first.textContent = first.textContent.slice(0, -2).trimEnd() + '…'; });
-    }
-    if (img.complete && img.naturalWidth) fit(); else img.addEventListener('load', fit);
-  });
-});
-</script>
-<script>
-// E-paper image dithering: redraw each photo at its on-screen size, stretch its tones, sharpen, then
-// Floyd–Steinberg it (serpentine) to the panel's exact grey levels so LaraPaper's quantiser has nothing left to band.
-(function () {
-  // Even steps LaraPaper's adaptive quantiser keeps intact: 4 on 2-bit panels, 8 on 16-grey panels.
-  var levels = document.documentElement.clientHeight <= 500 ? 4 : 8;
-  var step = 255 / (levels - 1);
-  function draw(img, src) {
-    var cs = getComputedStyle(img);
-    var w = Math.round(img.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
-    var h = Math.round(img.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
-    if (!w || !h) return;
-    var fit = cs.objectFit, k = fit === 'cover' ? Math.max(w / src.naturalWidth, h / src.naturalHeight)
-      : Math.min(w / src.naturalWidth, h / src.naturalHeight);
-    var dw = src.naturalWidth * k, dh = src.naturalHeight * k;
-    var c = document.createElement('canvas'); c.width = w; c.height = h;
-    var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
-    ctx.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
-    var d = ctx.getImageData(0, 0, w, h), p = d.data, n = w * h, g = new Float32Array(n), hist = new Uint32Array(256), i, x, y;
-    for (i = 0; i < n; i++) { g[i] = 0.299 * p[i * 4] + 0.587 * p[i * 4 + 1] + 0.114 * p[i * 4 + 2]; hist[Math.round(g[i])]++; }
-    // Levels from the image itself: its 2nd and 98th percentiles become black and white (at least 48 apart, so flat
-    // images are not blown out), near-white snaps to paper, and a slight midtone lift because e-paper prints dark.
-    function pct(f) { for (var v = 0, sum = 0; v < 256; v++) { sum += hist[v]; if (sum >= n * f) return v; } return 255; }
-    var lo = pct(0.02), hi = Math.max(pct(0.98), lo + 48);
-    for (i = 0; i < n; i++) { var t = Math.pow(Math.max(0, Math.min(1, (g[i] - lo) / (hi - lo))), 0.85); g[i] = t > 0.93 ? 255 : 255 * t; }
-    // Unsharp mask (3×3 box blur, amount 0.6) to keep edges crisp after dithering.
-    var b = new Float32Array(n);
-    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
-      var sum = 0, cnt = 0;
-      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
-        var yy = y + dy, xx = x + dx; if (yy >= 0 && yy < h && xx >= 0 && xx < w) { sum += g[yy * w + xx]; cnt++; }
-      }
-      b[y * w + x] = sum / cnt;
-    }
-    for (i = 0; i < n; i++) g[i] += 0.6 * (g[i] - b[i]);
-    for (y = 0; y < h; y++) {
-      var rtl = y % 2, dir = rtl ? -1 : 1;
-      for (var k = 0; k < w; k++) {
-        x = rtl ? w - 1 - k : k;
-        var j = y * w + x, o = g[j], q = Math.max(0, Math.min(255, Math.round(o / step) * step)), e = o - q; g[j] = q;
-        if (x + dir >= 0 && x + dir < w) g[j + dir] += e * 7 / 16;
-        if (y + 1 < h) { if (x - dir >= 0 && x - dir < w) g[j + w - dir] += e * 3 / 16; g[j + w] += e * 5 / 16; if (x + dir >= 0 && x + dir < w) g[j + w + dir] += e / 16; }
-      }
-    }
-    for (i = 0; i < n; i++) { var v = Math.max(0, Math.min(255, Math.round(g[i]))); p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = v; p[i * 4 + 3] = 255; }
-    ctx.putImageData(d, 0, 0);
-    c.className = img.className; c.setAttribute('style', img.getAttribute('style') || '');
-    c.style.objectFit = 'fill'; c.style.filter = 'none'; c.style.imageRendering = 'pixelated';
-    img.replaceWith(c);
+  ctx.putImageData(image, 0, 0);
+};
+
+// Light and shadow drawn per pixel, a different scene for each seed; dark on the left, where the words are.
+const glow = (canvas, W, H, key, cap = 1, phase = null) => {
+  const ctx = sharp(canvas, W, H), { width: w, height: h } = canvas, g = new Float32Array(w * h), R = w / h;
+  const seed = hash(key), next = random(seed), scene = seed % 6, a = next() * 6;
+  const smooth = (from, to, x) => { x = Math.min(1, Math.max(0, (x - from) / (to - from))); return x * x * (3 - 2 * x); };
+  const light = [
+    (u, v) => { const d = Math.hypot(u - R * 0.72, v - 0.42); return d < 0.33 ? 0.95 - 0.75 * smooth(-0.2, 0.33, (u - R * 0.72) * 0.7 + v - 0.42) : 0.08 + 0.3 * Math.exp(-(d - 0.33) * 4); },
+    (u, v) => { let L = v < 0.28 + 0.07 * Math.sin(u * 2.4 + a) ? 0.22 + 0.35 * v : 0; for (let i = 0; i < 5; i++) { const e = 0.28 + i * 0.17 + 0.07 * Math.sin(u * 2.4 + i * 1.7 + a); if (v > e) L = 0.75 - 0.15 * i - 0.5 * smooth(0, 0.3, v - e); } return L; },
+    (u, v) => { const z = (u * 0.9 + v * 0.5 + 0.05 * Math.sin(v * 5 + a)) * 4.2; return 0.05 + 0.7 * (z - Math.floor(z)) ** 1.8; },
+    (u, v) => { const d = Math.hypot(u - R * 0.8, v - 1) * 4.6; return 0.08 + 0.75 * (1 - d + Math.floor(d)) ** 2.2 * smooth(0, 2.6, 5.5 - d); },
+    (u, v) => (v < 0.62 ? (Math.hypot(u - R * 0.74, v - 0.62) < 0.24 ? 1 : 0.08 + 0.62 * smooth(0, 0.62, v)) : 0.55 * (1 - smooth(0.62, 1, v))),
+    (u, v) => 0.1 + 0.65 * smooth(-1.4, 2, Math.sin(u * 3.1 + 2.2 * Math.sin(v * 2.6 + a)) + Math.cos(v * 4 + 1.6 * Math.sin(u * 2 + a))),
+  ][scene];
+  // The moon at tonight's phase, in the same light: it fills from the left, as seen from the southern hemisphere.
+  const edge = Math.cos(2 * Math.PI * phase), size = 0.4;
+  const moonlight = (u, v) => {
+    const dx = u - R * 0.76, dy = v - 0.5, half = Math.sqrt(size * size - dy * dy), d = Math.hypot(dx, dy), p = dx / half;
+    if (d >= size) return 0.06 + 0.2 * Math.exp(-(d - size) * 7);
+    return 0.12 + 0.88 * (phase < 0.5 ? smooth(-0.08, 0.08, -edge - p) : smooth(-0.08, 0.08, p - edge)) * (1 - 0.35 * (d / size) ** 3);
+  };
+  const scenery = phase === null ? light : moonlight;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const u = x / h, L = scenery(u, y / h) * (0.3 + 0.7 * smooth(R * 0.35, R * 0.8, u));
+    g[y * w + x] = 255 * (Math.min(L, cap, u < R * 0.5 ? 0.52 : 1) + (next() - 0.5) * 0.09);
   }
-  document.addEventListener('DOMContentLoaded', function () { document.querySelectorAll('img.image-dither').forEach(function (img) {
-    // Draw only once the original has loaded too, so layout that depends on its shape has settled.
-    var src = new Image(), ready = 0; src.crossOrigin = 'anonymous';
-    function go() { if (++ready === 2) draw(img, src); }
-    src.onload = go;
-    if (img.complete) go(); else img.addEventListener('load', go);
-    // wsrv.nl blocks some hosts; Jetpack's image CDN (also CORS-enabled) stands in for those.
-    var url = img.currentSrc || img.src, w = Math.ceil(document.documentElement.clientWidth * 1.5);
-    src.onerror = function () { src.onerror = null; src.src = 'https://i0.wp.com/' + url.replace(/^https?:\/\//, '') + '?w=' + w; };
-    src.src = 'https://wsrv.nl/?url=' + encodeURIComponent(url) + '&w=' + w;
-  }); });
-})();
+  dither(ctx, g, w, h);
+};
+
+const load = (src, cors) => new Promise((done) => { const i = new Image(); if (cors) i.crossOrigin = "anonymous"; i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
+
+// A line drawing as a grid of dots.
+const dots = async (canvas, size, name, color) => {
+  const n = 26, ctx = sharp(canvas, size, size), z = canvas.width / n, small = document.createElement("canvas");
+  small.width = small.height = n;
+  const mini = small.getContext("2d");
+  mini.drawImage(await load(ink(name)), 0, 0, n, n);
+  const alpha = mini.getImageData(0, 0, n, n).data;
+  ctx.fillStyle = color;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const v = alpha[(y * n + x) * 4 + 3] / 255;
+    ctx.beginPath(); ctx.arc((x + 0.5) * z, (y + 0.5) * z, z * (v > 0.06 ? 0.54 * Math.sqrt(v) : 0.1), 0, 7); ctx.fill();
+  }
+};
+
+// Generative art: one pattern per style.
+const pattern = (seed) => {
+  if (style === "geo") { poster.innerHTML = tiles(W, H, 117, seed * 31); return; }
+  const canvas = document.createElement("canvas"), next = random(seed * 977), g = sharp(canvas, W, H);
+  poster.append(canvas);
+  if (style === "grain") { glow(canvas, W, H, ["a", "places", "year", "fuel"][seed % 4] + seed); return; }
+  g.scale(scale, scale);
+  g.lineCap = "round";
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, W, H);
+  if (style === "quiet") {
+    g.lineWidth = 5;
+    for (let i = 0; i < 22; i++) {
+      g.beginPath();
+      for (let x = 70; x <= W - 70; x += 5) {
+        const bell = Math.exp(-(((x - W * (0.3 + 0.04 * ((seed * 7) % 10))) / (W * 0.17)) ** 2));
+        g.lineTo(x, 70 + i * 27 - bell * 110 * Math.abs(Math.sin(x / 47 + i * 0.35 + seed)) * (0.4 + 0.6 * Math.sin(i * 0.5 + seed) ** 2));
+      }
+      g.fill(); g.stroke();
+    }
+  } else if (style === "edit") {
+    for (let k = 0; k < 44; k++) {
+      g.beginPath();
+      for (let a = 0; a <= 6.32; a += 0.03) {
+        const r = 16 + k * 13 + 22 * Math.sin(a * 3 + seed + k * 0.09) + 14 * Math.sin(a * 5 - k * 0.12);
+        g.lineTo(W / 2 + r * Math.cos(a) * 1.25, 351 + r * Math.sin(a));
+      }
+      g.lineWidth = k % 6 ? 2.5 : 7;
+      g.stroke();
+    }
+  } else if (style === "soft") {
+    g.fillStyle = grey(levels === 4 ? 0.67 : 0.86); g.fillRect(0, 0, W, H);
+    const z = W > 1000 ? W / 8 : W / 6, q = H / Math.round(H / z);
+    for (let y = 0; y < H - 5; y += q) for (let x = 0; x < W - 5; x += z) {
+      g.fillStyle = ["#000", "#fff", grey(levels === 4 ? 1 : 0.71), grey(0.4), "#fff"][Math.floor(next() * 5)];
+      const corner = [z / 2 - 8, 30, [z / 2 - 8, 0, z / 2 - 8, 0], [z - 20, 20, 20, 20]][Math.floor(next() * 4)];
+      g.beginPath(); g.roundRect(x + 8, y + 8, z - 16, q - 16, corner); g.fill();
+    }
+  } else if (style === "line") {
+    g.lineWidth = 5;
+    for (let i = 0; i < Math.round(W / 104); i++) {
+      let x = 60 + i * 104 + next() * 20, y = H, angle = -1.57;
+      const steps = (300 + next() * 300) / 12, leaves = [];
+      g.beginPath(); g.moveTo(x, y);
+      for (let k = 0; k < steps; k++) {
+        angle += (next() - 0.5) * 0.14; x += 12 * Math.cos(angle); y += 12 * Math.sin(angle); g.lineTo(x, y);
+        if (k > 6 && k % 4 === 0) leaves.push([x, y, angle]);
+      }
+      g.stroke();
+      const kind = Math.floor(next() * 3);
+      leaves.forEach(([lx, ly, turn], j) => [-1, 1].forEach((side) => {
+        g.save(); g.translate(lx, ly); g.rotate(turn + side * 0.8); g.beginPath();
+        if (kind === 2) { g.moveTo(0, 0); g.lineTo(26, 0); g.stroke(); g.beginPath(); g.arc(34, 0, 9, 0, 7); g.fillStyle = j % 2 ? "#000" : "#fff"; }
+        else { g.ellipse(26, 0, 24, kind ? 8 : 12, 0, 0, 7); g.fillStyle = [grey(0.8), "#fff", "#000"][Math.floor(next() * 3)]; }
+        g.fill(); g.stroke(); g.restore();
+      }));
+    }
+  } else {
+    g.fillStyle = "#000";
+    for (let y = 0; y < 44; y++) for (let x = 0; x < W / 16; x++) {
+      const v = 0.5 + 0.25 * Math.sin(x * 0.16 + seed + Math.sin(y * 0.13) * 2) + 0.25 * Math.cos(y * 0.2 + Math.sin(x * 0.09 + seed) * 2);
+      g.beginPath(); g.arc(x * 16 + 8, y * 16 + 7, 7.6 * v, 0, 7); g.fill();
+    }
+  }
+};
+
+/* Pictures */
+
+// wsrv.nl blocks some hosts; Jetpack's image CDN (also CORS-enabled) stands in for those.
+const fetchPhoto = async (url) => {
+  const w = Math.ceil(clientWidth * 1.5);
+  return (await load(`https://wsrv.nl/?url=${encodeURIComponent(url)}&w=${w}`, true)) || (await load(`https://i0.wp.com/${url.replace(/^https?:\/\//, "")}?w=${w}`, true));
+};
+
+// Redraw a photo at its size on the panel, stretch its tones, sharpen it, then dither.
+const print = (canvas, photo, w0, h0) => {
+  const ctx = sharp(canvas, w0, h0), { width: w, height: h } = canvas, n = w * h;
+  const k = Math.max(w / photo.width, h / photo.height), dw = photo.width * k, dh = photo.height * k;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(photo, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  const p = ctx.getImageData(0, 0, w, h).data, g = new Float32Array(n), hist = new Uint32Array(256);
+  for (let i = 0; i < n; i++) { g[i] = 0.299 * p[i * 4] + 0.587 * p[i * 4 + 1] + 0.114 * p[i * 4 + 2]; hist[Math.round(g[i])]++; }
+  // The 2nd and 98th percentiles become black and white (at least 48 apart, so flat images are not blown out),
+  // near-white snaps to paper, and midtones lift slightly because e-paper prints dark.
+  const percentile = (f) => { let sum = 0; return hist.findIndex((count) => (sum += count) >= n * f); };
+  const lo = percentile(0.02), hi = Math.max(percentile(0.98), lo + 48);
+  for (let i = 0; i < n; i++) { const t = Math.max(0, Math.min(1, (g[i] - lo) / (hi - lo))) ** 0.85; g[i] = t > 0.93 ? 255 : 255 * t; }
+  const soft = g.slice();
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    let sum = 0;
+    for (let dy = -w; dy <= w; dy += w) for (let dx = -1; dx <= 1; dx++) sum += soft[y * w + x + dy + dx];
+    g[y * w + x] += 0.6 * (soft[y * w + x] - sum / 9);
+  }
+  dither(ctx, g, w, h);
+};
+
+// Artwork is never cropped and photos only a little; the caption goes below or beside, whichever leaves the picture larger.
+const placePicture = (picture, photo, isPhoto) => {
+  const caption = one(".cap"), a = photo.width / photo.height, R = W / H, m = style === "soft" ? 18 : picture.tagName === "CANVAS" ? 0 : 12, foot = 84;
+  const put = (e, x, y, w, h) => Object.assign(e.style, { position: "absolute", left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+  const show = (x, y, w, h) => {
+    if (style === "soft") picture.style.borderRadius = "36px";
+    if (picture.tagName === "CANVAS") print(picture, photo, w, h);
+    put(picture, x, y, w, h);
+  };
+  const within = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; }, crop = 1 - Math.min(a / R, R / a);
+  if (isPhoto && crop <= (caption ? 0.14 : 0.3)) {
+    show(m, m, W - 2 * m, H - 2 * m);
+    if (!caption) return;
+    caption.classList.add("foot", "chip");
+    Object.assign(caption.style, { left: m + "px", bottom: m + "px", maxWidth: W * 0.96 + "px", height: foot - 8 + "px", padding: "0 28px", borderRadius: style === "soft" ? "0 36px 0 36px" : "0" });
+    fitCaption(caption, 0.96 * W - 56, foot - 8, false);
+    return;
+  }
+  if (!caption) { const [w, h] = within(W - 2 * m, H - 2 * m); show((W - w) / 2, (H - h) / 2, w, h); return; }
+  const side = Math.max(280, W * 0.25, 68 + Math.max(...[...caption.children].map((e) => widestWord(e, 48))));
+  const [fw, fh] = within(W - 2 * m, H - foot - m), [sw, sh] = within(W - side - 2 * m, H - 2 * m);
+  if (sw * sh > fw * fh) {
+    const x = m + sw + 32;
+    show(m, (H - sh) / 2, sw, sh); caption.classList.add("side"); put(caption, x, 40, W - x - 28, H - 80);
+    fitCaption(caption, W - x - 28, H - 80, true);
+  } else {
+    const y = Math.max(m, (H - foot - fh) / 2);
+    show((W - fw) / 2, y, fw, fh); caption.classList.add("foot"); put(caption, 36, Math.min(H - foot, y + fh), W - 72, foot);
+    fitCaption(caption, W - 72, foot, false);
+  }
+};
+
+/* Text: shrink to fit, then shorten */
+
+const px = (value) => parseFloat(value) || 0;
+const fontSize = (e) => px(getComputedStyle(e).fontSize);
+const textBox = (e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+const widestWord = (e, size) => {
+  const cs = getComputedStyle(e), ctx = document.createElement("canvas").getContext("2d");
+  ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+  return Math.max(...e.textContent.split(/\s|(?<=-)/).map((word) => ctx.measureText(word).width + px(cs.letterSpacing) * word.length));
+};
+const clamp = (e, lines) => Object.assign(e.style, { display: "-webkit-box", webkitBoxOrient: "vertical", webkitLineClamp: lines, overflow: "hidden", textWrap: "wrap" });
+
+const fitCaption = (caption, w, h, side) => {
+  const title = one(".ttl", caption), sub = one(".sub", caption), big = { edit: 1.14, dot: 0.92 }[style] || 1, least = 46;
+  let z = (side ? 74 : 60) * big, y = (side ? 52 : 50) * (style === "dot" ? 0.9 : 1);
+  const set = () => { if (title) title.style.fontSize = z + "px"; if (sub) sub.style.fontSize = y + "px"; };
+  const over = () => {
+    const parts = [title, sub].filter((e) => e?.isConnected), gaps = parts.length - 1;
+    return side
+      ? parts.some((e) => e.scrollWidth > w + 1) || parts.reduce((sum, e) => sum + e.offsetHeight, 14 * gaps) > h
+      : parts.reduce((sum, e) => sum + textBox(e).width, 38 * gaps) > w;
+  };
+  const shrink = () => { set(); while (over() && (z > least || y > 44)) { z = Math.max(least, z - 2); y = Math.max(44, y - 2); set(); } };
+  shrink();
+  // Still too long: the detail goes first, then the title is shortened.
+  if (over() && title && sub) { sub.remove(); z = (side ? 60 : 54) * big; shrink(); }
+  if (over() && side && title) { title.lang = "en"; title.style.cssText += ";hyphens:auto;overflow-wrap:anywhere"; clamp(title, Math.floor(h / (z * 1.12))); }
+};
+
+// Smallest size for each part, in canvas units: 46 is 2 mm on the 4.7" panel.
+const LEAST = { big: 62, body: 52, t: 90, n: 52, sub: 46, kick: 48, by: 46, d: 50 };
+const fitText = () => {
+  for (const [part, smallest] of Object.entries(LEAST)) for (const e of all("." + part)) {
+    const cs = getComputedStyle(e), least = part === "big" && has("text") ? 46 : smallest, body = part === "body", inner = body ? e.firstElementChild : e;
+    const padX = px(cs.paddingLeft) + px(cs.paddingRight), padY = px(cs.paddingTop) + px(cs.paddingBottom), single = cs.whiteSpace === "nowrap";
+    let z = fontSize(e);
+    const over = () => body ? inner.offsetHeight > e.clientHeight - padY + 2 || inner.scrollWidth > inner.clientWidth + 1
+      : single ? textBox(e).width > e.clientWidth - padX - 2
+      : e.scrollHeight > e.clientHeight + (style === "quiet" ? 4 : Math.max(4, z * 0.12)) || widestWord(e, z) > e.clientWidth - padX - 6;
+    while (over() && z > least) { z -= 2; e.style.fontSize = z + "px"; }
+    if (!over()) continue;
+    e.dataset.cut = 1;
+    const lines = Math.max(1, Math.floor((e.clientHeight - padY) / px(getComputedStyle(e).lineHeight)));
+    if (single) Object.assign(e.style, { textOverflow: "ellipsis", overflow: "hidden" });
+    else if (body) clamp(inner, lines);
+    else if (style === "soft") { e.innerHTML = `<div style="padding-bottom:.08em">${e.innerHTML}</div>`; clamp(e.firstChild, lines); }
+    else { e.style.height = lines * px(getComputedStyle(e).lineHeight) + padY + "px"; clamp(e, lines); }
+  }
+};
+
+// A short headline gives its spare height to the rows.
+const tighten = () => {
+  const big = one(".big"), sub = one(".sub"), rows = one(".rows"), box = one(".art");
+  const need = big.dataset.cut ? big.offsetHeight : Math.min(big.offsetHeight, textBox(big).height + 10);
+  const gap = big.offsetHeight - need + (sub ? 0 : style === "geo" ? 50 : 60), beside = style === "line" || style === "dot";
+  let lowest = 300;
+  if (gap <= 4) return;
+  big.style.height = need + "px";
+  if (sub) {
+    sub.style.top = sub.offsetTop - gap + "px";
+    if (beside && sub.offsetTop < 285) {
+      Object.assign(sub.style, { right: "auto", width: W - 370 + "px" });
+      if (textBox(sub).width > W - 374) { Object.assign(sub.style, { right: "", width: "", top: "288px" }); lowest = 366; }
+    }
+  }
+  const top = rows.offsetTop - gap;
+  rows.style.top = (beside ? Math.max(top, lowest) : top) + "px";
+  if (style === "grain") box.style.height = box.offsetHeight - gap + "px";
+};
+
+// As many rows as fit at a readable size; lists marked data-count say how many are left.
+const fitRows = () => {
+  const box = one(".rows"), items = all(".row", box), num = has("num"), wide = W > 1000, count = "count" in box.dataset;
+  const row = (html, cls = "") => { const e = document.createElement("p"); e.className = "row " + cls; e.innerHTML = html; return e; };
+  const few = style === "grain" && num && items.length <= (wide ? 4 : 3) && items.every((r) => (one("i", r)?.textContent.length || 0) < 9);
+  const columns = style === "edit" && num, stacked = style === "soft" && num;
+  if (few || columns || stacked) {
+    const n = columns ? (wide ? 4 : 3) : 4;
+    if (few) box.classList.add("few");
+    else if (items.length > n) box.replaceChildren(...(count ? [...items.slice(0, n - 1), row(`<b>more</b><i>+${items.length - n + 1}</i>`)] : items.slice(0, n)));
+    if (stacked) all(".row", box).forEach((r) => r.classList.add("stack"));
+    all("b,i", box).forEach((e) => { let z = fontSize(e); while (e.scrollWidth > e.clientWidth + 1 && z > 44) { z -= 2; e.style.fontSize = z + "px"; } });
+    return;
+  }
+  const height = box.clientHeight - (style === "soft" ? 16 : 0), least = style === "edit" ? 62 : 64, list = items.length > 3 && items.every((r) => !one("i", r)), perLine = list ? 2 : 1;
+  const room = Math.max(1, Math.floor(height / least)) * perLine;
+  let shown = count ? items : items.slice(0, room);
+  if (shown.length > room) {
+    shown = items.slice(0, room - 1);
+    if (shown.at(-1)?.classList.contains("head")) shown.pop();
+    const more = items.slice(shown.length).filter((r) => !r.classList.contains("head")).length;
+    shown.push(row(`<b>+${more} more</b>`, "head"));
+  }
+  box.replaceChildren(...shown);
+  if (list) {
+    Object.assign(box.style, { display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: "44px", alignContent: "center" });
+    shown[1].style.border = 0;
+  }
+  const h = Math.min(108, Math.floor(height / Math.ceil(shown.length / perLine)));
+  let z = Math.min(style === "edit" ? 76 : 66, h * (style === "edit" ? 0.88 : 0.8));
+  const set = () => shown.forEach((r) => Object.assign(r.style, { height: h + "px", fontSize: z + "px" }));
+  set();
+  while (z > 46 && shown.some((r) => [...r.children].some((e) => e.scrollWidth > e.clientWidth + 1))) { z -= 2; set(); }
+};
+
+/* Build the poster */
+
+// Styles turn some screens black, and Geometric puts its band on top of some, to keep neighbours in a playlist apart.
+const DARK = { quiet: ["moon", "network", "verse", "alerts"], dot: ["moon", "planes", "network", "services", "tv", "year"], geo: ["planes", "year", "coffee"] };
+const TOP = ["departures", "sun", "cloud", "rain", "storm", "sky", "fuel", "moon", "shopping", "network"];
+
+const addArt = async (box, w, h, name, key, { dark, cap }) => {
+  if (style === "soft" || style === "line") box.innerHTML = svg(name);
+  else if (style === "geo") box.innerHTML = tiles(w, h, h === 156 ? 78 : 117, hash(key), dark);
+  else if (style === "grain" || style === "dot") {
+    const canvas = document.createElement("canvas");
+    box.append(canvas);
+    if (style === "grain") glow(canvas, w, h, key, cap, name === "moon" ? +poster.dataset.phase || 0 : null); else await dots(canvas, box.clientWidth, name, dark ? "#fff" : "#000");
+  }
+};
+const artBox = (cls = "art") => Object.assign(document.createElement("div"), { className: cls });
+
+const build = async () => {
+  if (poster.dataset.seed) { pattern(+poster.dataset.seed); return; }
+  const picture = one("img");
+  if (picture) {
+    const plain = "plain" in picture.dataset, photo = plain ? await load(picture.dataset.src) || await load(picture.dataset.or) : await fetchPhoto(picture.dataset.src);
+    if (photo) {
+      poster.classList.add("pic");
+      const shot = plain ? photo : document.createElement("canvas");
+      shot.className = "shot";
+      picture.replaceWith(shot);
+      if (!one(".cap").children.length) one(".cap").remove();
+      placePicture(shot, photo, "photo" in picture.dataset);
+      return;
+    }
+    // No picture: say so with the words that came with it.
+    const title = one(".ttl")?.textContent, sub = one(".sub")?.textContent;
+    poster.replaceChildren(Object.assign(document.createElement("h1"), { className: "big", textContent: title || "No Picture" }), Object.assign(document.createElement("p"), { className: "sub", textContent: sub || "Try again later" }));
+  }
+  const halves = all(".half");
+  if (halves.length) {
+    poster.classList.add("pair");
+    for (const [i, half] of halves.entries()) {
+      if (style === "soft") break; // its tiles have no room for a drawing
+      const box = artBox("ic");
+      half.prepend(box);
+      await addArt(box, W / 2, style === "geo" ? 156 : H, half.dataset.art, style === "geo" ? half.dataset.key : half.dataset.art, { dark: i === 1, cap: 0.46 });
+    }
+    fitText();
+    return;
+  }
+  const dark = DARK[style]?.includes(art), box = artBox(), big = one(".big")?.textContent.trim() || "";
+  if (dark) poster.classList.add("dark");
+  if (one(".body")) {
+    poster.classList.add("text");
+    if (big) poster.classList.add("w");
+    if (one(".by")) poster.classList.add("b");
+  } else {
+    poster.classList.add("info", (big.length <= 7 && /^[^ ]*\d[^ ]*$/.test(big)) || /^[A-Z]{3}$/.test(big) ? "num" : "word");
+    if (!one(".row")) poster.classList.add("norows");
+    if (!one(".sub")) poster.classList.add("nosub");
+    if (style === "geo" && TOP.includes(art)) poster.classList.add("top");
+    if (style === "dot" && /^\d+%$/.test(big)) one(".big").innerHTML = `${big.slice(0, -1)}<span class="pc">%</span>`;
+  }
+  poster.append(box);
+  const band = has("top");
+  await addArt(box, style === "geo" && !band ? 234 : W, style === "geo" ? (band ? 234 : H) : box.clientHeight, art, art, { dark, cap: has("text") ? 0.42 : 0.66 });
+  fitText();
+  if (has("word") && !has("norows") && style !== "soft") tighten();
+  if (one(".row")) fitRows();
+};
+
+poster.classList.add(style);
+all("p,h1,h2,i").reverse().forEach((e) => e.textContent.trim() || e.remove());
+await build();
+poster.style.transform = `scale(${scale})`;
 </script>
-{% template stale %}{% assign at = fetched | date: '%s' | plus: 0 %}{% assign age = 'now' | date: '%s' | plus: 0 | minus: at %}{% if at > 0 and age > 5400 %}Updated {{ fetched | date: '%H:%M' }}{% endif %}{% endtemplate %}
-{% template sprite_bird_plain %}<svg class="sprite {{ cls }}" viewBox="0 0 16 19" style="aspect-ratio:16/19" aria-hidden="true"><path fill="#000" d="M6 7h4v1h-4zM5 8h1v1h-1zM10 8h1v1h-1zM4 9h1v1h-1zM8 9h1v1h-1zM11 9h1v1h-1zM4 10h1v1h-1zM12 10h2v1h-2zM3 11h1v1h-1zM12 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM1 13h2v1h-2zM12 13h1v1h-1zM2 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM10 15h1v1h-1zM4 16h6v1h-6zM5 17h1v1h-1zM8 17h1v1h-1zM4 18h2v1h-2zM8 18h2v1h-2z"/><path fill="#929292" d="M6 8h4v1h-4zM5 9h3v1h-3zM9 9h2v1h-2zM5 10h7v1h-7zM4 11h8v1h-8zM3 12h1v1h-1zM7 12h5v1h-5zM3 13h1v1h-1zM8 13h4v1h-4zM3 14h2v1h-2zM9 14h3v1h-3zM4 15h6v1h-6z"/><path fill="#dbdbdb" d="M4 12h3v1h-3zM4 13h4v1h-4zM5 14h4v1h-4z"/></svg>{% endtemplate %}
-{% template sprite_bird_plain_night %}<svg class="sprite {{ cls }}" viewBox="0 0 16 19" style="aspect-ratio:16/19" aria-hidden="true"><path fill="#000" d="M11 3h3v1h-3zM13 4h1v1h-1zM12 5h1v1h-1zM11 6h3v1h-3zM6 7h4v1h-4zM5 8h1v1h-1zM10 8h1v1h-1zM4 9h1v1h-1zM7 9h3v1h-3zM11 9h1v1h-1zM4 10h1v1h-1zM12 10h2v1h-2zM3 11h1v1h-1zM12 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM1 13h2v1h-2zM12 13h1v1h-1zM2 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM10 15h1v1h-1zM4 16h6v1h-6zM5 17h1v1h-1zM8 17h1v1h-1zM4 18h2v1h-2zM8 18h2v1h-2z"/><path fill="#929292" d="M6 8h4v1h-4zM5 9h2v1h-2zM10 9h1v1h-1zM5 10h7v1h-7zM4 11h8v1h-8zM3 12h1v1h-1zM7 12h5v1h-5zM3 13h1v1h-1zM8 13h4v1h-4zM3 14h2v1h-2zM9 14h3v1h-3zM4 15h6v1h-6z"/><path fill="#dbdbdb" d="M4 12h3v1h-3zM4 13h4v1h-4zM5 14h4v1h-4z"/></svg>{% endtemplate %}
-{% template sprite_bird_scarf %}<svg class="sprite {{ cls }}" viewBox="0 0 16 19" style="aspect-ratio:16/19" aria-hidden="true"><path fill="#000" d="M6 7h4v1h-4zM5 8h1v1h-1zM10 8h1v1h-1zM4 9h1v1h-1zM8 9h1v1h-1zM11 9h1v1h-1zM4 10h1v1h-1zM12 10h2v1h-2zM3 11h1v1h-1zM12 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM1 13h2v1h-2zM12 13h1v1h-1zM2 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM10 15h1v1h-1zM4 16h6v1h-6zM5 17h1v1h-1zM8 17h1v1h-1zM4 18h2v1h-2zM8 18h2v1h-2z"/><path fill="#929292" d="M6 8h4v1h-4zM5 9h3v1h-3zM9 9h2v1h-2zM5 10h7v1h-7zM3 12h1v1h-1zM7 12h5v1h-5zM3 13h1v1h-1zM8 13h4v1h-4zM3 14h2v1h-2zM9 14h3v1h-3zM4 15h6v1h-6z"/><path fill="#494949" d="M4 11h8v1h-8zM5 12h2v1h-2zM5 13h2v1h-2z"/><path fill="#dbdbdb" d="M4 12h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM5 14h4v1h-4z"/></svg>{% endtemplate %}
-{% template sprite_bird_scarf_night %}<svg class="sprite {{ cls }}" viewBox="0 0 16 19" style="aspect-ratio:16/19" aria-hidden="true"><path fill="#000" d="M11 3h3v1h-3zM13 4h1v1h-1zM12 5h1v1h-1zM11 6h3v1h-3zM6 7h4v1h-4zM5 8h1v1h-1zM10 8h1v1h-1zM4 9h1v1h-1zM7 9h3v1h-3zM11 9h1v1h-1zM4 10h1v1h-1zM12 10h2v1h-2zM3 11h1v1h-1zM12 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM1 13h2v1h-2zM12 13h1v1h-1zM2 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM10 15h1v1h-1zM4 16h6v1h-6zM5 17h1v1h-1zM8 17h1v1h-1zM4 18h2v1h-2zM8 18h2v1h-2z"/><path fill="#929292" d="M6 8h4v1h-4zM5 9h2v1h-2zM10 9h1v1h-1zM5 10h7v1h-7zM3 12h1v1h-1zM7 12h5v1h-5zM3 13h1v1h-1zM8 13h4v1h-4zM3 14h2v1h-2zM9 14h3v1h-3zM4 15h6v1h-6z"/><path fill="#494949" d="M4 11h8v1h-8zM5 12h2v1h-2zM5 13h2v1h-2z"/><path fill="#dbdbdb" d="M4 12h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM5 14h4v1h-4z"/></svg>{% endtemplate %}
-{% template sprite_bird_shades %}<svg class="sprite {{ cls }}" viewBox="0 0 16 19" style="aspect-ratio:16/19" aria-hidden="true"><path fill="#000" d="M6 7h4v1h-4zM5 8h1v1h-1zM10 8h1v1h-1zM4 9h1v1h-1zM6 9h6v1h-6zM4 10h1v1h-1zM6 10h2v1h-2zM9 10h2v1h-2zM12 10h2v1h-2zM3 11h1v1h-1zM12 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM1 13h2v1h-2zM12 13h1v1h-1zM2 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM10 15h1v1h-1zM4 16h6v1h-6zM5 17h1v1h-1zM8 17h1v1h-1zM4 18h2v1h-2zM8 18h2v1h-2z"/><path fill="#929292" d="M6 8h4v1h-4zM5 9h1v1h-1zM5 10h1v1h-1zM8 10h1v1h-1zM11 10h1v1h-1zM4 11h8v1h-8zM3 12h1v1h-1zM7 12h5v1h-5zM3 13h1v1h-1zM8 13h4v1h-4zM3 14h2v1h-2zM9 14h3v1h-3zM4 15h6v1h-6z"/><path fill="#dbdbdb" d="M4 12h3v1h-3zM4 13h4v1h-4zM5 14h4v1h-4z"/></svg>{% endtemplate %}
-{% template sprite_bird_shades_night %}<svg class="sprite {{ cls }}" viewBox="0 0 16 19" style="aspect-ratio:16/19" aria-hidden="true"><path fill="#000" d="M11 3h3v1h-3zM13 4h1v1h-1zM12 5h1v1h-1zM11 6h3v1h-3zM6 7h4v1h-4zM5 8h1v1h-1zM10 8h1v1h-1zM4 9h1v1h-1zM7 9h3v1h-3zM11 9h1v1h-1zM4 10h1v1h-1zM12 10h2v1h-2zM3 11h1v1h-1zM12 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM1 13h2v1h-2zM12 13h1v1h-1zM2 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM10 15h1v1h-1zM4 16h6v1h-6zM5 17h1v1h-1zM8 17h1v1h-1zM4 18h2v1h-2zM8 18h2v1h-2z"/><path fill="#929292" d="M6 8h4v1h-4zM5 9h2v1h-2zM10 9h1v1h-1zM5 10h7v1h-7zM4 11h8v1h-8zM3 12h1v1h-1zM7 12h5v1h-5zM3 13h1v1h-1zM8 13h4v1h-4zM3 14h2v1h-2zM9 14h3v1h-3zM4 15h6v1h-6z"/><path fill="#dbdbdb" d="M4 12h3v1h-3zM4 13h4v1h-4zM5 14h4v1h-4z"/></svg>{% endtemplate %}
-{% template sprite_bird_umbrella %}<svg class="sprite {{ cls }}" viewBox="0 0 16 19" style="aspect-ratio:16/19" aria-hidden="true"><path fill="#000" d="M6 0h5v1h-5zM4 1h2v1h-2zM11 1h2v1h-2zM3 2h1v1h-1zM13 2h1v1h-1zM2 3h1v1h-1zM14 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM14 4h1v1h-1zM8 5h1v1h-1zM8 6h1v1h-1zM6 7h4v1h-4zM5 8h1v1h-1zM10 8h1v1h-1zM4 9h1v1h-1zM8 9h1v1h-1zM11 9h1v1h-1zM4 10h1v1h-1zM12 10h2v1h-2zM3 11h1v1h-1zM12 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM1 13h2v1h-2zM12 13h1v1h-1zM2 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM10 15h1v1h-1zM4 16h6v1h-6zM5 17h1v1h-1zM8 17h1v1h-1zM4 18h2v1h-2zM8 18h2v1h-2z"/><path fill="#494949" d="M6 1h5v1h-5zM4 2h9v1h-9zM3 3h11v1h-11z"/><path fill="#929292" d="M6 8h4v1h-4zM5 9h3v1h-3zM9 9h2v1h-2zM5 10h7v1h-7zM4 11h8v1h-8zM3 12h1v1h-1zM7 12h5v1h-5zM3 13h1v1h-1zM8 13h4v1h-4zM3 14h2v1h-2zM9 14h3v1h-3zM4 15h6v1h-6z"/><path fill="#dbdbdb" d="M4 12h3v1h-3zM4 13h4v1h-4zM5 14h4v1h-4z"/></svg>{% endtemplate %}
-{% template sprite_bird_umbrella_night %}<svg class="sprite {{ cls }}" viewBox="0 0 16 19" style="aspect-ratio:16/19" aria-hidden="true"><path fill="#000" d="M6 0h5v1h-5zM4 1h2v1h-2zM11 1h2v1h-2zM3 2h1v1h-1zM13 2h1v1h-1zM2 3h1v1h-1zM11 3h4v1h-4zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h3v1h-3zM8 5h1v1h-1zM12 5h1v1h-1zM8 6h1v1h-1zM11 6h3v1h-3zM6 7h4v1h-4zM5 8h1v1h-1zM10 8h1v1h-1zM4 9h1v1h-1zM7 9h3v1h-3zM11 9h1v1h-1zM4 10h1v1h-1zM12 10h2v1h-2zM3 11h1v1h-1zM12 11h1v1h-1zM2 12h1v1h-1zM12 12h1v1h-1zM1 13h2v1h-2zM12 13h1v1h-1zM2 14h1v1h-1zM12 14h1v1h-1zM3 15h1v1h-1zM10 15h1v1h-1zM4 16h6v1h-6zM5 17h1v1h-1zM8 17h1v1h-1zM4 18h2v1h-2zM8 18h2v1h-2z"/><path fill="#494949" d="M6 1h5v1h-5zM4 2h9v1h-9zM3 3h8v1h-8z"/><path fill="#929292" d="M6 8h4v1h-4zM5 9h2v1h-2zM10 9h1v1h-1zM5 10h7v1h-7zM4 11h8v1h-8zM3 12h1v1h-1zM7 12h5v1h-5zM3 13h1v1h-1zM8 13h4v1h-4zM3 14h2v1h-2zM9 14h3v1h-3zM4 15h6v1h-6z"/><path fill="#dbdbdb" d="M4 12h3v1h-3zM4 13h4v1h-4zM5 14h4v1h-4z"/></svg>{% endtemplate %}
-{% template sprite_car %}<svg class="sprite {{ cls }}" viewBox="0 0 18 13" style="aspect-ratio:18/13" aria-hidden="true"><path fill="#000" d="M4 4h7v1h-7zM3 5h1v1h-1zM6 5h1v1h-1zM9 5h2v1h-2zM2 6h1v1h-1zM6 6h1v1h-1zM10 6h2v1h-2zM0 7h14v1h-14zM0 8h1v1h-1zM14 8h1v1h-1zM0 9h1v1h-1zM14 9h1v1h-1zM0 10h14v1h-14zM2 11h3v1h-3zM9 11h3v1h-3zM2 12h3v1h-3zM9 12h3v1h-3z"/><path fill="#fff" d="M4 5h2v1h-2zM7 5h2v1h-2zM3 6h3v1h-3zM7 6h3v1h-3zM2 9h1v1h-1zM11 9h1v1h-1z"/><path fill="#929292" d="M1 8h13v1h-13zM1 9h1v1h-1zM3 9h8v1h-8zM12 9h2v1h-2z"/></svg>{% endtemplate %}
-{% template sprite_car_sleep %}<svg class="sprite {{ cls }}" viewBox="0 0 18 13" style="aspect-ratio:18/13" aria-hidden="true"><path fill="#000" d="M15 0h3v1h-3zM17 1h1v1h-1zM16 2h1v1h-1zM15 3h3v1h-3zM4 4h7v1h-7zM3 5h1v1h-1zM6 5h1v1h-1zM9 5h2v1h-2zM2 6h1v1h-1zM6 6h1v1h-1zM10 6h2v1h-2zM0 7h14v1h-14zM0 8h1v1h-1zM14 8h1v1h-1zM0 9h1v1h-1zM14 9h1v1h-1zM0 10h14v1h-14zM2 11h3v1h-3zM9 11h3v1h-3zM2 12h3v1h-3zM9 12h3v1h-3z"/><path fill="#fff" d="M4 5h2v1h-2zM7 5h2v1h-2zM3 6h3v1h-3zM7 6h3v1h-3zM2 9h1v1h-1zM11 9h1v1h-1z"/><path fill="#929292" d="M1 8h13v1h-13zM1 9h1v1h-1zM3 9h8v1h-8zM12 9h2v1h-2z"/></svg>{% endtemplate %}
-{% template sprite_cat_morning %}<svg class="sprite {{ cls }}" viewBox="0 0 17 13" style="aspect-ratio:17/13" aria-hidden="true"><path fill="#000" d="M1 0h1v1h-1zM5 0h1v1h-1zM1 1h2v1h-2zM4 1h2v1h-2zM1 2h1v1h-1zM5 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM1 4h1v1h-1zM5 4h1v1h-1zM2 5h3v1h-3zM1 6h1v1h-1zM5 6h1v1h-1zM13 6h1v1h-1zM0 7h1v1h-1zM6 7h1v1h-1zM12 7h1v1h-1zM0 8h1v1h-1zM6 8h1v1h-1zM9 8h6v1h-6zM0 9h1v1h-1zM6 9h1v1h-1zM9 9h1v1h-1zM14 9h2v1h-2zM0 10h1v1h-1zM6 10h1v1h-1zM9 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM0 11h1v1h-1zM6 11h1v1h-1zM9 11h1v1h-1zM14 11h2v1h-2zM1 12h5v1h-5zM10 12h4v1h-4z"/><path fill="#929292" d="M2 2h3v1h-3zM2 3h1v1h-1zM4 3h1v1h-1zM2 4h3v1h-3zM2 6h3v1h-3zM1 7h5v1h-5zM1 8h5v1h-5zM1 9h5v1h-5zM1 10h5v1h-5zM1 11h5v1h-5z"/><path fill="#fff" d="M10 9h4v1h-4zM10 10h4v1h-4zM15 10h1v1h-1zM10 11h4v1h-4z"/></svg>{% endtemplate %}
-{% template sprite_cat_read %}<svg class="sprite {{ cls }}" viewBox="0 0 13 13" style="aspect-ratio:13/13" aria-hidden="true"><path fill="#000" d="M1 0h1v1h-1zM5 0h1v1h-1zM1 1h2v1h-2zM4 1h2v1h-2zM1 2h1v1h-1zM5 2h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM1 4h1v1h-1zM5 4h1v1h-1zM12 4h1v1h-1zM2 5h3v1h-3zM12 5h1v1h-1zM1 6h1v1h-1zM5 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM6 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM6 8h1v1h-1zM9 8h1v1h-1zM0 9h5v1h-5zM6 9h4v1h-4zM0 10h1v1h-1zM9 10h1v1h-1zM0 11h1v1h-1zM9 11h1v1h-1zM0 12h10v1h-10z"/><path fill="#929292" d="M2 2h3v1h-3zM2 3h1v1h-1zM4 3h1v1h-1zM2 4h3v1h-3zM2 6h3v1h-3zM1 7h5v1h-5zM1 8h5v1h-5z"/><path fill="#fff" d="M5 9h1v1h-1zM1 10h8v1h-8zM1 11h1v1h-1zM4 11h2v1h-2zM8 11h1v1h-1z"/><path fill="#dbdbdb" d="M2 11h2v1h-2zM6 11h2v1h-2z"/></svg>{% endtemplate %}
-{% template sprite_cat_sleep %}<svg class="sprite {{ cls }}" viewBox="0 0 16 11" style="aspect-ratio:16/11" aria-hidden="true"><path fill="#000" d="M12 0h3v1h-3zM11 1h1v1h-1zM12 2h2v1h-2zM14 3h1v1h-1zM13 4h3v1h-3zM3 5h1v1h-1zM7 5h1v1h-1zM3 6h2v1h-2zM6 6h2v1h-2zM2 7h1v1h-1zM8 7h5v1h-5zM1 8h1v1h-1zM12 8h2v1h-2zM0 9h1v1h-1zM14 9h1v1h-1zM1 10h14v1h-14z"/><path fill="#929292" d="M3 7h5v1h-5zM2 8h2v1h-2zM6 8h6v1h-6zM1 9h13v1h-13z"/><path fill="#dbdbdb" d="M4 8h2v1h-2z"/></svg>{% endtemplate %}
-{% template sprite_cup %}<svg class="sprite {{ cls }}" viewBox="0 0 11 13" style="aspect-ratio:11/13" aria-hidden="true"><path fill="#000" d="M0 5h9v1h-9zM0 6h1v1h-1zM8 6h3v1h-3zM0 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM0 9h1v1h-1zM8 9h3v1h-3zM1 10h1v1h-1zM7 10h1v1h-1zM2 11h5v1h-5zM0 12h11v1h-11z"/><path fill="#fff" d="M1 6h7v1h-7zM1 7h7v1h-7zM1 8h7v1h-7zM1 9h7v1h-7zM2 10h5v1h-5z"/></svg>{% endtemplate %}
-{% template sprite_cup_steam %}<svg class="sprite {{ cls }}" viewBox="0 0 11 13" style="aspect-ratio:11/13" aria-hidden="true"><path fill="#000" d="M4 0h1v1h-1zM7 0h1v1h-1zM3 1h1v1h-1zM6 1h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM3 3h1v1h-1zM6 3h1v1h-1zM0 5h9v1h-9zM0 6h1v1h-1zM8 6h3v1h-3zM0 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM0 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM0 9h1v1h-1zM8 9h3v1h-3zM1 10h1v1h-1zM7 10h1v1h-1zM2 11h5v1h-5zM0 12h11v1h-11z"/><path fill="#fff" d="M1 6h7v1h-7zM1 7h7v1h-7zM1 8h7v1h-7zM1 9h7v1h-7zM2 10h5v1h-5z"/></svg>{% endtemplate %}
-{% template sprite_dog_alert %}<svg class="sprite {{ cls }}" viewBox="0 0 19 13" style="aspect-ratio:19/13" aria-hidden="true"><path fill="#000" d="M1 0h1v1h-1zM11 0h2v1h-2zM1 1h1v1h-1zM10 1h1v1h-1zM13 1h1v1h-1zM1 2h1v1h-1zM10 2h1v1h-1zM13 2h2v1h-2zM2 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM15 3h1v1h-1zM18 3h1v1h-1zM2 4h1v1h-1zM9 4h1v1h-1zM14 4h3v1h-3zM18 4h1v1h-1zM3 5h1v1h-1zM9 5h1v1h-1zM15 5h1v1h-1zM18 5h1v1h-1zM4 6h5v1h-5zM13 6h2v1h-2zM4 7h1v1h-1zM14 7h1v1h-1zM18 7h1v1h-1zM4 8h1v1h-1zM14 8h1v1h-1zM4 9h1v1h-1zM14 9h1v1h-1zM4 10h2v1h-2zM7 10h2v1h-2zM10 10h2v1h-2zM13 10h2v1h-2zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM13 11h1v1h-1zM15 11h1v1h-1zM5 12h3v1h-3zM9 12h3v1h-3zM13 12h3v1h-3z"/><path fill="#494949" d="M11 1h2v1h-2z"/><path fill="#929292" d="M11 2h2v1h-2zM10 3h1v1h-1zM12 3h3v1h-3zM10 4h4v1h-4zM10 5h5v1h-5zM9 6h4v1h-4zM5 7h9v1h-9zM5 8h9v1h-9zM5 9h9v1h-9zM6 10h1v1h-1zM9 10h1v1h-1zM12 10h1v1h-1zM6 11h1v1h-1zM10 11h1v1h-1zM14 11h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_dog_sleep %}<svg class="sprite {{ cls }}" viewBox="0 0 18 10" style="aspect-ratio:18/10" aria-hidden="true"><path fill="#000" d="M17 0h1v1h-1zM15 1h1v1h-1zM14 2h3v1h-3zM8 3h2v1h-2zM7 4h1v1h-1zM10 4h1v1h-1zM1 5h7v1h-7zM10 5h2v1h-2zM0 6h1v1h-1zM8 6h1v1h-1zM12 6h2v1h-2zM0 7h1v1h-1zM11 7h3v1h-3zM0 8h1v1h-1zM13 8h1v1h-1zM1 9h12v1h-12z"/><path fill="#494949" d="M8 4h2v1h-2z"/><path fill="#929292" d="M8 5h2v1h-2zM1 6h7v1h-7zM9 6h3v1h-3zM1 7h10v1h-10zM1 8h12v1h-12z"/></svg>{% endtemplate %}
-{% template sprite_doodle_busy %}<svg class="sprite {{ cls }}" viewBox="0 0 7 5" style="aspect-ratio:7/5" aria-hidden="true"><path fill="#000" d="M1 0h1v1h-1zM3 0h1v1h-1zM5 0h1v1h-1zM2 1h3v1h-3zM0 2h7v1h-7zM2 3h3v1h-3zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_doodle_free %}<svg class="sprite {{ cls }}" viewBox="0 0 3 4" style="aspect-ratio:3/4" aria-hidden="true"><path fill="#000" d="M0 0h3v1h-3zM2 1h1v1h-1zM1 2h1v1h-1zM0 3h3v1h-3z"/></svg>{% endtemplate %}
-{% template sprite_doodle_hat %}<svg class="sprite {{ cls }}" viewBox="0 0 5 5" style="aspect-ratio:5/5" aria-hidden="true"><path fill="#000" d="M2 0h1v1h-1zM1 1h1v1h-1zM3 1h1v1h-1zM1 2h1v1h-1zM3 2h1v1h-1zM0 3h1v1h-1zM4 3h1v1h-1zM0 4h5v1h-5z"/><path fill="#dbdbdb" d="M2 1h1v1h-1zM1 3h1v1h-1zM3 3h1v1h-1z"/><path fill="#929292" d="M2 2h1v1h-1zM2 3h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_dove %}<svg class="sprite {{ cls }}" viewBox="0 0 17 14" style="aspect-ratio:17/14" aria-hidden="true"><path fill="#000" d="M8 4h3v1h-3zM7 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM2 6h2v1h-2zM7 6h1v1h-1zM11 6h2v1h-2zM1 7h1v1h-1zM4 7h1v1h-1zM7 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM5 8h3v1h-3zM11 8h1v1h-1zM1 9h1v1h-1zM12 9h1v1h-1zM2 10h1v1h-1zM12 10h2v1h-2zM3 11h2v1h-2zM12 11h1v1h-1zM5 12h7v1h-7zM6 13h1v1h-1zM9 13h1v1h-1z"/><path fill="#fff" d="M8 5h1v1h-1zM10 5h1v1h-1zM8 6h3v1h-3zM2 7h2v1h-2zM8 7h3v1h-3zM1 8h4v1h-4zM8 8h3v1h-3zM2 9h10v1h-10zM3 10h9v1h-9zM5 11h7v1h-7z"/></svg>{% endtemplate %}
-{% template sprite_dove_sleep %}<svg class="sprite {{ cls }}" viewBox="0 0 17 14" style="aspect-ratio:17/14" aria-hidden="true"><path fill="#000" d="M14 0h3v1h-3zM16 1h1v1h-1zM15 2h1v1h-1zM14 3h3v1h-3zM8 4h3v1h-3zM7 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM2 6h2v1h-2zM7 6h1v1h-1zM11 6h2v1h-2zM1 7h1v1h-1zM4 7h1v1h-1zM7 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM5 8h3v1h-3zM11 8h1v1h-1zM1 9h1v1h-1zM12 9h1v1h-1zM2 10h1v1h-1zM12 10h2v1h-2zM3 11h2v1h-2zM12 11h1v1h-1zM5 12h7v1h-7zM6 13h1v1h-1zM9 13h1v1h-1z"/><path fill="#fff" d="M8 5h1v1h-1zM10 5h1v1h-1zM8 6h3v1h-3zM2 7h2v1h-2zM8 7h3v1h-3zM1 8h4v1h-4zM8 8h3v1h-3zM2 9h10v1h-10zM3 10h9v1h-9zM5 11h7v1h-7z"/></svg>{% endtemplate %}
-{% template sprite_ferry %}<svg class="sprite {{ cls }}" viewBox="0 0 18 9" style="aspect-ratio:18/9" aria-hidden="true"><path fill="#000" d="M9 0h2v1h-2zM8 1h4v1h-4zM4 2h11v1h-11zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM3 4h13v1h-13zM1 5h1v1h-1zM16 5h1v1h-1zM2 6h1v1h-1zM15 6h1v1h-1zM3 7h12v1h-12z"/><path fill="#fff" d="M5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1z"/><path fill="#494949" d="M2 5h14v1h-14zM3 6h12v1h-12z"/><path fill="#dbdbdb" d="M1 8h2v1h-2zM5 8h3v1h-3zM11 8h2v1h-2zM15 8h3v1h-3z"/></svg>{% endtemplate %}
-{% template sprite_ferry_late %}<svg class="sprite {{ cls }}" viewBox="0 0 21 12" style="aspect-ratio:21/12" aria-hidden="true"><path fill="#000" d="M17 0h3v1h-3zM16 1h1v1h-1zM18 1h1v1h-1zM20 1h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM20 2h1v1h-1zM9 3h2v1h-2zM16 3h1v1h-1zM20 3h1v1h-1zM8 4h4v1h-4zM16 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM4 5h11v1h-11zM17 5h3v1h-3zM4 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM3 7h13v1h-13zM1 8h1v1h-1zM16 8h1v1h-1zM2 9h1v1h-1zM15 9h1v1h-1zM3 10h12v1h-12z"/><path fill="#fff" d="M17 1h1v1h-1zM19 1h1v1h-1zM17 2h1v1h-1zM19 2h1v1h-1zM17 3h3v1h-3zM17 4h1v1h-1zM19 4h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM11 6h1v1h-1zM13 6h1v1h-1z"/><path fill="#494949" d="M2 8h14v1h-14zM3 9h12v1h-12z"/><path fill="#dbdbdb" d="M1 11h2v1h-2zM5 11h3v1h-3zM11 11h2v1h-2zM15 11h3v1h-3z"/></svg>{% endtemplate %}
-{% template sprite_ferry_none %}<svg class="sprite {{ cls }}" viewBox="0 0 18 9" style="aspect-ratio:18/9" aria-hidden="true"><path fill="#929292" d="M9 0h2v1h-2zM8 1h4v1h-4zM4 2h11v1h-11zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM3 4h13v1h-13zM1 5h1v1h-1zM16 5h1v1h-1zM2 6h1v1h-1zM15 6h1v1h-1zM3 7h12v1h-12z"/><path fill="#fff" d="M5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1z"/><path fill="#dbdbdb" d="M2 5h14v1h-14zM3 6h12v1h-12zM1 8h2v1h-2zM5 8h3v1h-3zM11 8h2v1h-2zM15 8h3v1h-3z"/></svg>{% endtemplate %}
-{% template sprite_ferry_soon %}<svg class="sprite {{ cls }}" viewBox="0 0 23 12" style="aspect-ratio:23/12" aria-hidden="true"><path fill="#000" d="M14 0h2v1h-2zM13 1h4v1h-4zM9 2h11v1h-11zM9 3h1v1h-1zM11 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM17 3h1v1h-1zM19 3h1v1h-1zM8 4h13v1h-13zM6 5h1v1h-1zM21 5h1v1h-1zM7 6h1v1h-1zM20 6h1v1h-1zM8 7h12v1h-12z"/><path fill="#fff" d="M10 3h1v1h-1zM12 3h1v1h-1zM14 3h1v1h-1zM16 3h1v1h-1zM18 3h1v1h-1z"/><path fill="#dbdbdb" d="M0 4h2v1h-2zM1 5h3v1h-3zM0 6h2v1h-2zM6 8h2v1h-2zM10 8h3v1h-3zM16 8h2v1h-2zM20 8h3v1h-3zM0 9h2v1h-2zM1 10h3v1h-3zM0 11h2v1h-2z"/><path fill="#494949" d="M7 5h14v1h-14zM8 6h12v1h-12z"/></svg>{% endtemplate %}
-{% template sprite_frog %}<svg class="sprite {{ cls }}" viewBox="0 0 13 14" style="aspect-ratio:13/14" aria-hidden="true"><path fill="#000" d="M1 4h2v1h-2zM6 4h2v1h-2zM0 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM2 6h2v1h-2zM5 6h1v1h-1zM7 6h2v1h-2zM0 7h1v1h-1zM9 7h1v1h-1zM0 8h1v1h-1zM2 8h6v1h-6zM9 8h1v1h-1zM1 9h1v1h-1zM8 9h1v1h-1zM0 10h1v1h-1zM9 10h1v1h-1zM0 11h1v1h-1zM9 11h1v1h-1zM1 12h2v1h-2zM4 12h2v1h-2zM7 12h2v1h-2zM0 13h2v1h-2zM4 13h2v1h-2zM8 13h2v1h-2z"/><path fill="#fff" d="M1 5h2v1h-2zM6 5h2v1h-2zM1 6h1v1h-1zM6 6h1v1h-1z"/><path fill="#929292" d="M4 6h1v1h-1zM1 7h8v1h-8zM1 8h1v1h-1zM8 8h1v1h-1zM2 9h6v1h-6zM1 10h1v1h-1zM4 10h2v1h-2zM8 10h1v1h-1zM1 11h1v1h-1zM3 11h4v1h-4zM8 11h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1z"/><path fill="#dbdbdb" d="M2 10h2v1h-2zM6 10h2v1h-2zM2 11h1v1h-1zM7 11h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_frog_sleep %}<svg class="sprite {{ cls }}" viewBox="0 0 13 14" style="aspect-ratio:13/14" aria-hidden="true"><path fill="#000" d="M10 0h3v1h-3zM12 1h1v1h-1zM11 2h1v1h-1zM10 3h3v1h-3zM1 4h2v1h-2zM6 4h2v1h-2zM0 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM2 6h2v1h-2zM5 6h1v1h-1zM7 6h2v1h-2zM0 7h1v1h-1zM9 7h1v1h-1zM0 8h1v1h-1zM2 8h6v1h-6zM9 8h1v1h-1zM1 9h1v1h-1zM8 9h1v1h-1zM0 10h1v1h-1zM9 10h1v1h-1zM0 11h1v1h-1zM9 11h1v1h-1zM1 12h2v1h-2zM4 12h2v1h-2zM7 12h2v1h-2zM0 13h2v1h-2zM4 13h2v1h-2zM8 13h2v1h-2z"/><path fill="#fff" d="M1 5h2v1h-2zM6 5h2v1h-2zM1 6h1v1h-1zM6 6h1v1h-1z"/><path fill="#929292" d="M4 6h1v1h-1zM1 7h8v1h-8zM1 8h1v1h-1zM8 8h1v1h-1zM2 9h6v1h-6zM1 10h1v1h-1zM4 10h2v1h-2zM8 10h1v1h-1zM1 11h1v1h-1zM3 11h4v1h-4zM8 11h1v1h-1zM3 12h1v1h-1zM6 12h1v1h-1z"/><path fill="#dbdbdb" d="M2 10h2v1h-2zM6 10h2v1h-2zM2 11h1v1h-1zM7 11h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_mouse %}<svg class="sprite {{ cls }}" viewBox="0 0 17 16" style="aspect-ratio:17/16" aria-hidden="true"><path fill="#000" d="M1 4h2v1h-2zM6 4h2v1h-2zM0 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM3 6h3v1h-3zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM1 8h1v1h-1zM7 8h1v1h-1zM1 9h1v1h-1zM7 9h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM6 11h1v1h-1zM12 11h1v1h-1zM1 12h1v1h-1zM7 12h1v1h-1zM11 12h1v1h-1zM0 13h1v1h-1zM8 13h3v1h-3zM0 14h1v1h-1zM8 14h1v1h-1zM1 15h7v1h-7z"/><path fill="#494949" d="M1 5h2v1h-2zM6 5h2v1h-2zM1 6h2v1h-2zM6 6h2v1h-2zM4 10h1v1h-1z"/><path fill="#929292" d="M2 7h5v1h-5zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM2 9h5v1h-5zM3 10h1v1h-1zM5 10h1v1h-1zM3 11h3v1h-3zM2 12h5v1h-5zM1 13h7v1h-7zM1 14h7v1h-7z"/><path fill="#fff" d="M3 8h1v1h-1zM5 8h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_mouse_sleep %}<svg class="sprite {{ cls }}" viewBox="0 0 17 16" style="aspect-ratio:17/16" aria-hidden="true"><path fill="#000" d="M14 0h3v1h-3zM16 1h1v1h-1zM15 2h1v1h-1zM14 3h3v1h-3zM1 4h2v1h-2zM6 4h2v1h-2zM0 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM3 6h3v1h-3zM8 6h1v1h-1zM1 7h1v1h-1zM7 7h1v1h-1zM1 8h1v1h-1zM7 8h1v1h-1zM1 9h1v1h-1zM7 9h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM6 11h1v1h-1zM12 11h1v1h-1zM1 12h1v1h-1zM7 12h1v1h-1zM11 12h1v1h-1zM0 13h1v1h-1zM8 13h3v1h-3zM0 14h1v1h-1zM8 14h1v1h-1zM1 15h7v1h-7z"/><path fill="#494949" d="M1 5h2v1h-2zM6 5h2v1h-2zM1 6h2v1h-2zM6 6h2v1h-2zM4 10h1v1h-1z"/><path fill="#929292" d="M2 7h5v1h-5zM2 8h1v1h-1zM4 8h1v1h-1zM6 8h1v1h-1zM2 9h5v1h-5zM3 10h1v1h-1zM5 10h1v1h-1zM3 11h3v1h-3zM2 12h5v1h-5zM1 13h7v1h-7zM1 14h7v1h-7z"/><path fill="#fff" d="M3 8h1v1h-1zM5 8h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_owl %}<svg class="sprite {{ cls }}" viewBox="0 0 10 14" style="aspect-ratio:10/14" aria-hidden="true"><path fill="#000" d="M1 0h1v1h-1zM8 0h1v1h-1zM1 1h2v1h-2zM7 1h2v1h-2zM1 2h8v1h-8zM0 3h1v1h-1zM3 3h4v1h-4zM9 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM4 4h2v1h-2zM7 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM1 6h3v1h-3zM6 6h3v1h-3zM1 7h1v1h-1zM8 7h1v1h-1zM0 8h1v1h-1zM9 8h1v1h-1zM0 9h1v1h-1zM9 9h1v1h-1zM1 10h1v1h-1zM8 10h1v1h-1zM2 11h6v1h-6zM2 12h1v1h-1zM7 12h1v1h-1zM0 13h9v1h-9z"/><path fill="#fff" d="M1 3h2v1h-2zM7 3h2v1h-2zM1 4h1v1h-1zM3 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM1 5h2v1h-2zM7 5h2v1h-2z"/><path fill="#494949" d="M4 5h2v1h-2zM4 6h2v1h-2zM3 12h1v1h-1zM6 12h1v1h-1z"/><path fill="#929292" d="M2 7h6v1h-6zM1 8h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM2 10h6v1h-6z"/><path fill="#dbdbdb" d="M2 8h1v1h-1zM4 8h2v1h-2zM7 8h1v1h-1zM2 9h1v1h-1zM4 9h2v1h-2zM7 9h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_owl_sleep %}<svg class="sprite {{ cls }}" viewBox="0 0 10 14" style="aspect-ratio:10/14" aria-hidden="true"><path fill="#000" d="M1 0h1v1h-1zM8 0h1v1h-1zM1 1h2v1h-2zM7 1h2v1h-2zM1 2h8v1h-8zM0 3h1v1h-1zM3 3h4v1h-4zM9 3h1v1h-1zM0 4h5v1h-5zM6 4h4v1h-4zM0 5h1v1h-1zM3 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM1 6h3v1h-3zM6 6h3v1h-3zM1 7h1v1h-1zM8 7h1v1h-1zM0 8h1v1h-1zM9 8h1v1h-1zM0 9h1v1h-1zM9 9h1v1h-1zM1 10h1v1h-1zM8 10h1v1h-1zM2 11h6v1h-6zM2 12h1v1h-1zM7 12h1v1h-1zM0 13h9v1h-9z"/><path fill="#fff" d="M1 3h2v1h-2zM7 3h2v1h-2zM5 4h1v1h-1zM1 5h2v1h-2zM7 5h2v1h-2z"/><path fill="#494949" d="M4 5h2v1h-2zM4 6h2v1h-2zM3 12h1v1h-1zM6 12h1v1h-1z"/><path fill="#929292" d="M2 7h6v1h-6zM1 8h1v1h-1zM3 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM2 10h6v1h-6z"/><path fill="#dbdbdb" d="M2 8h1v1h-1zM4 8h2v1h-2zM7 8h1v1h-1zM2 9h1v1h-1zM4 9h2v1h-2zM7 9h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_penguin %}<svg class="sprite {{ cls }}" viewBox="0 0 13 15" style="aspect-ratio:13/15" aria-hidden="true"><path fill="#000" d="M3 4h4v1h-4zM2 5h6v1h-6zM1 6h2v1h-2zM4 6h2v1h-2zM7 6h2v1h-2zM1 7h3v1h-3zM6 7h3v1h-3zM1 8h2v1h-2zM7 8h2v1h-2zM0 9h2v1h-2zM8 9h2v1h-2zM0 10h2v1h-2zM8 10h2v1h-2zM0 11h2v1h-2zM8 11h2v1h-2zM1 12h2v1h-2zM7 12h2v1h-2zM2 13h6v1h-6z"/><path fill="#fff" d="M3 6h1v1h-1zM6 6h1v1h-1zM3 8h4v1h-4zM2 9h6v1h-6zM2 10h6v1h-6zM2 11h6v1h-6zM3 12h4v1h-4z"/><path fill="#494949" d="M4 7h2v1h-2zM2 14h2v1h-2zM6 14h2v1h-2z"/></svg>{% endtemplate %}
-{% template sprite_penguin_sleep %}<svg class="sprite {{ cls }}" viewBox="0 0 13 15" style="aspect-ratio:13/15" aria-hidden="true"><path fill="#000" d="M10 0h3v1h-3zM12 1h1v1h-1zM11 2h1v1h-1zM10 3h3v1h-3zM3 4h4v1h-4zM2 5h6v1h-6zM1 6h2v1h-2zM4 6h2v1h-2zM7 6h2v1h-2zM1 7h3v1h-3zM6 7h3v1h-3zM1 8h2v1h-2zM7 8h2v1h-2zM0 9h2v1h-2zM8 9h2v1h-2zM0 10h2v1h-2zM8 10h2v1h-2zM0 11h2v1h-2zM8 11h2v1h-2zM1 12h2v1h-2zM7 12h2v1h-2zM2 13h6v1h-6z"/><path fill="#fff" d="M3 6h1v1h-1zM6 6h1v1h-1zM3 8h4v1h-4zM2 9h6v1h-6zM2 10h6v1h-6zM2 11h6v1h-6zM3 12h4v1h-4z"/><path fill="#494949" d="M4 7h2v1h-2zM2 14h2v1h-2zM6 14h2v1h-2z"/></svg>{% endtemplate %}
-{% template sprite_plane %}<svg class="sprite {{ cls }}" viewBox="0 0 16 9" style="aspect-ratio:16/9" aria-hidden="true"><path fill="#000" d="M7 0h2v1h-2zM7 1h1v1h-1zM9 1h1v1h-1zM0 2h1v1h-1zM7 2h1v1h-1zM10 2h1v1h-1zM0 3h2v1h-2zM4 3h10v1h-10zM0 4h13v1h-13zM15 4h1v1h-1zM0 5h2v1h-2zM4 5h10v1h-10zM0 6h1v1h-1zM7 6h1v1h-1zM10 6h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1zM7 8h2v1h-2z"/><path fill="#fff" d="M8 1h1v1h-1zM8 2h2v1h-2zM13 4h2v1h-2zM8 6h2v1h-2zM8 7h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_plane_parked %}<svg class="sprite {{ cls }}" viewBox="0 0 16 11" style="aspect-ratio:16/11" aria-hidden="true"><path fill="#000" d="M7 0h2v1h-2zM7 1h1v1h-1zM9 1h1v1h-1zM7 2h1v1h-1zM10 2h1v1h-1zM4 3h10v1h-10zM0 4h13v1h-13zM15 4h1v1h-1zM0 5h1v1h-1zM4 5h10v1h-10zM0 6h1v1h-1zM7 6h1v1h-1zM10 6h1v1h-1zM7 7h1v1h-1zM9 7h1v1h-1zM7 8h2v1h-2zM0 9h15v1h-15zM1 10h1v1h-1zM13 10h1v1h-1z"/><path fill="#fff" d="M8 1h1v1h-1zM8 2h2v1h-2zM13 4h2v1h-2zM8 6h2v1h-2zM8 7h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_robot %}<svg class="sprite {{ cls }}" viewBox="0 0 10 14" style="aspect-ratio:10/14" aria-hidden="true"><path fill="#000" d="M4 0h1v1h-1zM3 1h3v1h-3zM1 2h7v1h-7zM1 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM3 6h3v1h-3zM7 6h1v1h-1zM1 7h7v1h-7zM3 8h3v1h-3zM0 9h9v1h-9zM0 10h1v1h-1zM2 10h5v1h-5zM9 10h1v1h-1zM0 11h1v1h-1zM2 11h5v1h-5zM9 11h1v1h-1zM2 12h2v1h-2zM5 12h2v1h-2zM2 13h2v1h-2zM5 13h2v1h-2z"/><path fill="#fff" d="M2 3h5v1h-5zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM2 5h5v1h-5zM2 6h1v1h-1zM6 6h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_robot_sad %}<svg class="sprite {{ cls }}" viewBox="0 0 13 15" style="aspect-ratio:13/15" aria-hidden="true"><path fill="#000" d="M4 0h1v1h-1zM12 0h1v1h-1zM3 1h3v1h-3zM11 1h1v1h-1zM1 2h7v1h-7zM11 2h1v1h-1zM1 3h1v1h-1zM7 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM11 4h1v1h-1zM1 5h1v1h-1zM7 5h1v1h-1zM1 6h1v1h-1zM4 6h1v1h-1zM7 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1zM1 8h7v1h-7zM3 9h3v1h-3zM0 10h9v1h-9zM0 11h1v1h-1zM2 11h5v1h-5zM9 11h1v1h-1zM0 12h1v1h-1zM2 12h5v1h-5zM9 12h1v1h-1zM2 13h2v1h-2zM5 13h2v1h-2zM2 14h2v1h-2zM5 14h2v1h-2z"/><path fill="#fff" d="M2 3h5v1h-5zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM2 5h5v1h-5zM2 6h2v1h-2zM5 6h2v1h-2zM2 7h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_snail %}<svg class="sprite {{ cls }}" viewBox="0 0 17 13" style="aspect-ratio:17/13" aria-hidden="true"><path fill="#000" d="M6 4h4v1h-4zM5 5h1v1h-1zM10 5h1v1h-1zM4 6h1v1h-1zM7 6h2v1h-2zM11 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM1 8h1v1h-1zM4 8h1v1h-1zM6 8h2v1h-2zM9 8h1v1h-1zM11 8h1v1h-1zM1 9h1v1h-1zM4 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM1 10h2v1h-2zM4 10h2v1h-2zM10 10h1v1h-1zM1 11h1v1h-1zM3 11h7v1h-7zM11 11h3v1h-3zM0 12h14v1h-14z"/><path fill="#929292" d="M6 5h4v1h-4zM5 6h2v1h-2zM9 6h2v1h-2zM5 7h1v1h-1zM7 7h2v1h-2zM10 7h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM5 9h4v1h-4zM10 9h1v1h-1zM6 10h4v1h-4z"/><path fill="#fff" d="M2 11h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_snail_sleep %}<svg class="sprite {{ cls }}" viewBox="0 0 17 13" style="aspect-ratio:17/13" aria-hidden="true"><path fill="#000" d="M14 0h3v1h-3zM16 1h1v1h-1zM15 2h1v1h-1zM14 3h3v1h-3zM6 4h4v1h-4zM5 5h1v1h-1zM10 5h1v1h-1zM4 6h1v1h-1zM7 6h2v1h-2zM11 6h1v1h-1zM4 7h1v1h-1zM6 7h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM1 8h1v1h-1zM4 8h1v1h-1zM6 8h2v1h-2zM9 8h1v1h-1zM11 8h1v1h-1zM1 9h1v1h-1zM4 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM1 10h2v1h-2zM4 10h2v1h-2zM10 10h1v1h-1zM1 11h1v1h-1zM3 11h7v1h-7zM11 11h3v1h-3zM0 12h14v1h-14z"/><path fill="#929292" d="M6 5h4v1h-4zM5 6h2v1h-2zM9 6h2v1h-2zM5 7h1v1h-1zM7 7h2v1h-2zM10 7h1v1h-1zM5 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM5 9h4v1h-4zM10 9h1v1h-1zM6 10h4v1h-4z"/><path fill="#fff" d="M2 11h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_spider %}<svg class="sprite {{ cls }}" viewBox="0 0 14 15" style="aspect-ratio:14/15" aria-hidden="true"><path fill="#000" d="M4 4h3v1h-3zM0 5h1v1h-1zM3 5h5v1h-5zM10 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM2 7h7v1h-7zM0 8h1v1h-1zM3 8h5v1h-5zM10 8h1v1h-1zM1 9h2v1h-2zM8 9h2v1h-2zM3 10h5v1h-5zM1 11h2v1h-2zM8 11h2v1h-2zM0 12h1v1h-1zM3 12h5v1h-5zM10 12h1v1h-1zM2 13h1v1h-1zM5 13h1v1h-1zM8 13h1v1h-1zM1 14h1v1h-1zM5 14h1v1h-1zM9 14h1v1h-1z"/><path fill="#fff" d="M4 6h1v1h-1zM6 6h1v1h-1z"/><path fill="#494949" d="M3 9h5v1h-5zM3 11h5v1h-5z"/></svg>{% endtemplate %}
-{% template sprite_spider_sleep %}<svg class="sprite {{ cls }}" viewBox="0 0 14 15" style="aspect-ratio:14/15" aria-hidden="true"><path fill="#000" d="M11 0h3v1h-3zM13 1h1v1h-1zM12 2h1v1h-1zM11 3h3v1h-3zM4 4h3v1h-3zM0 5h1v1h-1zM3 5h5v1h-5zM10 5h1v1h-1zM1 6h1v1h-1zM3 6h1v1h-1zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h1v1h-1zM2 7h7v1h-7zM0 8h1v1h-1zM3 8h5v1h-5zM10 8h1v1h-1zM1 9h2v1h-2zM8 9h2v1h-2zM3 10h5v1h-5zM1 11h2v1h-2zM8 11h2v1h-2zM0 12h1v1h-1zM3 12h5v1h-5zM10 12h1v1h-1zM2 13h1v1h-1zM5 13h1v1h-1zM8 13h1v1h-1zM1 14h1v1h-1zM5 14h1v1h-1zM9 14h1v1h-1z"/><path fill="#fff" d="M4 6h1v1h-1zM6 6h1v1h-1z"/><path fill="#494949" d="M3 9h5v1h-5zM3 11h5v1h-5z"/></svg>{% endtemplate %}
-{% template sprite_train %}<svg class="sprite {{ cls }}" viewBox="0 0 15 14" style="aspect-ratio:15/14" aria-hidden="true"><path fill="#000" d="M3 0h10v1h-10zM2 1h1v1h-1zM13 1h1v1h-1zM2 2h1v1h-1zM13 2h1v1h-1zM2 3h1v1h-1zM13 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM2 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM4 7h2v1h-2zM10 7h2v1h-2zM13 7h1v1h-1zM2 8h1v1h-1zM4 8h2v1h-2zM10 8h2v1h-2zM13 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM3 10h10v1h-10zM4 11h2v1h-2zM10 11h2v1h-2zM1 12h14v1h-14zM1 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM10 13h1v1h-1zM13 13h1v1h-1z"/><path fill="#494949" d="M3 1h10v1h-10zM3 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h10v1h-10zM3 6h10v1h-10zM3 7h1v1h-1zM6 7h4v1h-4zM12 7h1v1h-1zM3 8h1v1h-1zM6 8h4v1h-4zM12 8h1v1h-1zM3 9h10v1h-10z"/><path fill="#fff" d="M4 2h8v1h-8zM4 3h8v1h-8zM4 4h8v1h-8z"/></svg>{% endtemplate %}
-{% template sprite_train_late %}<svg class="sprite {{ cls }}" viewBox="0 0 18 17" style="aspect-ratio:18/17" aria-hidden="true"><path fill="#000" d="M14 0h3v1h-3zM13 1h1v1h-1zM15 1h1v1h-1zM17 1h1v1h-1zM13 2h1v1h-1zM15 2h1v1h-1zM17 2h1v1h-1zM3 3h11v1h-11zM17 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM15 4h1v1h-1zM17 4h1v1h-1zM2 5h1v1h-1zM13 5h4v1h-4zM2 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM2 10h1v1h-1zM4 10h2v1h-2zM10 10h2v1h-2zM13 10h1v1h-1zM2 11h1v1h-1zM4 11h2v1h-2zM10 11h2v1h-2zM13 11h1v1h-1zM2 12h1v1h-1zM13 12h1v1h-1zM3 13h10v1h-10zM4 14h2v1h-2zM10 14h2v1h-2zM1 15h14v1h-14zM1 16h1v1h-1zM4 16h1v1h-1zM7 16h1v1h-1zM10 16h1v1h-1zM13 16h1v1h-1z"/><path fill="#fff" d="M14 1h1v1h-1zM16 1h1v1h-1zM14 2h1v1h-1zM16 2h1v1h-1zM14 3h3v1h-3zM14 4h1v1h-1zM16 4h1v1h-1zM4 5h8v1h-8zM4 6h8v1h-8zM4 7h8v1h-8z"/><path fill="#494949" d="M3 4h10v1h-10zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM12 7h1v1h-1zM3 8h10v1h-10zM3 9h10v1h-10zM3 10h1v1h-1zM6 10h4v1h-4zM12 10h1v1h-1zM3 11h1v1h-1zM6 11h4v1h-4zM12 11h1v1h-1zM3 12h10v1h-10z"/></svg>{% endtemplate %}
-{% template sprite_train_none %}<svg class="sprite {{ cls }}" viewBox="0 0 15 14" style="aspect-ratio:15/14" aria-hidden="true"><path fill="#929292" d="M3 0h10v1h-10zM2 1h1v1h-1zM13 1h1v1h-1zM2 2h1v1h-1zM13 2h1v1h-1zM2 3h1v1h-1zM13 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM2 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM4 7h2v1h-2zM10 7h2v1h-2zM13 7h1v1h-1zM2 8h1v1h-1zM4 8h2v1h-2zM10 8h2v1h-2zM13 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM3 10h10v1h-10zM4 11h2v1h-2zM10 11h2v1h-2zM1 12h14v1h-14zM1 13h1v1h-1zM4 13h1v1h-1zM7 13h1v1h-1zM10 13h1v1h-1zM13 13h1v1h-1z"/><path fill="#dbdbdb" d="M3 1h10v1h-10zM3 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h10v1h-10zM3 6h10v1h-10zM3 7h1v1h-1zM6 7h4v1h-4zM12 7h1v1h-1zM3 8h1v1h-1zM6 8h4v1h-4zM12 8h1v1h-1zM3 9h10v1h-10z"/><path fill="#fff" d="M4 2h8v1h-8zM4 3h8v1h-8zM4 4h8v1h-8z"/></svg>{% endtemplate %}
-{% template sprite_train_soon %}<svg class="sprite {{ cls }}" viewBox="0 0 20 14" style="aspect-ratio:20/14" aria-hidden="true"><path fill="#000" d="M8 0h10v1h-10zM7 1h1v1h-1zM18 1h1v1h-1zM7 2h1v1h-1zM18 2h1v1h-1zM7 3h1v1h-1zM18 3h1v1h-1zM7 4h1v1h-1zM18 4h1v1h-1zM7 5h1v1h-1zM18 5h1v1h-1zM7 6h1v1h-1zM18 6h1v1h-1zM7 7h1v1h-1zM9 7h2v1h-2zM15 7h2v1h-2zM18 7h1v1h-1zM7 8h1v1h-1zM9 8h2v1h-2zM15 8h2v1h-2zM18 8h1v1h-1zM7 9h1v1h-1zM18 9h1v1h-1zM8 10h10v1h-10zM9 11h2v1h-2zM15 11h2v1h-2zM6 12h14v1h-14zM6 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM15 13h1v1h-1zM18 13h1v1h-1z"/><path fill="#494949" d="M8 1h10v1h-10zM8 2h1v1h-1zM17 2h1v1h-1zM8 3h1v1h-1zM17 3h1v1h-1zM8 4h1v1h-1zM17 4h1v1h-1zM8 5h10v1h-10zM8 6h10v1h-10zM8 7h1v1h-1zM11 7h4v1h-4zM17 7h1v1h-1zM8 8h1v1h-1zM11 8h4v1h-4zM17 8h1v1h-1zM8 9h10v1h-10z"/><path fill="#fff" d="M9 2h8v1h-8zM9 3h8v1h-8zM9 4h8v1h-8z"/><path fill="#dbdbdb" d="M0 4h2v1h-2zM1 5h3v1h-3zM0 6h2v1h-2zM0 9h2v1h-2zM1 10h3v1h-3zM0 11h2v1h-2z"/></svg>{% endtemplate %}
-{% template sprite_trolley %}<svg class="sprite {{ cls }}" viewBox="0 0 13 10" style="aspect-ratio:13/10" aria-hidden="true"><path fill="#000" d="M0 0h2v1h-2zM1 1h1v1h-1zM1 2h12v1h-12zM1 3h1v1h-1zM3 3h1v1h-1zM5 3h1v1h-1zM7 3h1v1h-1zM9 3h1v1h-1zM11 3h1v1h-1zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM2 5h9v1h-9zM2 6h1v1h-1zM2 7h10v1h-10zM3 8h1v1h-1zM10 8h1v1h-1zM2 9h3v1h-3zM9 9h3v1h-3z"/><path fill="#929292" d="M2 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_trolley_full %}<svg class="sprite {{ cls }}" viewBox="0 0 14 11" style="aspect-ratio:14/11" aria-hidden="true"><path fill="#000" d="M5 0h1v1h-1zM7 0h1v1h-1zM9 0h1v1h-1zM11 0h1v1h-1zM3 1h1v1h-1zM5 1h1v1h-1zM8 1h1v1h-1zM10 1h1v1h-1zM12 1h1v1h-1zM0 2h2v1h-2zM4 2h1v1h-1zM6 2h3v1h-3zM10 2h2v1h-2zM1 3h13v1h-13zM1 4h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM7 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM7 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM2 6h9v1h-9zM2 7h1v1h-1zM2 8h10v1h-10zM3 9h1v1h-1zM10 9h1v1h-1zM2 10h3v1h-3zM9 10h3v1h-3z"/><path fill="#dbdbdb" d="M6 0h1v1h-1z"/><path fill="#494949" d="M10 0h1v1h-1zM4 1h1v1h-1z"/><path fill="#929292" d="M6 1h2v1h-2zM11 1h1v1h-1zM5 2h1v1h-1zM9 2h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h1v1h-1z"/><path fill="#fff" d="M9 1h1v1h-1z"/></svg>{% endtemplate %}
-{% template sprite_washer %}<svg class="sprite {{ cls }}" viewBox="0 0 12 12" style="aspect-ratio:12/12" aria-hidden="true"><path fill="#000" d="M0 0h12v1h-12zM0 1h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM11 1h1v1h-1zM0 2h12v1h-12zM0 3h1v1h-1zM11 3h1v1h-1zM0 4h1v1h-1zM4 4h4v1h-4zM11 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM11 6h1v1h-1zM0 7h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM0 8h1v1h-1zM4 8h4v1h-4zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM0 10h12v1h-12zM1 11h1v1h-1zM10 11h1v1h-1z"/><path fill="#fff" d="M1 1h1v1h-1zM3 1h1v1h-1zM5 1h2v1h-2zM1 3h10v1h-10zM1 4h3v1h-3zM8 4h3v1h-3zM1 5h2v1h-2zM9 5h2v1h-2zM1 6h2v1h-2zM9 6h2v1h-2zM1 7h2v1h-2zM9 7h2v1h-2zM1 8h3v1h-3zM8 8h3v1h-3zM1 9h10v1h-10z"/><path fill="#494949" d="M7 1h4v1h-4z"/><path fill="#929292" d="M4 5h4v1h-4zM4 6h4v1h-4zM4 7h4v1h-4z"/></svg>{% endtemplate %}
-{% template sprite_washer_on %}<svg class="sprite {{ cls }}" viewBox="0 0 18 12" style="aspect-ratio:18/12" aria-hidden="true"><path fill="#000" d="M0 0h12v1h-12zM15 0h2v1h-2zM0 1h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM17 1h1v1h-1zM0 2h12v1h-12zM14 2h1v1h-1zM17 2h1v1h-1zM0 3h1v1h-1zM11 3h1v1h-1zM15 3h2v1h-2zM0 4h1v1h-1zM4 4h4v1h-4zM11 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM0 6h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM11 6h1v1h-1zM13 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM11 7h1v1h-1zM14 7h1v1h-1zM0 8h1v1h-1zM4 8h4v1h-4zM11 8h1v1h-1zM0 9h1v1h-1zM11 9h1v1h-1zM0 10h12v1h-12zM1 11h1v1h-1zM10 11h1v1h-1z"/><path fill="#fff" d="M1 1h1v1h-1zM3 1h1v1h-1zM5 1h2v1h-2zM15 1h2v1h-2zM15 2h2v1h-2zM1 3h10v1h-10zM1 4h3v1h-3zM8 4h3v1h-3zM1 5h2v1h-2zM4 5h1v1h-1zM6 5h1v1h-1zM9 5h2v1h-2zM1 6h2v1h-2zM5 6h1v1h-1zM7 6h1v1h-1zM9 6h2v1h-2zM14 6h1v1h-1zM1 7h2v1h-2zM4 7h1v1h-1zM6 7h1v1h-1zM9 7h2v1h-2zM1 8h3v1h-3zM8 8h3v1h-3zM1 9h10v1h-10z"/><path fill="#494949" d="M7 1h4v1h-4z"/><path fill="#929292" d="M5 5h1v1h-1zM7 5h1v1h-1zM4 6h1v1h-1zM6 6h1v1h-1zM5 7h1v1h-1zM7 7h1v1h-1z"/></svg>{% endtemplate %}
-{% template weather_icon %}{% assign c = code | plus: 0 %}{% if c <= 1 and night %}<svg class="sprite" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M5 1h4v1h-4zM14 1h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM13 2h3v1h-3zM3 3h1v1h-1zM6 3h1v1h-1zM14 3h1v1h-1zM2 4h1v1h-1zM6 4h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM1 6h1v1h-1zM5 6h1v1h-1zM1 7h1v1h-1zM5 7h1v1h-1zM13 7h1v1h-1zM1 8h1v1h-1zM5 8h1v1h-1zM12 8h3v1h-3zM1 9h1v1h-1zM6 9h1v1h-1zM13 9h1v1h-1zM2 10h1v1h-1zM7 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM8 11h4v1h-4zM3 12h1v1h-1zM11 12h1v1h-1zM4 13h2v1h-2zM9 13h2v1h-2zM6 14h3v1h-3z"/><path fill="#dbdbdb" d="M5 2h2v1h-2zM4 3h2v1h-2zM3 4h3v1h-3zM3 5h2v1h-2zM2 6h3v1h-3zM2 7h3v1h-3zM2 8h3v1h-3zM2 9h4v1h-4zM3 10h4v1h-4zM3 11h5v1h-5zM4 12h7v1h-7zM6 13h3v1h-3z"/></svg>{% elsif c <= 1 %}<svg class="sprite" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M7 1h2v1h-2zM7 2h2v1h-2zM2 3h2v1h-2zM12 3h2v1h-2zM2 4h2v1h-2zM6 4h4v1h-4zM12 4h2v1h-2zM5 5h1v1h-1zM10 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM1 7h2v1h-2zM4 7h1v1h-1zM11 7h1v1h-1zM13 7h2v1h-2zM1 8h2v1h-2zM4 8h1v1h-1zM11 8h1v1h-1zM13 8h2v1h-2zM4 9h1v1h-1zM11 9h1v1h-1zM5 10h1v1h-1zM10 10h1v1h-1zM2 11h2v1h-2zM6 11h4v1h-4zM12 11h2v1h-2zM2 12h2v1h-2zM12 12h2v1h-2zM7 13h2v1h-2zM7 14h2v1h-2z"/><path fill="#dbdbdb" d="M6 5h4v1h-4zM5 6h6v1h-6zM5 7h6v1h-6zM5 8h6v1h-6zM5 9h6v1h-6zM6 10h4v1h-4z"/></svg>{% elsif c == 2 %}<svg class="sprite" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M5 0h2v1h-2zM0 1h2v1h-2zM10 1h2v1h-2zM0 2h2v1h-2zM4 2h4v1h-4zM10 2h2v1h-2zM3 3h1v1h-1zM8 3h1v1h-1zM2 4h1v1h-1zM9 4h1v1h-1zM0 5h1v1h-1zM2 5h1v1h-1zM9 5h1v1h-1zM11 5h2v1h-2zM0 6h1v1h-1zM2 6h1v1h-1zM9 6h1v1h-1zM11 6h2v1h-2zM2 7h1v1h-1zM9 7h1v1h-1zM3 8h1v1h-1zM6 8h4v1h-4zM0 9h2v1h-2zM4 9h2v1h-2zM10 9h2v1h-2zM0 10h5v1h-5zM11 10h3v1h-3zM1 11h1v1h-1zM14 11h1v1h-1zM0 12h1v1h-1zM15 12h1v1h-1zM0 13h1v1h-1zM15 13h1v1h-1zM1 14h14v1h-14z"/><path fill="#dbdbdb" d="M4 3h4v1h-4zM3 4h6v1h-6zM3 5h6v1h-6zM3 6h6v1h-6zM3 7h6v1h-6zM4 8h2v1h-2z"/><path fill="#fff" d="M6 9h4v1h-4zM5 10h6v1h-6zM2 11h12v1h-12zM1 12h14v1h-14zM1 13h14v1h-14z"/></svg>{% elsif c == 3 %}<svg class="sprite" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M6 5h4v1h-4zM5 6h1v1h-1zM10 6h1v1h-1zM2 7h3v1h-3zM11 7h3v1h-3zM1 8h1v1h-1zM14 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM15 10h1v1h-1zM1 11h14v1h-14z"/><path fill="#b6b6b6" d="M6 6h4v1h-4zM5 7h6v1h-6zM2 8h12v1h-12zM1 9h14v1h-14zM1 10h14v1h-14z"/></svg>{% elsif c < 50 %}<svg class="sprite" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M6 1h4v1h-4zM5 2h1v1h-1zM10 2h1v1h-1zM2 3h3v1h-3zM11 3h3v1h-3zM1 4h1v1h-1zM14 4h1v1h-1zM0 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM1 7h14v1h-14zM1 10h5v1h-5zM7 10h8v1h-8zM2 12h8v1h-8zM11 12h4v1h-4zM0 14h4v1h-4zM5 14h8v1h-8z"/><path fill="#fff" d="M6 2h4v1h-4zM5 3h6v1h-6zM2 4h12v1h-12zM1 5h14v1h-14zM1 6h14v1h-14z"/></svg>{% elsif c < 70 or c >= 80 and c < 85 %}<svg class="sprite" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M6 1h4v1h-4zM5 2h1v1h-1zM10 2h1v1h-1zM2 3h3v1h-3zM11 3h3v1h-3zM1 4h1v1h-1zM14 4h1v1h-1zM0 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM1 7h14v1h-14zM5 10h1v1h-1zM10 10h1v1h-1zM4 11h1v1h-1zM9 11h1v1h-1zM3 12h1v1h-1zM8 12h1v1h-1zM7 13h1v1h-1zM12 13h1v1h-1zM6 14h1v1h-1zM11 14h1v1h-1zM5 15h1v1h-1zM10 15h1v1h-1z"/><path fill="#b6b6b6" d="M6 2h4v1h-4zM5 3h6v1h-6zM2 4h12v1h-12zM1 5h14v1h-14zM1 6h14v1h-14z"/></svg>{% elsif c < 90 %}<svg class="sprite" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M6 1h4v1h-4zM5 2h1v1h-1zM10 2h1v1h-1zM2 3h3v1h-3zM11 3h3v1h-3zM1 4h1v1h-1zM14 4h1v1h-1zM0 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM1 7h14v1h-14zM4 10h1v1h-1zM11 10h1v1h-1zM3 11h3v1h-3zM10 11h3v1h-3zM4 12h1v1h-1zM11 12h1v1h-1zM7 13h1v1h-1zM6 14h3v1h-3zM7 15h1v1h-1z"/><path fill="#fff" d="M6 2h4v1h-4zM5 3h6v1h-6zM2 4h12v1h-12zM1 5h14v1h-14zM1 6h14v1h-14z"/></svg>{% else %}<svg class="sprite" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#000" d="M6 1h4v1h-4zM5 2h1v1h-1zM10 2h1v1h-1zM2 3h3v1h-3zM11 3h3v1h-3zM1 4h1v1h-1zM14 4h1v1h-1zM0 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM1 7h14v1h-14zM8 8h2v1h-2zM7 9h2v1h-2zM6 10h4v1h-4zM8 11h2v1h-2zM7 12h2v1h-2zM7 13h1v1h-1zM6 14h1v1h-1z"/><path fill="#b6b6b6" d="M6 2h4v1h-4zM5 3h6v1h-6zM2 4h12v1h-12zM1 5h14v1h-14zM1 6h14v1h-14z"/></svg>{% endif %}{% endtemplate %}
+{% template stale %}{% assign at = fetched | date: '%s' | plus: 0 %}{% assign age = 'now' | date: '%s' | plus: 0 | minus: at %}{% if at > 0 and age > 5400 %}, updated {{ fetched | date: '%H:%M' }}{% endif %}{% endtemplate %}
+{% template weather_name %}{% if code == 0 %}Clear{% elsif code == 1 %}Mostly Clear{% elsif code == 2 %}Partly Cloudy{% elsif code == 3 %}Overcast{% elsif code < 50 %}Fog{% elsif code < 60 %}Drizzle{% elsif code < 70 %}Rain{% elsif code < 80 %}Snow{% elsif code < 85 %}Showers{% elsif code < 90 %}Snow Showers{% elsif code == 95 %}Thunderstorms{% else %}Thunderstorms with Hail{% endif %}{% endtemplate %}
+{% template weather_art %}{% if code >= 95 %}storm{% elsif code < 2 and is_day == 0 %}sky{% elsif code < 2 %}sun{% elsif code < 50 or code >= 70 and code < 80 %}cloud{% else %}rain{% endif %}{% endtemplate %}

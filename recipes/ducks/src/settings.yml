@@ -4,3 +4,16 @@ strategy: static
 refresh_interval: 1440
 no_screen_padding: "yes"
 framework_version: 2.3.7
+custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: grain

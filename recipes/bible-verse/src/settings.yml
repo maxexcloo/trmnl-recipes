@@ -5,3 +5,16 @@ refresh_interval: 1440
 no_screen_padding: "yes"
 polling_url: https://beta.ourmanna.com/api/v1/get?format=json&order=daily
 polling_verb: get
+custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: edit

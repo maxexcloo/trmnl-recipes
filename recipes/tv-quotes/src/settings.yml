@@ -7,3 +7,16 @@ polling_url: |-
   https://thesimpsonsapi.com/api/characters?page=1
   https://officeapi.akashrajpurohit.com/quote/random
 polling_verb: get
+custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: edit

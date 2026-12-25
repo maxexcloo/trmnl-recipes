@@ -1,21 +1,3 @@
-{% comment %} A seeded pattern for the day: Truchet tiles on even days of the year, ridgelines on odd ones. Both run edge to edge; ridgelines keep a gap above and below. {% endcomment %}
-{% assign s = 'now' | date: '%Y%m%d' | plus: 0 %}{% assign style = 'now' | date: '%j' | plus: 0 | modulo: 2 %}
-<style>.art{display:block;width:100%;height:100%}</style>
-<div class="ds">{% if style == 0 %}
-<svg class="art" viewBox="0 0 16 12" xmlns="http://www.w3.org/2000/svg">
-{% assign greys = '#ffffff|#dbdbdb|#b6b6b6|#929292' | split: '|' %}
-<g stroke="#000" stroke-width="0.13" fill="none" stroke-linecap="round">
-{% for y in (0..11) %}{% for column in (0..23) %}{% assign x = column | minus: 4 %}{% assign s = s | times: 1103515245 | plus: 12345 | modulo: 2147483648 %}{% assign g = s | divided_by: 7 | modulo: 4 %}{% assign v = s | divided_by: 131 | modulo: 2 %}
-<rect x="{{ x }}" y="{{ y }}" width="1" height="1" fill="{{ greys[g] }}" stroke="none"/>
-{% assign x5 = x | plus: 0.5 %}{% assign y5 = y | plus: 0.5 %}{% assign x1 = x | plus: 1 %}{% assign y1 = y | plus: 1 %}
-{% if v == 0 %}<path d="M{{ x5 }} {{ y }}A.5 .5 0 0 1 {{ x }} {{ y5 }}M{{ x1 }} {{ y5 }}A.5 .5 0 0 0 {{ x5 }} {{ y1 }}"/>{% else %}<path d="M{{ x5 }} {{ y }}A.5 .5 0 0 0 {{ x1 }} {{ y5 }}M{{ x }} {{ y5 }}A.5 .5 0 0 1 {{ x5 }} {{ y1 }}"/>{% endif %}
-{% endfor %}{% endfor %}
-</g></svg>
-{% else %}
-<svg class="art" viewBox="0 0 160 121" xmlns="http://www.w3.org/2000/svg">
-<g stroke="#000" stroke-width="0.42" fill="#ffffff" stroke-linejoin="round">
-{% for i in (0..33) %}{% assign base = i | times: 2.7 | plus: 26 %}{% assign h = 0 %}{% capture d %}M-60 {{ base }} L0 {{ base }}{% for k in (0..80) %}{% assign x = k | times: 2 %}{% assign s = s | times: 1103515245 | plus: 12345 | modulo: 2147483648 %}{% assign r = s | modulo: 1000 | divided_by: 1000.0 %}{% assign dist = x | minus: 80 | abs %}{% assign bell = dist | divided_by: 44.0 %}{% assign bell = 1 | minus: bell | at_least: 0 %}{% assign target = r | times: r | times: bell | times: 26 %}{% assign h = h | times: 0.45 | plus: target | times: 0.69 | at_most: 20 %}{% assign py = base | minus: h | round: 2 %} L{{ x }} {{ py }}{% endfor %} L220 {{ base }}{% endcapture %}
-<path d="{{ d }}"/>
-{% endfor %}
-</g></svg>
-{% endif %}</div>
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-seed="{{ 'now' | date: '%j' | plus: 0 }}">
+
+</main>

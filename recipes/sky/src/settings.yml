@@ -10,6 +10,18 @@ polling_url: |-
   https://marine-api.open-meteo.com/v1/marine?latitude={{ tide[0] }}&longitude={{ tide[1] }}&hourly=sea_level_height_msl&timezone=auto&forecast_days=2&timeformat=unixtime
 polling_verb: get
 custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: grain
   - keyname: location
     name: Location
     field_type: lat_lon

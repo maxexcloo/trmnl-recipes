@@ -10,6 +10,18 @@ polling_headers: |-
   Content-Type=application/json
 polling_body: '{"entity_id":"{{ list }}","status":"needs_action"}'
 custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: line
   - keyname: home_assistant_url
     name: Home Assistant URL
     field_type: url

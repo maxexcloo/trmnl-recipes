@@ -12,6 +12,18 @@ polling_url: |-
 polling_verb: get
 polling_headers: Authorization=Bearer {{ home_assistant_token }}
 custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: quiet
   - keyname: home_assistant_url
     name: Home Assistant URL
     field_type: url

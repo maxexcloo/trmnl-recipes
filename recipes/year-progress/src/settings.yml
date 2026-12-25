@@ -3,3 +3,16 @@ name: Year Progress
 strategy: static
 refresh_interval: 60
 no_screen_padding: "yes"
+custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: dot

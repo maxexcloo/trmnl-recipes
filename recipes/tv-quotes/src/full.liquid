@@ -5,12 +5,11 @@
   {% assign cast = '' %}{% for c in IDX_0.results %}{% if c.phrases.size > 0 %}{% assign cast = cast | append: forloop.index0 | append: ',' %}{% endif %}{% endfor %}
   {% assign pick = cast | split: ',' | sample | plus: 0 %}{% assign who = IDX_0.results[pick] %}
   {% assign name = who.name %}{% assign line = who.phrases | sample %}{% assign show = 'The Simpsons' %}
-  {% if who.portrait_path %}{% assign src = 'https://cdn.thesimpsonsapi.com/500' | append: who.portrait_path %}{% endif %}
 {% else %}
-  {% assign name = IDX_1.character %}{% assign line = IDX_1.quote %}{% assign show = 'The Office' %}{% assign src = IDX_1.character_avatar_url %}
+  {% assign name = IDX_1.character %}{% assign line = IDX_1.quote %}{% assign show = 'The Office' %}
 {% endif %}
-<div class="ds"><div class="md{% if simpsons %} gap{% else %} crop{% endif %}">
-  {% if src %}<img class="md-img image-dither" src="{{ src | escape }}" alt="">{% endif %}
-  <div class="md-col"><div class="md-words"><h2 class="md-name">{{ name | escape }}</h2>{% if line %}<p class="md-text">“{{ line | escape }}”</p>{% endif %}</div>
-    <p class="md-cap"><span>{{ show }}</span></p></div>
-</div></div>
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="tv">
+  <p class="kick">{{ name | escape }}</p>
+  <div class="body"><div>{{ line | escape }}</div></div>
+  <p class="by">{{ show }}</p>
+</main>

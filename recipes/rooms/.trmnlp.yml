@@ -1,62 +1,39 @@
 # Sample data, so the preview works without the real services.
 custom_fields:
   rooms: |-
-    Bedroom, sensor.bedroom_temperature, sensor.bedroom_humidity
-    Kitchen, sensor.kitchen_temperature, sensor.kitchen_humidity
-    Living Room, sensor.living_room_temperature, sensor.living_room_humidity
+    Bedroom, sensor.bedroom_temperature
+    Kitchen, sensor.kitchen_temperature
+    Living Room, sensor.living_room_temperature
   openings: |-
     Back Door, binary_sensor.back_door
     Bedroom, binary_sensor.bedroom_window_contact
-  people: |-
-    Alex, person.alex
-    Sam, person.sam
   front_door_lock: lock.front_door
   front_door_sensor: binary_sensor.front_door
   climate: climate.living_room
-  away_mode: input_boolean.away_mode
-  guest_mode: input_boolean.guest_mode
 variables:
   IDX_0:
     entity_id: sensor.bedroom_temperature
     state: "22.4"
   IDX_1:
-    entity_id: sensor.bedroom_humidity
-    state: "51"
-  IDX_2:
     entity_id: sensor.kitchen_temperature
     state: "24.1"
-  IDX_3:
-    entity_id: sensor.kitchen_humidity
-    state: "55"
-  IDX_4:
+  IDX_2:
     entity_id: sensor.living_room_temperature
     state: "23.6"
-  IDX_5:
-    entity_id: sensor.living_room_humidity
-    state: "52"
-  IDX_6:
+  IDX_3:
     entity_id: binary_sensor.back_door
     state: "on"
-  IDX_7:
+  IDX_4:
     entity_id: binary_sensor.bedroom_window_contact
     state: "off"
-  IDX_8:
-    entity_id: person.alex
-    state: home
-  IDX_9:
-    entity_id: person.sam
-    state: not_home
-  IDX_10:
+  IDX_5:
     entity_id: lock.front_door
     state: locked
-  IDX_11:
+  IDX_6:
     entity_id: binary_sensor.front_door
     state: "off"
-  IDX_12:
+  IDX_7:
     entity_id: climate.living_room
     state: cool
     attributes:
       temperature: 24
-  IDX_13:
-    entity_id: input_boolean.guest_mode
-    state: "on"

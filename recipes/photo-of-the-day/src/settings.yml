@@ -7,3 +7,16 @@ polling_url: |-
   https://nat-geo-potd.slowtech.workers.dev/api/photo-of-the-day
   https://commons.wikimedia.org/w/api.php?action=query&generator=images&titles=Template:Potd/{{ 'now' | date: '%Y-%m-%d' }}&prop=imageinfo&iiprop=url|extmetadata&iiextmetadatafilter=ImageDescription|Artist|ObjectName&iiurlwidth=1280&format=json&formatversion=2
 polling_verb: get
+custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: grain

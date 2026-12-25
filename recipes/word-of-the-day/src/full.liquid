@@ -1,12 +1,3 @@
-<style>
-.wd{grid-template-rows:none;align-content:center;row-gap:var(--gap)}
-.wd-word{font-size:min(calc(var(--hero) * 1.15),calc(88cqw / (var(--chars) * .62)));line-height:.95;white-space:nowrap}
-.wd-say{display:flex;gap:2cqh;white-space:nowrap}
-.wd-def{font-size:var(--title);line-height:1.25;text-wrap:balance}.d-l .wd-def{font-size:var(--body)}
-.wd-ex{font-style:italic;line-height:1.25}
-@container (max-height:560px){.wd-word{font-size:min(var(--hero),calc(86cqw / (var(--chars) * .62)))}
-  .wd-def{font-size:var(--body)}.d-l .wd-def,.wd-ex{font-size:var(--small)}.d-l .wd-ex{display:none}}
-</style>
 {% capture words %}serendipity|noun|ser·en·dip·i·ty|The happy accident of finding something good without looking for it.|Finding the café on a wrong turn was pure serendipity.
 petrichor|noun|pet·ri·chor|The earthy smell after rain falls on dry ground.|The first storm of summer filled the street with petrichor.
 sonder|noun|son·der|The realisation that every passer-by has a life as vivid as your own.|Watching the ferry crowd, she felt a wave of sonder.
@@ -107,16 +98,10 @@ jubilant|adjective|ju·bi·lant|Feeling or expressing great happiness.|Jubilant 
 kinship|noun|kin·ship|A feeling of being close or similar to others.|Neighbours share a quiet kinship.
 lagniappe|noun|lan·yap|A small gift given with a purchase.|The baker added a biscuit as lagniappe.{% endcapture %}
 {% assign list = words | strip | split: '
-' %}{% assign i = 'now' | date: '%j' | plus: 0 | modulo: list.size %}{% assign w = list[i] | split: '|' %}{% assign hour = 'now' | date: '%H' | plus: 0 %}
-<div class="ds"><div class="ds-page">
-  <header class="ds-head"><h1 class="ds-title">Word of the Day</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
-  <main class="ds-body">
-    <section class="blk wd{% if w[3].size > 70 %} d-l{% endif %}" style="--chars:{{ w[0].size }}">
-      <h2 class="wd-word">{{ w[0] }}</h2>
-      <p class="wd-say"><span>{{ w[2] }}</span><i>{{ w[1] }}</i></p>
-      <p class="wd-def">{{ w[3] }}</p>
-      {% if w[4] != blank %}<p class="wd-ex">“{{ w[4] }}”</p>{% endif %}
-    </section>
-  </main>
-  {% if hour >= 5 and hour < 10 %}{% render 'sprite_cat_morning', cls: 'friend' %}{% elsif hour >= 10 and hour < 21 %}{% render 'sprite_cat_read', cls: 'friend' %}{% else %}{% render 'sprite_cat_sleep', cls: 'friend' %}{% endif %}
-</div></div>
+' %}{% assign i = 'now' | date: '%j' | plus: 0 | modulo: list.size %}{% assign w = list[i] | split: '|' %}
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="word">
+  <p class="kick">{{ w[1] | capitalize }}</p>
+  <h1 class="big">{{ w[0] }}</h1>
+  <div class="body"><div>{{ w[3] }}</div></div>
+  <p class="by">{{ w[2] }}</p>
+</main>

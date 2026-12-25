@@ -1,71 +1,17 @@
-<style>
-.planes{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
-.radar{display:block;width:100%;height:100%;min-height:0}
-.radar .ring{fill:none;stroke:#929292;stroke-width:.14}
-.radar .ring-label,.radar .tag{font-family:"Departure Mono",monospace;font-size:1.15px;fill:#000}
-.radar .tag{paint-order:stroke;stroke:#fff;stroke-width:.35}
-.route .code{display:none}
-.radar .river{fill:none;stroke:#929292;stroke-width:.45;stroke-linejoin:round;stroke-linecap:round}
-@container (max-height:620px){.radar .ring-label{display:none}}
-.flight{row-gap:.6cqh}.flight > :nth-child(2n){text-align:right}
-@container (max-height:560px){.flight:nth-child(n+4){display:none}.radar .tag{font-size:1.45px}.route .city{display:none}.route .code{display:inline}}
-</style>
-{% comment %} Airborne aircraft by approximate distance from home (octagonal norm), as padded sort keys "km×10:index". {% endcomment %}
-{% assign home = trmnl.plugin_settings.custom_fields_values.location | split: ',' %}{% assign lat = home[0] | plus: 0 %}{% assign lon = home[1] | plus: 0 %}
-{% assign rows = '' %}{% assign airborne = 0 %}{% for s in states %}{% unless s[8] %}{% if s[6] and s[5] %}
-  {% assign airborne = airborne | plus: 1 %}
-  {% assign dy = s[6] | minus: lat | times: 111.2 | abs %}{% assign dx = s[5] | minus: lon | times: lon_km | abs %}
-  {% if dx > dy %}{% assign big = dx %}{% assign small = dy %}{% else %}{% assign big = dy %}{% assign small = dx %}{% endif %}
-  {% assign km = small | times: 0.41 | plus: big %}{% assign key = km | times: 10 | round | plus: 100000 %}
-  {% assign rows = rows | append: key | append: ':' | append: forloop.index0 | append: ';' %}
-{% endif %}{% endunless %}{% endfor %}{% assign ordered = rows | split: ';' | sort %}
-<div class="ds"><div class="ds-page">
-  <header class="ds-head"><h1 class="ds-title">Planes Overhead</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
-  <main class="ds-body planes">
-    <section class="blk"><div class="blk-head"><h2 class="lbl">Radar</h2><span class="sm">{% if states == nil %}Unavailable{% else %}{{ airborne }} Aircraft{% endif %}</span></div>
-    <svg class="radar" viewBox="-17 -17 34 34" preserveAspectRatio="xMidYMid meet" aria-label="Radar">
-  <circle class="ring" r="5"/><circle class="ring" r="10"/><circle class="ring" r="15"/>
-  <line class="ring" x1="-16" y1="0" x2="16" y2="0"/><line class="ring" x1="0" y1="-16" x2="0" y2="16"/>
-  <text class="ring-label" x=".4" y="-5.4">5 km</text><text class="ring-label" x=".4" y="-10.4">10 km</text><text class="ring-label" x=".4" y="-15.4">15 km</text>
-  {% assign outline = trmnl.plugin_settings.custom_fields_values.outline %}{% if outline != blank %}<polyline class="river" points="{{ outline | escape }}"/>{% endif %}
-  <g transform="translate(-1.2 -1.3) scale(.2)" shape-rendering="crispEdges"><path fill="#000" d="M5 0h2v1h1v1h1v1h1v1h1v1h1v2h-1v5h-10v-5h-1v-2h1v-1h1v-1h1v-1h1v-1h1z"/><path fill="#ffffff" d="M2 7h3v3h-3zM7 7h2v5h-2z"/></g>
-  {% assign spots = '' %}{% for entry in ordered limit: 12 %}{% assign f = entry | split: ':' %}{% assign idx = f[1] | plus: 0 %}{% assign s = states[idx] %}
-    {% assign px = s[5] | minus: lon | times: lon_km | round: 2 %}{% assign py = s[6] | minus: lat | times: -111.2 | round: 2 %}
-    {% if px > -16.5 and px < 16.5 and py > -16.5 and py < 16.5 %}{% assign track = s[10] | default: 0 | round %}
-    {% assign spots = spots | append: px | append: ':' | append: py | append: ';' %}<g transform="translate({{ px }} {{ py }}) rotate({{ track }}) scale(.2) translate(-6 -6)" shape-rendering="crispEdges"><path fill="#000" d="M5 0h2v1h-2zM5 1h2v1h-2zM4 2h4v1h-4zM4 3h4v1h-4zM2 4h8v1h-8zM0 5h12v1h-12zM0 6h2v1h-2zM5 6h2v1h-2zM10 6h2v1h-2zM5 7h2v1h-2zM5 8h2v1h-2zM4 9h4v1h-4zM3 10h6v1h-6z"/></g>{% endif %}
-  {% endfor %}{% assign icons = spots | split: ';' %}
-  {% assign tags = '0.4:4.4:-5.8;0.4:4.4:-10.8;0.4:4.4:-15.8;' %}{% for entry in ordered limit: 12 %}{% assign f = entry | split: ':' %}{% assign idx = f[1] | plus: 0 %}{% assign s = states[idx] %}
-    {% assign px = s[5] | minus: lon | times: lon_km | round: 2 %}{% assign py = s[6] | minus: lat | times: -111.2 | round: 2 %}
-    {% if px > -16.5 and px < 16.5 and py > -16.5 and py < 16.5 %}{% assign call = s[1] | strip | default: s[0] | upcase %}{% assign w = call.size | times: 0.95 %}{% assign placed = false %}
-    {% for side in (1..4) %}{% unless placed %}
-      {% assign ty = py %}{% if side == 1 %}{% assign x0 = px | plus: 1.6 %}{% elsif side == 2 %}{% assign x0 = px | minus: 1.6 | minus: w %}{% else %}{% assign x0 = w | divided_by: -2.0 | plus: px %}{% if side == 3 %}{% assign ty = py | minus: 2 %}{% else %}{% assign ty = py | plus: 2.2 %}{% endif %}{% endif %}{% assign x1 = x0 | plus: w %}
-      {% assign free = true %}{% if x0 < -17 or x1 > 17 or ty < -16 or ty > 16.5 %}{% assign free = false %}{% endif %}
-      {% for b in icons %}{% assign q = b | split: ':' %}{% assign qa = q[0] | minus: 1.3 %}{% assign qb = q[0] | plus: 1.3 %}{% assign dy = q[1] | plus: 0 | minus: ty | abs %}
-        {% if dy < 1.8 and x0 < qb and x1 > qa %}{% assign free = false %}{% endif %}{% endfor %}
-      {% assign boxes = tags | split: ';' %}{% for b in boxes %}{% assign q = b | split: ':' %}{% assign q0 = q[0] | plus: 0 %}{% assign q1 = q[1] | plus: 0 %}{% assign dy = q[2] | plus: 0 | minus: ty | abs %}
-        {% if dy < 1.7 and x0 < q1 and x1 > q0 %}{% assign free = false %}{% endif %}{% endfor %}
-      {% if free %}{% assign placed = true %}{% assign tags = tags | append: x0 | append: ':' | append: x1 | append: ':' | append: ty | append: ';' %}
-        <text x="{{ x0 }}" y="{{ ty | plus: 0.4 }}" class="tag">{{ call }}</text>{% endif %}
-    {% endunless %}{% endfor %}{% endif %}
-  {% endfor %}
-</svg>
-    </section>
-    <section class="blk"><h2 class="lbl">Nearest</h2>
-    {% if states == nil %}<p class="empty">Unavailable</p>
-    {% elsif ordered.size == 0 %}<p class="empty">No Aircraft Overhead</p>
-    {% else %}<div class="list">
-      {% for entry in ordered limit: 5 %}{% assign f = entry | split: ':' %}{% assign idx = f[1] | plus: 0 %}{% assign s = states[idx] %}
-      {% assign call = s[1] | strip | default: s[0] | upcase %}{% assign prefix = call | slice: 0, 3 %}{% capture airline %}{% case prefix %}{% when 'QFA' %}Qantas{% when 'QLK' %}QantasLink{% when 'VOZ' %}Virgin Australia{% when 'JST' %}Jetstar{% when 'RXA' %}Rex{% when 'ANZ' %}Air New Zealand{% when 'UAE' %}Emirates{% when 'SIA' %}Singapore Airlines{% when 'CPA' %}Cathay Pacific{% when 'UAL' %}United{% when 'DAL' %}Delta{% when 'AAL' %}American{% when 'QTR' %}Qatar Airways{% when 'ETD' %}Etihad{% when 'CES' %}China Eastern{% when 'CSN' %}China Southern{% when 'FJI' %}Fiji Airways{% when 'NWK' %}Network Aviation{% when 'ANA' %}All Nippon{% when 'JAL' %}Japan Airlines{% when 'KAL' %}Korean Air{% when 'MAS' %}Malaysia Airlines{% when 'THA' %}Thai Airways{% when 'AIC' %}Air India{% when 'CAL' %}China Airlines{% when 'EVA' %}EVA Air{% when 'VJT' %}Vietjet{% when 'PAL' %}Philippine Airlines{% when 'UTY' %}Alliance Airlines{% when 'FDA' %}Fly Pelican{% when 'LAN' %}LATAM{% when 'ACA' %}Air Canada{% when 'HAL' %}Hawaiian{% when 'GIA' %}Garuda{% else %}{% endcase %}{% endcapture %}{% assign airline = airline | strip %}
-      {% assign ft = s[7] | default: 0 | times: 3.281 | round %}{% assign th = ft | divided_by: 1000 %}{% assign tr = ft | modulo: 1000 %}{% assign vr = s[11] | default: 0 %}
-      {% assign r = routes[call] %}{% assign cities = r.from_city.size | plus: r.to_city.size %}
-      <div class="row flight">
-        <b>{{ call }}</b><span>{{ f[0] | minus: 100000 | divided_by: 10.0 | round: 1 }} km</span>
-        <span class="sm route">{% if r and cities > 13 %}{{ r.from | escape }} → {{ r.to | escape }}{% elsif r %}<span class="city">{{ r.from_city | escape }} → {{ r.to_city | escape }}</span><span class="code">{{ r.from | escape }} → {{ r.to | escape }}</span>{% else %}{{ airline | default: '—' }}{% endif %}</span>
-        <span class="sm">{% if s[7] %}{% if th > 0 %}{{ th }},{% if tr < 10 %}00{% elsif tr < 100 %}0{% endif %}{{ tr }}{% else %}{{ ft }}{% endif %} ft{% else %}—{% endif %}{% if vr > 1 %} ↑{% elsif vr < -1 %} ↓{% endif %}</span>
-      </div>{% endfor %}
-    </div>{% endif %}
-    </section>
-  </main>
-  <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>
-  {% if airborne > 0 %}{% render 'sprite_plane', cls: 'friend' %}{% else %}{% render 'sprite_plane_parked', cls: 'friend' %}{% endif %}
-</div></div>
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="planes">
+  {% if planes.size > 0 %}{% assign plane = planes[0] %}<p class="kick">{% if plane.city %}{{ plane.way }} {{ plane.city | escape }}{% else %}Overhead{% endif %}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
+  <h1 class="big">{{ plane.code | default: plane.call | escape }}</h1>
+  <p class="sub">{{ plane.km }} km away</p>
+  <div class="rows">
+    {% if plane.code %}<p class="row"><b>Flight</b><i>{{ plane.call | escape }}</i></p>{% endif %}
+    {% if plane.airline %}<p class="row"><b>Airline</b><i>{{ plane.airline | escape }}</i></p>{% endif %}
+    {% if plane.feet %}<p class="row"><b>Height</b><i>{{ plane.feet | number_with_delimiter }} ft</i></p>{% endif %}
+    {% if planes.size > 1 %}<p class="row"><b>Also</b><i>{{ planes[1].city | default: planes[1].call | escape }}</i></p>{% endif %}
+  </div>
+  {% elsif planes %}<p class="kick">Overhead{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
+  <h1 class="big">Clear</h1>
+  <p class="sub">No planes nearby</p>
+  {% else %}<p class="kick">Overhead</p>
+  <h1 class="big">No Data</h1>
+  <p class="sub">Try again later</p>{% endif %}
+</main>

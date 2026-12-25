@@ -1,8 +1,21 @@
 # Style Guide
 
-Every recipe uses **Mi Casa Pixel**: Departure Mono, framed cards with an offset
-shadow and pixel art. Recipes use the shared classes and sprites in
-`shared.liquid` and add only layout of their own.
+Every recipe fills one **poster**: a short line, one big thing, a detail and a few
+rows, or one picture with a caption. `shared.liquid` lays it out in the style the
+recipe's **Style** setting picks, so a recipe holds content only: no CSS, sizes
+or drawings of its own.
+
+## Styles
+
+| Style      | Value   | Look                                    |
+| ---------- | ------- | --------------------------------------- |
+| Quiet      | `quiet` | White space, one hairline per fact      |
+| Editorial  | `edit`  | A page from a magazine                  |
+| Soft       | `soft`  | Rounded tiles in tones of grey          |
+| Line       | `line`  | Rounded type beside a line drawing      |
+| Geometric  | `geo`   | Turned quarter circles, heavy type      |
+| Glow       | `grain` | Dithered light and shadow               |
+| Dot Matrix | `dot`   | Dot lettering and drawings made of dots |
 
 ## Panels
 
@@ -14,73 +27,42 @@ Every recipe is checked at three sizes:
 | M5 PaperS3, 4.7"   | 960 × 540   | 16    | 1 m       |
 | Seeed E1001, 7.5"  | 800 × 480   | 4     | 0.6 m     |
 
-LaraPaper does not dither, so photos go through the script in `shared.liquid`,
-and interface greys stay on the even 8-step grid.
+LaraPaper does not dither, so the script draws photos and glows at the panel's own
+pixels in greys its quantiser keeps, and picks interface greys from the same set.
 
 ## Rules
 
-- Black text on white; no grey or tinted fills unless they carry meaning.
-- Data screens: title top-left, date top-right, other meta bottom-right. Image
-  screens have no screen title; their words and caption say what they show.
-- 24-hour times; dates as "Friday 4 December" or "Fri 4 Dec" (no year unless
-  another year); Title Case for short labels and status text ("Updated 18:30").
-- Every size comes from the type tokens in `shared.liquid` (small panels
-  are 560px tall or less: PaperS3 and E1001). No wrapping except prose; no
-  truncation except an ellipsis on long titles, captions and prose: size or
-  choose content to fit, and show less on smaller panels.
-- No wasted space and no duplicated information; one hero value per card.
-- Icons only where they carry data (weather conditions, moon phase); never as
-  decoration beside labels.
-- Data screens get one data-driven friend (Calendar and Departures use inline
-  sprites instead). The friend never reserves space: the script places it in a
-  free card corner, smaller if needed, or leaves it out.
-- Image screens get no decoration. Photos run edge to edge or full height beside
-  the words; artwork, sprites and comics are fitted, never cropped.
-- No source or "powered by" names; credits for artists and photographers are
-  fine.
+- One big thing per poster. Show less rather than smaller: text shrinks to about
+  2 mm on the 4.7" panel, then shortens with an ellipsis.
+- Say nothing twice, and give every recipe an empty state ("All Clear").
+- Artwork is never cropped; photos fill the screen only if little is lost.
+- 24-hour times; dates as "Friday 25" or "Fri 25"; Title Case for the big line and
+  row labels, sentence case for the detail.
+- No source or "powered by" names; credits for artists and photographers are fine.
 - Each screen is one self-contained recipe; no splits or mashups.
 
-## Type Tokens
-
-Defined in `shared.liquid`: `--title` (`.ds-title`), `--label` (`.lbl`),
-`--body` (default text), `--small` (`.sm`, `.ds-date`), `--value` (`.val`),
-`--big` (`.big`, card hero) and `--hero` (`.hero`, single headline number).
-
-## Components
-
-Data screen:
+## Markup
 
 ```liquid
-<div class="ds"><div class="ds-page">
-  <header class="ds-head"><h1 class="ds-title">Network</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
-  <main class="ds-body">
-    <section class="blk"><h2 class="lbl">Internet</h2>
-      <div class="stats"><div class="stat"><span class="sm">Ping</span><b class="val">6</b><span class="sm">ms</span></div></div>
-    </section>
-  </main>
-  <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>
-  {% render 'sprite_spider', cls: 'friend' %}
-</div></div>
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="rain">
+  <p class="kick">Sydney</p>
+  <h1 class="big">17°</h1>
+  <p class="sub">Drizzle</p>
+  <div class="rows">
+    <p class="row"><b>Rain</b><i>100%</i></p>
+  </div>
+</main>
 ```
 
-- `.blk` card (`.blk-head` for label + right meta, `.blk-bare` for no label).
-- `.stats` / `.stat` (columns), `.list` / `.row` (ruled rows), `.empty` (centred
-  message), `.ds-foot` (bottom-right meta; collapses when empty).
-
-Image screen:
-
-```liquid
-<div class="ds"><div class="md crop">
-  <img class="md-img image-dither" src="{{ src | escape }}" alt="">
-  <div class="md-col">
-    <div class="md-words"><h2 class="md-name">…</h2><p class="md-text">…</p></div>
-    <p class="md-cap"><span>Name</span><span>Credit</span></p></div>
-</div></div>
-```
-
-`crop` marks a photo (may fill the screen); omit for artwork. `gap` keeps a
-framed image off the edges. `.md-words` is
-optional. The script picks `md-fill`, `md-side` or `md-wide` from aspect ratio.
-
-Sprites live in `shared.liquid`: `{% render 'sprite_owl', cls: 'friend' %}`
-for the friend, `cls: ''` for inline art, and `{% render 'weather_icon', code: 3 %}`.
+- Empty elements are removed. `row on` marks a row that needs attention and
+  `row head` a heading. Put the most important rows first: those that do not fit
+  are left out, or counted as "+3 more" with `<div class="rows" data-count>`.
+- `data-art` names a drawing in `shared.liquid`; `moon` also takes `data-phase`,
+  from 0 (new) to 1.
+- Text: `<div class="body"><div>…</div></div>`, with an optional `by` line below.
+- Picture: `<img data-src="…">` and `<div class="cap">` holding a `ttl` and `sub`.
+  Add `data-photo` to a photo, or `data-plain` to skip dithering line art.
+- Two halves: `<section class="half" data-art="…">` with `n`, `t` and `d` lines;
+  add `night` to darken one.
+- `data-seed` alone draws a pattern.
+- `{% render 'stale' %}` after the short line adds the time of old data.

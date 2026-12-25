@@ -7,3 +7,16 @@ polling_url: |-
   https://atlas-obscura-potd-staging.slowtech.workers.dev/api/place-of-the-day
   https://raw.githubusercontent.com/michaelkurath/TRMNL-BUILT/main/data/trmnl.json
 polling_verb: get
+custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: grain

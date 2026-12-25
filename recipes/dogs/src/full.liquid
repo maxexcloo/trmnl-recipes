@@ -1,6 +1,8 @@
-{% assign breed = IDX_0.data[0].attributes %}{% assign photo = breed.images[0] %}
-<div class="ds"><div class="md">
-  <img class="md-img image-dither" src="{{ photo.large | default: photo.url | escape }}" alt="">
-  <div class="md-col"><div class="md-words"><h2 class="md-name">{{ breed.name | escape }}</h2>{% if breed.traits.temperament %}<p class="md-text">{{ breed.traits.temperament | join: ', ' | capitalize | escape }}</p>{% endif %}</div>
-    <p class="md-cap">{% if breed.origin.country %}<span>{{ breed.origin.country | escape }}</span>{% endif %}{% if breed.life.min %}<span>{{ breed.life.min }}–{{ breed.life.max }} years</span>{% endif %}{% if breed.male_weight.max %}<span>{{ breed.female_weight.min | default: breed.male_weight.min }}–{{ breed.male_weight.max }} kg</span>{% endif %}</p></div>
-</div></div>
+{% assign breed = IDX_0.data[0].attributes %}
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="dogs">
+  <img data-src="{{ breed.images[0].large | default: breed.images[0].url | escape }}" data-photo>
+  <div class="cap">
+    <h1 class="ttl">{{ breed.name | escape }}</h1>
+    <p class="sub">{% if breed.origin.country %}{{ breed.origin.country | escape }}{% endif %}{% if breed.male_weight.max %}{% if breed.origin.country %}, {% endif %}{{ breed.female_weight.min | default: breed.male_weight.min }}–{{ breed.male_weight.max }} kg{% endif %}</p>
+  </div>
+</main>

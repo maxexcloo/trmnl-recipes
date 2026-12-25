@@ -1,16 +1,3 @@
-<style>
-.svc .ds-body{grid-template:"hero tot" auto "hero list" minmax(0,1fr) / auto minmax(0,1fr)}
-.svc .ds-body.ok{grid-template:"hero" minmax(0,1fr) "tot" auto / minmax(0,1fr)}
-.svc .hero-card{grid-area:hero}.svc .tot{grid-area:tot}.svc .fails{grid-area:list}
-.svc .count{display:grid;align-content:center;gap:1.2cqh;padding-right:4cqh}
-.svc .ok .count{place-self:center;justify-items:center;padding:0}
-.svc .sm-only{display:none}
-@container (max-height:560px){
-  .svc .ds-body{grid-template:"hero list" minmax(0,1fr) / auto minmax(0,1fr)}
-  .svc .ds-body.ok{grid-template:"hero" minmax(0,1fr) / minmax(0,1fr)}
-  .svc .tot,.svc .fails .sm,.svc .lg-only{display:none}.svc .sm-only{display:grid}
-}
-</style>
 {% comment %} Checks for machines and services that the optional inventory (IDX_7) marks unmonitored are left out. {% endcomment %}
 {% assign inv = IDX_7 %}{% assign muted = '|' %}
 {% unless inv.providers.gatus.monitoring %}{% assign muted = muted | append: inv.providers.gatus.group | append: '~' | append: inv.providers.gatus.name | append: '|' %}{% endunless %}
@@ -24,33 +11,15 @@
 {% assign alerts = IDX_6.data.alerts | where: 'state', 'firing' %}
 {% assign backups = 0 %}{% assign stale_backups = 0 %}
 {% for src in (1..2) %}{% if src == 1 %}{% assign rows = IDX_1.data.result %}{% else %}{% assign rows = IDX_2.data.result %}{% endif %}{% for r in rows %}{% assign hours = r.value[1] | plus: 0 | divided_by: 3600 | round %}{% assign backups = backups | plus: 1 %}{% if hours > 26 %}{% assign stale_backups = stale_backups | plus: 1 %}{% endif %}{% endfor %}{% endfor %}
-{% assign lg_cap = 7 %}{% assign sm_cap = 7 %}
-<div class="ds"><div class="ds-page svc">
-  <header class="ds-head"><h1 class="ds-title">Services</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
-  <main class="ds-body{% if failing == 0 %} ok{% endif %}">
-    {% if failing > 0 %}
-    <section class="blk hero-card"><h2 class="lbl">Failing</h2>
-      <div class="count"><b class="hero">{{ failing }}</b><span class="sm">of {{ checks }} Checks</span></div>
-    </section>
-    <section class="blk blk-bare fails">
-      <div class="list">{% for row in fail_rows %}{% assign f = row | split: '~' %}{% if forloop.index < lg_cap or failing == lg_cap %}
-        <div class="row{% if failing > sm_cap and forloop.index >= sm_cap %} lg-only{% endif %}"><span>{{ f[0] | escape }}</span><span class="sm">{{ f[1] | replace: 'Artificial Intelligence', 'AI' | escape }}</span></div>{% endif %}{% endfor %}
-        {% if failing > lg_cap %}<div class="row lg-only"><span>+{{ failing | minus: lg_cap | plus: 1 }} More</span></div>{% endif %}
-        {% if failing > sm_cap %}<div class="row sm-only"><span>+{{ failing | minus: sm_cap | plus: 1 }} More</span></div>{% endif %}
-      </div>
-    </section>
-    {% else %}
-    <section class="blk blk-bare hero-card"><div class="count"><b class="big">All Healthy</b><span class="sm">{{ checks }} Checks</span></div></section>
-    {% endif %}
-    <section class="blk tot"><h2 class="lbl">Cluster</h2>
-      <div class="stats">
-        <div class="stat"><span class="sm">Nodes</span><b class="val">{{ ready }}/{{ nodes.size }}</b><span class="sm">{% if ready < nodes.size %}{{ nodes.size | minus: ready }} Not Ready{% else %}Ready{% endif %}</span></div>
-        <div class="stat"><span class="sm">Pods</span><b class="val">{{ running }}</b><span class="sm">{% if stuck > 0 %}{{ stuck }} Stuck{% else %}Running{% endif %}</span></div>
-        <div class="stat"><span class="sm">Backups</span><b class="val">{{ backups }}</b><span class="sm">{% if stale_backups > 0 %}{{ stale_backups }} Stale{% else %}All Fresh{% endif %}</span></div>
-        <div class="stat"><span class="sm">Alerts</span><b class="val">{{ alerts.size }}</b><span class="sm">Firing</span></div>
-      </div>
-    </section>
-  </main>
-  <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>
-  {% if failing > 0 %}{% render 'sprite_robot_sad', cls: 'friend' %}{% else %}{% render 'sprite_robot', cls: 'friend' %}{% endif %}
-</div></div>
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'soft' }}" data-art="services">
+  <p class="kick">{% if failing > 0 %}Down{% else %}Services{% endif %}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
+  <h1 class="big">{% if failing > 0 %}{{ failing }}{% elsif checks > 0 %}All Up{% else %}No Data{% endif %}</h1>
+  <p class="sub">{% if checks > 0 %}{% if failing > 0 %}of {% endif %}{{ checks }} checks{% else %}Try again later{% endif %}</p>
+  <div class="rows" data-count>
+    {% for line in fail_rows %}<p class="row on"><b>{{ line | split: '~' | first | escape }}</b><i>Down</i></p>
+    {% endfor %}{% if nodes.size > 0 %}<p class="row{% if ready < nodes.size %} on{% endif %}"><b>Nodes</b><i>{{ ready }}/{{ nodes.size }}</i></p>{% endif %}
+    {% if stuck > 0 %}<p class="row on"><b>Pods</b><i>{{ stuck }} Stuck</i></p>{% elsif running > 0 %}<p class="row"><b>Pods</b><i>{{ running }}</i></p>{% endif %}
+    {% if backups > 0 %}<p class="row{% if stale_backups > 0 %} on{% endif %}"><b>Backups</b><i>{% if stale_backups > 0 %}{{ stale_backups }} Stale{% else %}Fresh{% endif %}</i></p>{% endif %}
+    {% if alerts.size > 0 %}<p class="row on"><b>Alerts</b><i>{{ alerts.size }}</i></p>{% endif %}
+  </div>
+</main>

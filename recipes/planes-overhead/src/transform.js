@@ -1,37 +1,39 @@
-// Look up each nearby flight's route by callsign (adsbdb, keyless); the screen shows origin → destination.
+// The planes in the air, nearest first; the closest three get a route by callsign (adsbdb, keyless).
 async function run(input) {
-  const home = input.trmnl.plugin_settings.custom_fields_values.location.split(",").map(Number);
-  const km = (s) =>
-    Math.hypot(
-      (s[6] - home[0]) * 111,
-      (s[5] - home[1]) * 111 * Math.cos((home[0] * Math.PI) / 180),
-    );
-  const near = (input.states || [])
-    .filter((s) => !s[8] && s[1] && s[1].trim() && s[5] != null && s[6] != null)
-    .map((s) => ({ call: s[1].trim().toUpperCase(), d: km(s) }))
-    .sort((a, b) => a.d - b.d)
-    .slice(0, 3); // the sandbox runs fetches one at a time (~1 s each) within a 5 s limit
-  const routes = {};
-  await Promise.all(
-    near.map(async ({ call }) => {
-      try {
-        const res = await fetch("https://api.adsbdb.com/v0/callsign/" + encodeURIComponent(call));
-        if (!res.ok) return;
-        const route = (await res.json())?.response?.flightroute;
-        if (route?.origin && route?.destination) {
-          routes[call] = {
-            from: route.origin.iata_code,
-            from_city: route.origin.municipality,
-            to: route.destination.iata_code,
-            to_city: route.destination.municipality,
-          };
-        }
-      } catch (e) {
-        /* unknown callsign: show the flight without a route */
-      }
-    }),
-  );
-  input.routes = routes;
-  input.lon_km = 111.2 * Math.cos((home[0] * Math.PI) / 180);
-  return input;
+  const [lat, lon] = input.trmnl.plugin_settings.custom_fields_values.location
+    .split(",")
+    .map(Number);
+  const km = (y, x) => Math.hypot(y - lat, (x - lon) * Math.cos((lat * Math.PI) / 180)) * 111.2;
+  if (!input.time) return { planes: null };
+  const planes = (input.states || [])
+    .filter((s) => !s[8] && s[5] != null && s[6] != null)
+    .map((s) => ({
+      call: (s[1]?.trim() || s[0]).toUpperCase(),
+      km: Math.round(km(s[6], s[5]) * 10) / 10,
+      feet: s[7] == null ? null : Math.round(s[7] * 0.3281) * 10,
+    }))
+    .sort((a, b) => a.km - b.km);
+  // The sandbox runs fetches one at a time (~1 s each) within a 5 s limit.
+  for (const plane of planes.slice(0, 3)) {
+    try {
+      const res = await fetch(
+        "https://api.adsbdb.com/v0/callsign/" + encodeURIComponent(plane.call),
+      );
+      const route = (await res.json())?.response?.flightroute;
+      if (!route?.origin || !route?.destination) continue;
+      const away = [route.origin, route.destination].map((a) => km(a.latitude, a.longitude));
+      // Name the end of the trip that is further from here.
+      const from = away[0] > away[1];
+      const airport = from ? route.origin : route.destination;
+      Object.assign(plane, {
+        way: from ? "From" : "To",
+        city: airport.municipality,
+        code: airport.iata_code,
+        airline: route.airline?.name,
+      });
+    } catch (e) {
+      /* unknown callsign: show the flight without a route */
+    }
+  }
+  return { planes };
 }

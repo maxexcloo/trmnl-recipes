@@ -5,3 +5,16 @@ refresh_interval: 1440
 no_screen_padding: "yes"
 polling_url: "https://openaccess-api.clevelandart.org/api/artworks/?type=Print&q=engraving&cc0=1&has_image=1&limit=1&skip={{ 'now' | date: '%j' | plus: 0 | times: 37 | modulo: 2400 }}"
 polling_verb: get
+custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: edit

@@ -4,7 +4,7 @@ strategy: polling
 refresh_interval: 15
 no_screen_padding: "yes"
 polling_url: |-
-  {%- assign entities = plugs | append: ',' | append: machines | append: ',' | append: vacuum | append: ',' | append: vacuum_parts | append: ',' | append: bill | append: ',' | append: price | newline_to_br | strip_newlines | replace: '<br />', ',' | split: ',' -%}
+  {%- assign entities = plugs | append: ',' | append: machines | append: ',' | append: vacuum | append: ',' | append: vacuum_parts | append: ',' | append: bill | newline_to_br | strip_newlines | replace: '<br />', ',' | split: ',' -%}
   {% for entity in entities %}{% assign id = entity | strip %}{% if id contains '.' %}
   {{ home_assistant_url }}/api/states/{{ id }}
   {% endif %}{% endfor %}
@@ -13,6 +13,18 @@ polling_url: |-
 polling_verb: get
 polling_headers: Authorization=Bearer {{ home_assistant_token }}
 custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: line
   - keyname: home_assistant_url
     name: Home Assistant URL
     field_type: url
@@ -32,7 +44,7 @@ custom_fields:
   - keyname: vacuum
     name: Vacuum
     field_type: string
-    description: Name, vacuum, sensor for the end of the last clean.
+    description: Name, vacuum.
   - keyname: vacuum_parts
     name: Vacuum Parts
     field_type: text
@@ -42,7 +54,3 @@ custom_fields:
     name: Electricity Bill Sensor
     field_type: string
     description: Cost of the last 30 days.
-  - keyname: price
-    name: Electricity Price Sensor
-    field_type: string
-    description: Price per kWh.

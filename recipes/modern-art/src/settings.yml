@@ -6,3 +6,16 @@ no_screen_padding: "yes"
 framework_version: 2.3.7
 polling_url: https://trmnlplugins.xyz/modernartoftheday/index.php
 polling_verb: get
+custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: quiet

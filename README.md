@@ -1,7 +1,7 @@
 # TRMNL Recipes
 
 E-paper recipes for [LaraPaper](https://github.com/usetrmnl/larapaper), the
-self-hosted TRMNL server, in one pixel-art style. They fit 800 × 480 up to
+self-hosted TRMNL server, in seven styles to pick from. They fit 800 × 480 up to
 1872 × 1404 screens.
 
 ## Usage
@@ -9,7 +9,7 @@ self-hosted TRMNL server, in one pixel-art style. They fit 800 × 480 up to
 1. Download a recipe below.
 2. In LaraPaper's recipes, choose **Import Recipe Archive**, then fill in the
    recipe's settings.
-3. Add it to a playlist.
+3. Pick a **Style** in the settings, then add it to a playlist.
 
 Importing a newer zip updates the recipe and keeps its settings.
 
@@ -33,9 +33,9 @@ Importing a newer zip updates the recipe and keeps its settings.
 | [Network](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/network.zip)                   | Internet speed, UPS and backups            | Home Assistant                                    |
 | [Photo of the Day](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/photo-of-the-day.zip) | Photo of the day                           |                                                   |
 | [Places](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/places.zip)                     | Remarkable places                          |                                                   |
-| [Planes Overhead](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/planes-overhead.zip)   | Radar of nearby aircraft                   | Location                                          |
+| [Planes Overhead](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/planes-overhead.zip)   | Nearest plane, its trip and height         | Location                                          |
 | [Pokémon](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/pokemon.zip)                   | Random Pokémon                             |                                                   |
-| [Rooms](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/rooms.zip)                       | Climate, doors, windows and people         | Home Assistant                                    |
+| [Rooms](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/rooms.zip)                       | Temperatures, open doors and windows       | Home Assistant                                    |
 | [Services](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/services.zip)                 | Uptime checks and cluster health           | Gatus and Prometheus                              |
 | [Shopping List](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/shopping-list.zip)       | Open shopping list items                   | Home Assistant                                    |
 | [Sky](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/sky.zip)                           | Moon, sun and tides                        | Location                                          |

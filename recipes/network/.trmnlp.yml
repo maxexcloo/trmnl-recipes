@@ -14,10 +14,4 @@ variables:
   IDX_5:
     state: "100"
   IDX_6:
-    state: "2460"
-  IDX_7:
-    state: "23"
-  IDX_8:
     state: "off"
-  IDX_9:
-    state: "2026-01-01T05:00:00+00:00"

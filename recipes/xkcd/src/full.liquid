@@ -1,5 +1,8 @@
-<div class="ds"><div class="md gap">
-  {% comment %} The 2x file where xkcd has one; older comics only have the original. {% endcomment %}
-  <img class="md-img" src="{{ img | replace: '.png', '_2x.png' | escape }}" onerror="this.onerror=null;this.src='{{ img | escape }}'" alt="">
-  <div class="md-col"><p class="md-cap"><span>{{ safe_title | escape }}</span><span>No. {{ num }}</span></p></div>
-</div></div>
+{% comment %} The 2x file where xkcd has one; older comics only have the original. {% endcomment %}
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' }}" data-art="xkcd">
+  <img data-src="{{ img | replace: '.png', '_2x.png' | escape }}" data-plain data-or="{{ img | escape }}">
+  <div class="cap">
+    <h1 class="ttl">{{ safe_title | escape }}</h1>
+    <p class="sub">No. {{ num }}</p>
+  </div>
+</main>

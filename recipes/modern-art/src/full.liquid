@@ -1,5 +1,7 @@
-<div class="ds"><div class="md">
-  <img class="md-img image-dither" src="{{ image_url | escape }}" alt="">
-  <div class="md-col"><div class="md-words"><h2 class="md-name">{{ title | escape }}</h2></div>
-    <p class="md-cap"><span>{{ artist | escape }}</span></p></div>
-</div></div>
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' }}" data-art="modern-art">
+  <img data-src="{{ image_url | escape }}">
+  <div class="cap">
+    <h1 class="ttl">{{ title | escape }}</h1>
+    <p class="sub">{{ artist | escape }}</p>
+  </div>
+</main>

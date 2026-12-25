@@ -1,52 +1,23 @@
-<style>
-.appl .ds-body{grid-template-rows:auto minmax(0,1fr)}
-.appl .energy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:var(--gap);align-items:center}
-.appl .devices{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:calc(var(--gap) + var(--shadow));min-height:0}
-.appl .dev{display:grid;align-content:center;gap:.8cqh}
-.appl .dev .big{font-size:var(--value)}
-.appl .dev .sm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-@container (max-height:560px){.appl .energy{grid-template-columns:1fr 1fr}.appl .energy .list{display:none}.appl .parts{display:none}}
-</style>
-{% assign today = 'now' | date: '%Y%m%d' %}
-{% assign settings = trmnl.plugin_settings.custom_fields_values %}
+{% assign today = 'now' | date: '%Y%m%d' %}{% assign settings = trmnl.plugin_settings.custom_fields_values %}
 {% assign plugs = settings.plugs | newline_to_br | strip_newlines | split: '<br />' %}{% assign machines = settings.machines | newline_to_br | strip_newlines | split: '<br />' %}{% assign parts = settings.vacuum_parts | newline_to_br | strip_newlines | split: '<br />' %}
-{% assign f = settings.vacuum | split: ',' %}{% assign vacuum_name = f[0] | strip %}{% assign id = f[1] | strip %}{% assign vacuum = states[id].state %}{% assign id = f[2] | strip %}{% assign cleaned = states[id].state %}
-{% assign bill = states[settings.bill].state %}{% assign price = states[settings.price].state %}
-{% comment %} Plugs ranked by power, as padded "tenths of a watt|name" keys. {% endcomment %}
-{% assign total = 0 %}{% assign loads = '' %}
-{% for plug in plugs %}{% assign f = plug | split: ',' %}{% assign id = f[1] | strip %}{% assign s = states[id].state %}{% if s != 'unavailable' and s != 'unknown' and s != nil %}{% assign w = s | plus: 0 %}{% assign total = total | plus: w %}{% assign pad = w | times: 10 | round | plus: 1000000 %}{% assign name = f[0] | strip %}{% assign loads = loads | append: pad | append: '|' | append: name | append: ';' %}{% endif %}{% endfor %}
-{% assign ranked = loads | split: ';' | sort | reverse %}
-{% assign due = '' %}
-{% for part in parts %}{% assign f = part | split: ',' %}{% assign id = f[1] | strip %}{% assign s = states[id].state %}{% if s != 'unavailable' and s != 'unknown' and s != nil %}{% assign h = s | plus: 0 %}{% if h < 0 %}{% assign name = f[0] | strip %}{% assign due = due | append: name | append: '|' %}{% endif %}{% endif %}{% endfor %}
-{% assign due = due | split: '|' | sort_natural %}
-<div class="ds"><div class="ds-page appl">
-  <header class="ds-head"><h1 class="ds-title">Appliances</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
-  <main class="ds-body">
-    <section class="blk"><div class="blk-head"><h2 class="lbl">Energy</h2><span class="sm">{{ price | plus: 0 | times: 100 | round }}c/kWh</span></div>
-      <div class="energy">
-        <div class="stat"><span class="sm">Now</span><b class="val">{{ total | round }} W</b></div>
-        <div class="stat"><span class="sm">30-Day Bill</span><b class="val">{% if bill == 'unknown' or bill == 'unavailable' or bill == nil %}—{% else %}${{ bill | plus: 0 | round | number_with_delimiter }}{% endif %}</b></div>
-        <div class="list">{% for item in ranked limit: 3 %}{% assign f = item | split: '|' %}{% assign w = f[0] | plus: 0 | minus: 1000000 | divided_by: 10.0 %}{% if w > 0 %}
-          <div class="row"><span>{{ f[1] | escape }}</span><b>{{ w | round }} W</b></div>{% endif %}{% endfor %}
-        </div>
-      </div>
-    </section>
-    <div class="devices">
-      {% assign at = nil %}{% if cleaned != 'unavailable' and cleaned != 'unknown' and cleaned != nil %}{% assign at = cleaned | date: '%s' %}{% endif %}
-      <section class="blk"><div class="blk-head"><h2 class="lbl">{{ vacuum_name | escape }}</h2>{% if due.size > 0 %}<span class="sm parts">Parts Due</span>{% endif %}</div><div class="dev">
-        <b class="big">{% if vacuum == 'unavailable' or vacuum == 'unknown' %}Offline{% else %}{{ vacuum | replace: '_', ' ' | capitalize }}{% endif %}</b>
-        <span class="sm">{% if at != blank %}Last Run {% assign d = at | date: '%Y%m%d' %}{% if d == today %}Today{% else %}{{ at | date: '%-d %b' }}{% endif %} {{ at | date: '%H:%M' }}{% endif %}</span>
-        {% if due.size > 0 %}<span class="sm parts">{{ due | join: ', ' | escape }}</span>{% endif %}
-      </div></section>
-      {% assign washing = false %}{% for machine in machines limit: 3 %}{% assign f = machine | split: ',' %}{% assign name = f[0] | strip %}{% assign id = f[1] | strip %}{% assign s = states[id].state %}{% assign counter = f[2] | strip %}
-      {% assign at = 0 %}{% for series in history %}{% if series[0].entity_id == counter %}{% assign prev = -1 %}{% for x in series %}{% assign v = x.state | plus: 0 %}{% if prev >= 0 and v > prev %}{% assign at = x.last_changed | date: '%s' | plus: 0 %}{% endif %}{% assign prev = v %}{% endfor %}{% endif %}{% endfor %}
-      <section class="blk"><h2 class="lbl">{{ name | escape }}</h2><div class="dev">
-        <b class="big">{% if s == 'unavailable' or s == 'unknown' or s == nil %}Offline{% else %}{% assign w = s | plus: 0 %}{% if w > 10 %}{% if name contains 'Wash' %}{% assign washing = true %}{% endif %}Running{% else %}Idle{% endif %}{% endif %}</b>
-        <span class="sm">Last Run {% if at > 0 %}{% assign d = at | date: '%Y%m%d' %}{% if d == today %}Today{% else %}{{ at | date: '%-d %b' }}{% endif %} {{ at | date: '%H:%M' }}{% else %}Over 2 Weeks Ago{% endif %}</span>
-      </div></section>
-      {% endfor %}
-    </div>
-  </main>
-  <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>
-  {% if washing %}{% render 'sprite_washer_on', cls: 'friend' %}{% else %}{% render 'sprite_washer', cls: 'friend' %}{% endif %}
-</div></div>
+{% assign bill = states[settings.bill].state | plus: 0 %}
+{% assign total = 0 %}{% for plug in plugs %}{% assign id = plug | split: ',' | last | strip %}{% assign watts = states[id].state | plus: 0 %}{% assign total = total | plus: watts %}{% endfor %}
+{% assign vacuum = settings.vacuum | split: ',' %}{% assign id = vacuum[1] | strip %}{% assign vacuum_state = states[id].state | default: 'offline' | replace: 'unavailable', 'offline' | replace: 'unknown', 'offline' | replace: '_', ' ' | capitalize %}
+{% assign parts_due = false %}{% for part in parts %}{% assign id = part | split: ',' | last | strip %}{% assign hours = states[id].state | plus: 0 %}{% if hours < 0 %}{% assign parts_due = true %}{% endif %}{% endfor %}
+{% comment %} Over 10 W is running; otherwise show the last run, when the machine's counter last went up. {% endcomment %}
+{% assign running = '' %}{% capture idle %}{% for machine in machines %}{% assign f = machine | split: ',' %}{% assign name = f[0] | strip %}{% assign id = f[1] | strip %}{% assign counter = f[2] | strip %}{% assign watts = states[id].state | plus: 0 %}
+  {% if watts > 10 %}{% if running != '' %}{% assign running = running | append: ' & ' %}{% endif %}{% assign running = running | append: name %}
+  {% elsif states[id].state == nil or states[id].state == 'unavailable' or states[id].state == 'unknown' %}<p class="row on"><b>{{ name | escape }}</b><i>Offline</i></p>
+  {% else %}{% assign at = 0 %}{% for series in history %}{% if series[0].entity_id == counter %}{% assign previous = -1 %}{% for x in series %}{% assign count = x.state | plus: 0 %}{% if previous >= 0 and count > previous %}{% assign at = x.last_changed | date: '%s' | plus: 0 %}{% endif %}{% assign previous = count %}{% endfor %}{% endif %}{% endfor %}
+    {% assign day = at | date: '%Y%m%d' %}<p class="row"><b>{{ name | escape }}</b><i>{% if at == 0 %}Off{% elsif day == today %}Ran {{ at | date: '%H:%M' }}{% else %}Ran {{ at | date: '%a %-d' }}{% endif %}</i></p>{% endif %}
+{% endfor %}{% endcapture %}
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="appliances">
+  <p class="kick">{% if running != blank %}Running{% else %}Appliances{% endif %}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
+  <h1 class="big">{% if running != blank %}{{ running | escape }}{% else %}All Off{% endif %}</h1>
+  <p class="sub">{{ total | round | number_with_delimiter }} W right now</p>
+  <div class="rows">
+    {{ idle }}
+    <p class="row{% if parts_due or vacuum_state == 'Error' or vacuum_state == 'Offline' %} on{% endif %}"><b>{{ vacuum[0] | strip | escape }}</b><i>{% if parts_due %}Parts Due{% else %}{{ vacuum_state }}{% endif %}</i></p>
+    {% if bill != 0 %}<p class="row"><b>Last 30 Days</b><i>${{ bill | round | number_with_delimiter }}</i></p>{% endif %}
+  </div>
+</main>

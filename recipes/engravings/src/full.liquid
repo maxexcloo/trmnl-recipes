@@ -1,6 +1,8 @@
 {% assign art = data[0] %}{% assign maker = art.creators[0].description | split: ' (' | first %}
-<div class="ds"><div class="md">
-  <img class="md-img image-dither" src="{{ art.images.print.url | default: art.images.web.url | escape }}" alt="">
-  <div class="md-col"><div class="md-words"><h2 class="md-name">{{ art.title | escape }}</h2></div>
-    <p class="md-cap">{% if maker != blank %}<span>{{ maker | escape }}</span>{% endif %}<span>{{ art.creation_date | escape }}</span></p></div>
-</div></div>
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="engravings">
+  <img data-src="{{ art.images.print.url | default: art.images.web.url | escape }}">
+  <div class="cap">
+    <h1 class="ttl">{{ art.title | escape }}</h1>
+    <p class="sub">{% if maker != blank %}{{ maker | escape }}, {% endif %}{{ art.creation_date | escape }}</p>
+  </div>
+</main>

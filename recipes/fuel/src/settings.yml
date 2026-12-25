@@ -8,6 +8,18 @@ polling_url: |-
   https://www.fuelcheck.nsw.gov.au/fuel/api/v1/fuel/prices/bylocation?bottomLeftLatitude={{ home[0] | minus: 0.03 }}&bottomLeftLongitude={{ home[1] | minus: 0.04 }}&topRightLatitude={{ home[0] | plus: 0.03 }}&topRightLongitude={{ home[1] | plus: 0.04 }}&fuelType=E10&brands=
 polling_verb: get
 custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: edit
   - keyname: location
     name: Location
     field_type: lat_lon

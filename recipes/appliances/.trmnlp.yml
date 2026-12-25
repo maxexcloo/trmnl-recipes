@@ -8,10 +8,9 @@ custom_fields:
     Dishwasher, sensor.dishwasher_power, counter.dishwasher
     Dryer, sensor.dryer_power, counter.dryer
     Washer, sensor.washer_power, counter.washer
-  vacuum: Vacuum, vacuum.robot, sensor.robot_last_clean_end
+  vacuum: Vacuum, vacuum.robot
   vacuum_parts: Filter, sensor.robot_filter_time_left
   bill: sensor.electricity_bill
-  price: sensor.electricity_price
 variables:
   IDX_0:
     entity_id: sensor.fridge_power
@@ -32,18 +31,12 @@ variables:
     entity_id: vacuum.robot
     state: docked
   IDX_6:
-    entity_id: sensor.robot_last_clean_end
-    state: "2026-01-01T10:15:00+00:00"
-  IDX_7:
     entity_id: sensor.robot_filter_time_left
     state: "-3"
-  IDX_8:
+  IDX_7:
     entity_id: sensor.electricity_bill
     state: "142"
-  IDX_9:
-    entity_id: sensor.electricity_price
-    state: "0.31"
-  IDX_10:
+  IDX_8:
     data:
       - - entity_id: counter.dishwasher
           state: "4"

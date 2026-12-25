@@ -4,13 +4,25 @@ strategy: polling
 refresh_interval: 15
 no_screen_padding: "yes"
 polling_url: |-
-  {%- assign entities = rooms | append: ',' | append: openings | append: ',' | append: people | append: ',' | append: front_door_lock | append: ',' | append: front_door_sensor | append: ',' | append: climate | append: ',' | append: away_mode | append: ',' | append: guest_mode | newline_to_br | strip_newlines | replace: '<br />', ',' | split: ',' -%}
+  {%- assign entities = rooms | append: ',' | append: openings | append: ',' | append: front_door_lock | append: ',' | append: front_door_sensor | append: ',' | append: climate | newline_to_br | strip_newlines | replace: '<br />', ',' | split: ',' -%}
   {% for entity in entities %}{% assign id = entity | strip %}{% if id contains '.' %}
   {{ home_assistant_url }}/api/states/{{ id }}
   {% endif %}{% endfor %}
 polling_verb: get
 polling_headers: Authorization=Bearer {{ home_assistant_token }}
 custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: soft
   - keyname: home_assistant_url
     name: Home Assistant URL
     field_type: url
@@ -22,15 +34,11 @@ custom_fields:
   - keyname: rooms
     name: Rooms
     field_type: text
-    description: "One per line: name, temperature sensor, humidity sensor. Add “, large” to hide a room on small screens."
+    description: "One per line: name, temperature sensor."
   - keyname: openings
     name: Doors & Windows
     field_type: text
     description: "One per line: name, binary sensor."
-  - keyname: people
-    name: People
-    field_type: text
-    description: "One per line: name, person."
   - keyname: front_door_lock
     name: Front Door Lock
     field_type: string
@@ -43,13 +51,3 @@ custom_fields:
     name: Air Conditioner
     field_type: string
     placeholder: climate.living_room
-  - keyname: away_mode
-    name: Away Mode
-    field_type: string
-    placeholder: input_boolean.away_mode
-    optional: true
-  - keyname: guest_mode
-    name: Guest Mode
-    field_type: string
-    placeholder: input_boolean.guest_mode
-    optional: true

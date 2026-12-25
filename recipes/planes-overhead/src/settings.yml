@@ -8,12 +8,19 @@ polling_url: |-
   https://opensky-network.org/api/states/all?lamin={{ home[0] | minus: 0.125 }}&lomin={{ home[1] | minus: 0.15 }}&lamax={{ home[0] | plus: 0.125 }}&lomax={{ home[1] | plus: 0.15 }}
 polling_verb: get
 custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: grain
   - keyname: location
     name: Location
     field_type: lat_lon
     default: -33.8688,151.2093
-  - keyname: outline
-    name: Map Outline
-    field_type: text
-    description: "A coastline or river to draw on the radar, as points in kilometres east,south of the location: -9,-1 0,0.5 9,3"
-    optional: true

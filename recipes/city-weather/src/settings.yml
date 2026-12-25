@@ -8,6 +8,18 @@ polling_url: |-
   https://api.open-meteo.com/v1/forecast?latitude={{ home[0] }},37.57&longitude={{ home[1] }},126.98&timezone=Australia%2FSydney,Asia%2FSeoul&current=temperature_2m,relative_humidity_2m,weather_code,is_day&forecast_days=1&timeformat=unixtime
 polling_verb: get
 custom_fields:
+  - keyname: style
+    name: Style
+    field_type: select
+    options:
+      - Quiet: quiet
+      - Editorial: edit
+      - Soft: soft
+      - Line: line
+      - Geometric: geo
+      - Glow: grain
+      - Dot Matrix: dot
+    default: line
   - keyname: location
     name: Location
     field_type: lat_lon

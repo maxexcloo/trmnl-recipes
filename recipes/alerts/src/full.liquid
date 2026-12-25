@@ -1,45 +1,18 @@
-<style>
-.alerts .ds-body{grid-template-rows:minmax(0,1fr) auto auto}
-.alerts .warn{display:grid;align-content:center;gap:1.2cqh}
-.alerts .warn b{font-size:min(var(--big),calc(88cqw / (var(--chars) * .62)));white-space:nowrap}
-.alerts .row{padding:0;line-height:1.1}
-.alerts .list b{font-size:var(--title)}
-.alerts .list i{font-style:normal}
-.alerts .stats{grid-auto-columns:auto;justify-content:space-between}
-.alerts .prose{line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines);overflow:hidden}
-@container (max-height:560px){.alerts .ds-body{grid-template-rows:1fr 1fr}.alerts .forecast,.alerts .list i{display:none}}
-</style>
 {% comment %} Active warnings as "expiry~name", soonest first. The name is the first paragraph of the title. {% endcomment %}
 {% assign now = 'now' | date: '%s' | plus: 0 %}{% assign keys = '' %}
 {% for w in IDX_0.attributes.warnings %}{% assign name = w.short_title | default: w.title | split: '</p>' | first | strip_html | strip %}{% assign until = w.expiry_time | date: '%s' | plus: 0 %}{% assign tag = '~' | append: name | append: '|' %}
   {% unless name == '' or until <= now or w.phase == 'cancelled' or keys contains tag %}{% assign keys = keys | append: until | append: tag %}{% endunless %}{% endfor %}
 {% assign warnings = keys | split: '|' | sort %}
 {% assign aqi = IDX_2.state %}{% if aqi == 'unavailable' or aqi == 'unknown' %}{% assign aqi = nil %}{% endif %}
-<div class="ds"><div class="ds-page alerts">
-  <header class="ds-head"><h1 class="ds-title">Alerts</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
-  <main class="ds-body">
-    {% if warnings.size > 0 %}
-    <section class="blk blk-bare">
-      {% if warnings.size == 1 %}{% assign f = warnings[0] | split: '~' %}<div class="warn" style="--chars:{{ f[1].size }}"><b>{{ f[1] | escape }}</b><span class="sm">Until {{ f[0] | plus: 0 | date: '%a %-d %b %H:%M' }}</span></div>
-      {% else %}<div class="list">{% for w in warnings limit: 4 %}{% assign f = w | split: '~' %}
-        <div class="row">{% if forloop.index == 4 and warnings.size > 4 %}<b>+{{ warnings.size | minus: 3 }} More</b>{% else %}<b>{{ f[1] | escape }}</b>{% if f[0] != previous %}<span class="sm"><i>Until </i>{{ f[0] | plus: 0 | date: '%a %-d %b %H:%M' }}</span>{% endif %}{% endif %}</div>{% assign previous = f[0] %}{% endfor %}
-      </div>{% endif %}
-    </section>
-    {% else %}
-    <section class="blk blk-bare"><b class="big empty">No Warnings</b></section>
-    {% endif %}
-    <section class="blk"><h2 class="lbl">Today</h2>
-      <div class="stats">
-        <div class="stat"><span class="sm">Air Quality</span>{% if aqi %}{% assign a = aqi | plus: 0 %}<b class="val">{{ a | round }}</b><span class="sm">{% if a < 34 %}Good{% elsif a < 67 %}Fair{% elsif a < 100 %}Poor{% elsif a < 150 %}Very Poor{% else %}Hazardous{% endif %}</span>{% else %}<b class="val">—</b><span class="sm">&nbsp;</span>{% endif %}</div>
-        <div class="stat"><span class="sm">Feels Like</span><b class="val">{{ IDX_1.attributes.apparent_temperature | round }}°</b>{% assign feels = IDX_1.attributes.apparent_temperature | round %}{% assign actual = IDX_1.attributes.temperature | round %}{% if feels != actual %}<span class="sm">Actual {{ actual }}°</span>{% else %}<span class="sm">&nbsp;</span>{% endif %}</div>
-        <div class="stat"><span class="sm">Fire Danger</span><b class="val">{{ IDX_1.attributes.fire_danger | default: '—' }}</b><span class="sm">&nbsp;</span></div>
-        <div class="stat"><span class="sm">UV Index</span><b class="val">{{ IDX_1.attributes.uv_index | default: '—' }}</b><span class="sm">{{ IDX_1.attributes.uv_category | capitalize | default: '&nbsp;' }}</span></div>
-      </div>
-    </section>
-    {% if IDX_1.attributes.extended_text != blank %}
-    <section class="blk forecast"><h2 class="lbl">Forecast</h2><p class="prose" style="--lines:{{ 6 | minus: warnings.size | at_most: 5 | at_least: 2 }}">{{ IDX_1.attributes.extended_text | escape }}</p></section>
-    {% endif %}
-  </main>
-  <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>
-  {% if warnings.size > 0 %}{% render 'sprite_dog_alert', cls: 'friend' %}{% else %}{% render 'sprite_dog_sleep', cls: 'friend' %}{% endif %}
-</div></div>
+{% assign today = 'now' | date: '%Y%m%d' %}
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' }}" data-art="alerts">
+  <p class="kick">{% if warnings.size > 0 %}{% assign first = warnings[0] | split: '~' %}Until {% assign until = first[0] | plus: 0 %}{% assign day = until | date: '%Y%m%d' %}{% if day != today %}{{ until | date: '%A' }} {% endif %}{{ until | date: '%H:%M' }}{% else %}Alerts{% endif %}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
+  <h1 class="big">{% if warnings.size > 0 %}{{ first[1] | remove: ' Warning' | escape }}{% else %}All Clear{% endif %}</h1>
+  <p class="sub">{% if warnings.size > 1 %}{{ warnings.size }} warnings{% endif %}</p>
+  <div class="rows" data-count>
+    {% for w in warnings offset: 1 %}{% assign f = w | split: '~' %}{% assign until = f[0] | plus: 0 %}{% assign day = until | date: '%Y%m%d' %}<p class="row"><b>{{ f[1] | remove: ' Warning' | escape }}</b><i>{% if day == today %}{{ until | date: '%H:%M' }}{% else %}{{ until | date: '%a' }}{% endif %}</i></p>
+    {% endfor %}{% if aqi %}{% assign a = aqi | plus: 0 %}<p class="row"><b>Air Quality</b><i>{% if a < 34 %}Good{% elsif a < 67 %}Fair{% elsif a < 100 %}Poor{% elsif a < 150 %}Very Poor{% else %}Hazardous{% endif %}</i></p>{% endif %}
+    {% if IDX_1.attributes.uv_index %}<p class="row"><b>UV Index</b><i>{{ IDX_1.attributes.uv_index }}</i></p>{% endif %}
+    {% if IDX_1.attributes.fire_danger %}<p class="row"><b>Fire Danger</b><i>{{ IDX_1.attributes.fire_danger }}</i></p>{% endif %}
+  </div>
+</main>

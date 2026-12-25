@@ -1,6 +1,8 @@
-{% assign prefix = '#' | append: id | append: ' ' %}{% assign pokemon = name | remove_first: prefix %}
-<div class="ds"><div class="md">
-  <img class="md-img image-dither" src="{{ url | escape }}" alt="">
-  <div class="md-col"><div class="md-words"><h2 class="md-name">{{ pokemon | escape }}</h2>{% if description != blank %}<p class="md-text">{{ description | escape }}</p>{% endif %}</div>
-    <p class="md-cap"><span>No. {{ id }}</span></p></div>
-</div></div>
+{% assign prefix = '#' | append: id | append: ' ' %}
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="pokemon">
+  <img data-src="{{ url | escape }}">
+  <div class="cap">
+    <h1 class="ttl">{{ name | remove_first: prefix | escape }}</h1>
+    <p class="sub">No. {{ id }}</p>
+  </div>
+</main>

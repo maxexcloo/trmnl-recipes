@@ -1,46 +1,14 @@
-<style>
-.wx-now{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);align-items:center;column-gap:3cqh}
-.wx-art{height:100%;max-height:40cqh;aspect-ratio:1}
-.wx-main{display:grid;gap:1cqh}
-.wx-cond{font-size:var(--value);white-space:nowrap}.wx-cond.long{font-size:var(--body);white-space:normal}
-.wx-detail{display:grid;gap:2cqh;text-align:right}.wx-detail dd{font-size:var(--value);line-height:1.05;white-space:nowrap}
-.wx-days{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto;align-items:center}
-.wx-day{display:grid;justify-items:center;gap:.6cqh}.wx-day > *{white-space:nowrap}
-.wx-dart{width:11cqh;height:11cqh}
-@container (max-height:560px){
-  .wx-art{max-height:24cqh}.wx-cond{font-size:var(--title)}.wx-cond.long{font-size:var(--small)}
-  .wx-detail{gap:.6cqh}.wx-detail dd{font-size:var(--body)}.wx-detail div{display:flex;gap:2cqh;justify-content:flex-end;align-items:baseline}
-  .wx-days{grid-template-columns:repeat(3,minmax(0,1fr))}.wx-day:nth-child(n+4){display:none}
-  .wx-dart{width:9cqh;height:9cqh}.wx-day{gap:.2cqh}}
-</style>
-{% assign code = current.weather_code | plus: 0 %}{% assign t = current.temperature_2m | plus: 0 %}{% assign wet = daily.precipitation_probability_max[0] | plus: 0 %}
-{% comment %} Bird: umbrella when rain is likely, shades when hot, scarf when cold; asleep at night. {% endcomment %}
-{% if wet >= 60 or code >= 51 and code < 70 or code >= 80 %}{% assign prop = 'umbrella' %}{% elsif t >= 30 %}{% assign prop = 'shades' %}{% elsif t <= 12 %}{% assign prop = 'scarf' %}{% else %}{% assign prop = 'plain' %}{% endif %}
-<div class="ds"><div class="ds-page">
-  <header class="ds-head"><h1 class="ds-title">Weather</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
-  {% if current.temperature_2m == nil %}
-  <main class="ds-body"><section class="blk blk-bare"><p class="empty">No Weather Data</p></section></main>
-  {% else %}
-  <main class="ds-body" style="grid-template-rows:minmax(0,1fr) auto">
-    <section class="blk blk-bare wx-now">
-      {% assign night = false %}{% if current.is_day == 0 %}{% assign night = true %}{% endif %}<div class="wx-art">{% render 'weather_icon', code: code, night: night %}</div>
-      {% capture cond %}{% if code == 0 %}Clear{% elsif code == 1 %}Mostly Clear{% elsif code == 2 %}Partly Cloudy{% elsif code == 3 %}Overcast{% elsif code < 50 %}Fog{% elsif code < 60 %}Drizzle{% elsif code < 70 %}Rain{% elsif code < 80 %}Snow{% elsif code < 85 %}Showers{% elsif code < 90 %}Snow Showers{% elsif code == 95 %}Thunderstorms{% else %}Thunderstorms with Hail{% endif %}{% endcapture %}
-      <div class="wx-main"><b class="hero">{{ current.temperature_2m | round }}°</b><p class="wx-cond{% if cond.size > 14 %} long{% endif %}">{{ cond }}</p></div>
-      <dl class="wx-detail">
-        {% if current.apparent_temperature %}<div><dt class="sm">Feels Like</dt><dd>{{ current.apparent_temperature | round }}°</dd></div>{% endif %}
-        {% if current.relative_humidity_2m %}<div><dt class="sm">Humidity</dt><dd>{{ current.relative_humidity_2m }}%</dd></div>{% endif %}
-        {% if current.wind_speed_10m %}<div><dt class="sm">Wind</dt><dd>{{ current.wind_speed_10m | round }}<span class="sm"> km/h</span></dd></div>{% endif %}
-      </dl>
-    </section>
-    {% if daily.time.size > 0 %}<section class="blk blk-bare wx-days">{% for i in (0..4) %}{% if daily.time[i] %}
-      <div class="wx-day"><h2 class="lbl">{% if i == 0 %}Today{% else %}{{ daily.time[i] | date: '%a' }}{% endif %}</h2>
-        <div class="wx-dart">{% render 'weather_icon', code: daily.weather_code[i] %}</div>
-        <span>{{ daily.temperature_2m_min[i] | round }}–{{ daily.temperature_2m_max[i] | round }}°</span>
-        <span class="sm">Rain {{ daily.precipitation_probability_max[i] | default: 0 }}%</span></div>{% endif %}{% endfor %}
-    </section>{% endif %}
-  </main>
-  {% endif %}
-  <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>
-  {% if current.is_day == 0 %}{% case prop %}{% when 'umbrella' %}{% render 'sprite_bird_umbrella_night', cls: 'friend' %}{% when 'shades' %}{% render 'sprite_bird_shades_night', cls: 'friend' %}{% when 'scarf' %}{% render 'sprite_bird_scarf_night', cls: 'friend' %}{% else %}{% render 'sprite_bird_plain_night', cls: 'friend' %}{% endcase %}
-  {% else %}{% case prop %}{% when 'umbrella' %}{% render 'sprite_bird_umbrella', cls: 'friend' %}{% when 'shades' %}{% render 'sprite_bird_shades', cls: 'friend' %}{% when 'scarf' %}{% render 'sprite_bird_scarf', cls: 'friend' %}{% else %}{% render 'sprite_bird_plain', cls: 'friend' %}{% endcase %}{% endif %}
-</div></div>
+{% assign code = current.weather_code | plus: 0 %}
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="{% render 'weather_art', code: code, is_day: current.is_day %}">
+  {% if current.temperature_2m == nil %}<p class="kick">Weather</p>
+  <h1 class="big">No Data</h1>
+  <p class="sub">Try again later</p>
+  {% else %}<p class="kick">{{ timezone | split: '/' | last | replace: '_', ' ' | escape }}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
+  <h1 class="big">{{ current.temperature_2m | round }}°</h1>
+  <p class="sub">{% render 'weather_name', code: code %}</p>
+  <div class="rows">
+    <p class="row"><b>Rain</b><i>{{ daily.precipitation_probability_max[0] | default: 0 }}%</i></p>
+    {% for i in (1..5) %}{% if daily.time[i] %}{% assign low = daily.temperature_2m_min[i] | round %}{% assign high = daily.temperature_2m_max[i] | round %}<p class="row"><b>{% if i == 1 %}Tomorrow{% else %}{{ daily.time[i] | date: '%A' }}{% endif %}</b><i>{{ low }}{% if low < 0 or high < 0 %} to {% else %}–{% endif %}{{ high }}°</i></p>
+    {% endif %}{% endfor %}
+  </div>{% endif %}
+</main>
