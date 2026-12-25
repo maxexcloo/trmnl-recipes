@@ -1,8 +1,15 @@
 # TRMNL Recipes
 
 E-paper recipes for [LaraPaper](https://github.com/usetrmnl/larapaper), the
-self-hosted TRMNL server, in seven styles to pick from. They fit 800 × 480 up to
-1872 × 1404 screens.
+self-hosted TRMNL server. Every recipe comes in 14 styles, fits screens from
+800 × 480 to 1872 × 1404 and shows one big thing you can read from across a room.
+
+| ![Alerts](previews/alerts.png)<br>Alerts, Contrast                          | ![Weather](previews/weather.png)<br>Weather, Ink            | ![Departures](previews/departures.png)<br>Departures, Route        |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
+| ![Appliances](previews/appliances.png)<br>Appliances, Blueprint             | ![Fuel](previews/fuel.png)<br>Fuel, Woodcut                 | ![City Weather](previews/city-weather.png)<br>City Weather, Op Art |
+| ![Network](previews/network.png)<br>Network, Ticket                         | ![Sky](previews/sky.png)<br>Sky, Glow                       | ![Coffee](previews/coffee.png)<br>Coffee, Soft                     |
+| ![Calendar](previews/calendar.png)<br>Calendar, Editorial                   | ![Rooms](previews/rooms.png)<br>Rooms, Line                 | ![Services](previews/services.png)<br>Services, Dot Matrix         |
+| ![Generative Art](previews/generative-art.png)<br>Generative Art, Geometric | ![Engravings](previews/engravings.png)<br>Engravings, Quiet | ![Haiku](previews/haiku.png)<br>Haiku, Ink                         |
 
 ## Usage
 
@@ -12,6 +19,13 @@ self-hosted TRMNL server, in seven styles to pick from. They fit 800 × 480 up t
 3. Pick a **Style** in the settings, then add it to a playlist.
 
 Importing a newer zip updates the recipe and keeps its settings.
+
+To browse the recipes in LaraPaper's catalogue instead, set this on the server. It
+replaces the community catalogue, and installing a recipe again adds a second copy.
+
+```sh
+CATALOG_URL=https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/catalog.yaml
+```
 
 | Recipe                                                                                                        | Shows                                      | Needs                                             |
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------- |
@@ -59,7 +73,7 @@ and Podman or Docker.
 
 ```sh
 mise run preview weather  # live preview with trmnlp on http://localhost:4567
-mise run build            # build every zip into dist/
+mise run build            # build every zip and the catalogue into dist/
 mise run upload weather   # update LaraPaper; set LARAPAPER_URL and LARAPAPER_TOKEN
 ```
 
@@ -82,8 +96,8 @@ repository and belong to their owners:
   [TRMNL Built](https://github.com/michaelkurath/TRMNL-BUILT), Wikimedia Commons
 - **Words:** Dog API, OurManna
 
-The font is [Departure Mono](https://departuremono.com), and images pass through
-wsrv.nl or i0.wp.com for resizing.
+Fonts load from Google Fonts, and images pass through wsrv.nl or i0.wp.com for
+resizing.
 
 ## Licence
 

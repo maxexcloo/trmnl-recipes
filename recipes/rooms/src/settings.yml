@@ -22,6 +22,13 @@ custom_fields:
       - Geometric: geo
       - Glow: grain
       - Dot Matrix: dot
+      - Op Art: op
+      - Ticket: ticket
+      - Route: route
+      - Blueprint: plan
+      - Ink: ink
+      - Woodcut: lino
+      - Contrast: bold
     default: soft
   - keyname: home_assistant_url
     name: Home Assistant URL

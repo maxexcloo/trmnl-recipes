@@ -7,15 +7,22 @@ or drawings of its own.
 
 ## Styles
 
-| Style      | Value   | Look                                    |
-| ---------- | ------- | --------------------------------------- |
-| Quiet      | `quiet` | White space, one hairline per fact      |
-| Editorial  | `edit`  | A page from a magazine                  |
-| Soft       | `soft`  | Rounded tiles in tones of grey          |
-| Line       | `line`  | Rounded type beside a line drawing      |
-| Geometric  | `geo`   | Turned quarter circles, heavy type      |
-| Glow       | `grain` | Dithered light and shadow               |
-| Dot Matrix | `dot`   | Dot lettering and drawings made of dots |
+| Style      | Value    | Look                                    |
+| ---------- | -------- | --------------------------------------- |
+| Quiet      | `quiet`  | White space, one hairline per fact      |
+| Editorial  | `edit`   | A page from a magazine                  |
+| Soft       | `soft`   | Rounded tiles in tones of grey          |
+| Line       | `line`   | Rounded type beside a line drawing      |
+| Geometric  | `geo`    | Turned quarter circles, heavy type      |
+| Glow       | `grain`  | Dithered light and shadow               |
+| Dot Matrix | `dot`    | Dot lettering and drawings made of dots |
+| Op Art     | `op`     | Words that swell out of fine lines      |
+| Ticket     | `ticket` | A torn ticket with a barcode            |
+| Route      | `route`  | A transit line with a stop per fact     |
+| Blueprint  | `plan`   | White drawings on a black grid          |
+| Ink        | `ink`    | Brush rings and misty mountains         |
+| Woodcut    | `lino`   | Carved drawings beside slab type        |
+| Contrast   | `bold`   | Half black, half white, huge type       |
 
 ## Panels
 

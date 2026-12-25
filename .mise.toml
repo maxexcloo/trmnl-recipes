@@ -39,7 +39,7 @@ PY
 
 # Operations
 [tasks.build]
-description = "Build An Importable Zip Of Every Recipe"
+description = "Build An Importable Zip Of Every Recipe & A Catalogue"
 run = '''
 set -eu
 rm -rf dist
@@ -47,6 +47,26 @@ mkdir dist
 for recipe in recipes/*; do
   (cd "$recipe/src" && python3 -m zipfile -c "../../../dist/${recipe#recipes/}.zip" *)
 done
+python3 - <<'PY'
+import json, pathlib, re
+
+# JSON is valid YAML, so no YAML library is needed.
+repo = "https://github.com/maxexcloo/trmnl-recipes"
+rows = re.findall(r"^\| \[(.+?)\]\((\S+/([^/]+)\.zip)\)\s*\| (.+?)\s*\| (.*?)\s*\|$", pathlib.Path("README.md").read_text(), re.MULTILINE)
+catalog = {
+    f"maxexcloo-{slug}": {
+        "name": name,
+        "trmnlp": {"repo": repo, "zip_url": url},
+        "screenshot_url": f"https://raw.githubusercontent.com/maxexcloo/trmnl-recipes/main/previews/{slug}.png" if pathlib.Path("previews", f"{slug}.png").exists() else None,
+        "license": "AGPL-3.0",
+        "byos": {"byos_laravel": {"compatibility": True}},
+        "author": {"github": "maxexcloo"},
+        "author_bio": {"description": shows + (f". Needs: {needs}" if needs else ""), "learn_more_url": repo},
+    }
+    for name, url, slug, shows, needs in rows
+}
+pathlib.Path("dist/catalog.yaml").write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n")
+PY
 '''
 
 [tasks.preview]

@@ -57,7 +57,7 @@ jobs:
         run: |
           gh release view recipes > /dev/null 2>&1 ||
             gh release create recipes --title Recipes --notes "The current version of every recipe, ready to import into LaraPaper."
-          gh release upload recipes dist/*.zip --clobber
+          gh release upload recipes dist/catalog.yaml dist/*.zip --clobber
           existing=$(gh release view recipes --json assets --jq '.assets[].name' | grep '\.zip$' || true)
           for asset in $existing; do
             if [ ! -f "dist/$asset" ]; then

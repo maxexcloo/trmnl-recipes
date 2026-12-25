@@ -213,10 +213,10 @@
 .poster.grain .row { border-top: 3px solid var(--rule) }
 .poster.grain .row:first-child { border: 0 }
 .poster.grain .row.head { border: 0; color: var(--dim) }
-.poster.grain.num .rows.few { flex-direction: row; gap: 16px; align-items: center }
-.poster.grain.num .few .row { flex: 1; border: 0; flex-direction: column; align-items: flex-start; gap: 0; height: auto !important }
-.poster.grain.num .few .row b { flex: none; max-width: 100%; font-size: 52px; color: var(--dim) }
-.poster.grain.num .few .row i { max-width: 100%; font-size: 92px; line-height: 96px }
+.poster.num .rows.few { flex-direction: row; gap: 16px; align-items: center }
+.poster.num .few .row { flex: 1; border: 0; flex-direction: column; align-items: flex-start; gap: 0; height: auto !important }
+.poster.num .few .row b { flex: none; max-width: 100%; font-size: 52px; color: var(--dim) }
+.poster.num .few .row i { max-width: 100%; font-size: 92px; line-height: 96px }
 .poster.grain.word .big { left: 40px; right: 40px; top: 100px; height: 236px; font-size: 170px; line-height: 0.98; color: #fff; display: block; align-items: flex-end }
 .poster.grain.word .sub { left: 44px; right: 44px; top: 342px; height: 74px; line-height: 70px; font-size: 58px; color: #fff }
 .poster.grain.norows .art { height: 100% }
@@ -262,6 +262,219 @@
 .poster.dot .half .ic { left: 36px; top: 130px; width: 210px; height: 210px }
 .poster.dot .half .t { left: 24px; right: 8px; top: 350px; height: 210px; line-height: 210px; font-size: 240px }
 .poster.dot .half .d { left: 36px; right: 20px; bottom: 36px; height: 78px; line-height: 74px; font-size: 52px }
+
+/* Op Art: the big line is drawn by lines growing thick */
+.poster.op { font-family: Archivo, "Noto Sans KR", sans-serif; font-weight: 700; letter-spacing: -0.02em }
+.poster.op .kick { left: 44px; right: 44px; top: 26px; height: 66px; font-size: 54px }
+.poster.op .art { left: 0; width: 100%; top: 100px; height: 272px }
+.poster.op.info .big { left: 36px; right: 36px; top: 106px; height: 260px; font-family: "Archivo Black", "Noto Sans KR", sans-serif; font-size: 180px; line-height: 1; letter-spacing: -0.03em; color: transparent }
+.poster.op.num .big { font-size: 300px; line-height: 260px }
+.poster.op.info .sub { left: 44px; right: 44px; top: 384px; height: 70px; font-size: 56px }
+.poster.op .rows { left: 44px; right: 44px; top: 460px; bottom: 20px; justify-content: center }
+.poster.op .row { border-top: 5px solid }
+.poster.op .row:first-child { border: 0 }
+.poster.op .row.on i { background: #000; color: #fff; padding: 0 14px }
+.poster.op.norows .art { height: 450px }
+.poster.op.norows .big { top: 110px; height: 430px; font-size: 214px }
+.poster.op.norows.num .big { font-size: 480px; line-height: 430px }
+.poster.op.norows .sub { top: 584px }
+.poster.op.text .art { top: 572px; height: 130px }
+.poster.op.text .body { left: 44px; right: 44px; top: 104px; height: 440px; font-size: 104px; line-height: 1.1; display: flex; flex-direction: column; justify-content: center }
+.poster.op.text.b .body { height: 370px }
+.poster.op.text .by { left: 44px; right: 44px; top: 488px; height: 70px; font-size: 54px }
+.poster.op.text.w .big { left: 40px; right: 40px; top: 96px; height: 170px; font-family: "Archivo Black", "Noto Sans KR", sans-serif; font-size: 160px; line-height: 1.05 }
+.poster.op.text.w .body { top: 272px; height: 200px; font-size: 74px }
+.poster.op .half:last-child { background: #000; color: #fff }
+.poster.op .half .n { left: 40px; right: 24px; top: 40px; height: 90px; font-size: 72px }
+.poster.op .half .ic { left: 0; top: 150px; width: 100%; height: 350px }
+.poster.op .half .t { left: 30px; right: 10px; top: 160px; height: 330px; line-height: 330px; font-family: "Archivo Black", "Noto Sans KR", sans-serif; font-size: 270px; letter-spacing: -0.05em; color: transparent }
+.poster.op .half .d { left: 40px; right: 24px; bottom: 50px; height: 80px; font-size: 62px }
+
+/* Ticket: torn along the dotted line, with a barcode made from the words */
+.poster.ticket { font-family: "Barlow Semi Condensed", "Noto Sans KR", sans-serif; font-weight: 600; background: var(--pale) }
+.poster.ticket:not(.pair, .pic)::before { content: ""; position: absolute; inset: 24px; background: #fff; border-radius: 28px }
+.poster.ticket .kick { left: 24px; top: 24px; width: calc(100% - 274px); height: 98px; line-height: 98px; padding: 0 36px; border-radius: 28px 0 0 0; background: #000; color: #fff; font-family: "Chivo Mono", "Noto Sans KR", sans-serif; font-weight: 500; font-size: 50px; letter-spacing: -0.04em }
+.poster.ticket .art { right: 24px; top: 24px; width: 226px; height: 654px; border-left: 6px dashed var(--rule) }
+.poster.ticket .art::before, .poster.ticket .art::after { content: ""; position: absolute; left: -32px; width: 58px; height: 58px; border-radius: 50%; background: var(--pale) }
+.poster.ticket .art::before { top: -29px }
+.poster.ticket .art::after { bottom: -29px }
+.poster.ticket .art svg { position: absolute; left: 48px; top: 48px }
+.poster.ticket .big { font-family: "Big Shoulders", "Noto Sans KR", sans-serif; font-weight: 900 }
+.poster.ticket.info .big { left: 56px; width: calc(100% - 350px); top: 138px; height: 236px; font-size: 210px; line-height: 0.96 }
+.poster.ticket.num .big { font-size: 300px; line-height: 246px }
+.poster.ticket.info .sub { left: 60px; width: calc(100% - 350px); top: 384px; height: 70px; line-height: 68px; font-size: 56px }
+.poster.ticket .rows { left: 60px; width: calc(100% - 350px); top: 458px; bottom: 40px; justify-content: center }
+.poster.ticket .row { border-top: 4px dotted var(--rule) }
+.poster.ticket .row i { font-weight: 700 }
+.poster.ticket .row.on i { background: #000; color: #fff; padding: 0 14px }
+.poster.ticket.norows .big { top: 160px; height: 370px; font-size: 270px }
+.poster.ticket.norows.num .big { font-size: 420px; line-height: 370px }
+.poster.ticket.norows .sub { top: 566px }
+.poster.ticket.text .body { left: 60px; width: calc(100% - 350px); top: 140px; height: 510px; font-size: 104px; line-height: 1.08; display: flex; flex-direction: column; justify-content: center }
+.poster.ticket.text.b .body { height: 430px }
+.poster.ticket.text .by { left: 60px; width: calc(100% - 350px); bottom: 44px; height: 72px; font-size: 56px; color: var(--dim) }
+.poster.ticket.text.w .big { left: 56px; width: calc(100% - 350px); top: 138px; height: 170px; font-size: 180px; line-height: 0.95 }
+.poster.ticket.text.w .body { top: 316px; height: 260px; font-size: 76px }
+.poster.ticket .half { top: 24px; height: 654px; width: calc(50% - 36px); border-radius: 28px; background: #fff }
+.poster.ticket .half:first-child { left: 24px }
+.poster.ticket .half:last-child { left: calc(50% + 12px) }
+.poster.ticket .half .n { left: 0; right: 0; top: 0; height: 100px; line-height: 100px; padding: 0 32px; background: #000; color: #fff; font-family: "Chivo Mono", "Noto Sans KR", sans-serif; font-weight: 500; font-size: 56px; letter-spacing: -0.04em }
+.poster.ticket .half .t { left: 32px; right: 12px; top: 116px; height: 290px; line-height: 290px; font-family: "Big Shoulders", "Noto Sans KR", sans-serif; font-weight: 900; font-size: 320px }
+.poster.ticket .half .d { left: 36px; right: 20px; top: 410px; height: 80px; font-size: 64px }
+.poster.ticket .half .ic { left: 0; right: 0; bottom: 0; height: 146px; border-top: 6px dashed var(--rule) }
+.poster.ticket .half .ic svg { position: absolute; left: 36px; top: 26px }
+
+/* Route: a station sign, with the rows as stops along the line */
+.poster.route { font-family: Overpass, "Noto Sans KR", sans-serif; font-weight: 800; letter-spacing: -0.03em }
+.poster.route .kick { left: 0; top: 0; width: 100%; height: 116px; padding: 26px 44px 0; line-height: 90px; font-size: 60px; background: #000; color: #fff; box-shadow: inset 0 14px 0 #000, inset 0 19px 0 #fff }
+.poster.route .art { left: 0; top: 0; width: 100%; height: 100% }
+.poster.route .big { font-weight: 900 }
+.poster.route.info .big { left: 132px; right: 40px; top: 142px; height: 190px; font-size: 150px; line-height: 1.02; letter-spacing: -0.045em }
+.poster.route.num .big { width: 40%; right: auto; top: 146px; font-size: 220px; line-height: 210px }
+.poster.route.info .sub { left: 136px; right: 40px; top: 338px; height: 72px; line-height: 76px; font-size: 54px; color: var(--dim) }
+.poster.route.num .sub { right: 44% }
+.poster.route .rows { left: 38px; right: 44px; top: 414px; bottom: 16px; justify-content: center }
+.poster.route .row { position: relative; padding: 6px 0 0 98px }
+.poster.route .row::before { content: ""; position: absolute; left: 9px; top: 50%; width: 46px; height: 46px; margin-top: -23px; border: 10px solid #000; border-radius: 50%; background: #fff }
+.poster.route .row.on::before { background: #000 }
+.poster.route .row.on i { text-decoration: underline; text-decoration-thickness: 6px; text-underline-offset: 8px }
+.poster.route .row.head { color: var(--dim) }
+.poster.route .row.head::before { height: 18px; margin-top: -9px; border-radius: 0; background: #000 }
+.poster.route.norows .big { top: 190px; height: 270px; font-size: 200px; width: auto; right: 40px }
+.poster.route.norows.num .big { font-size: 360px; line-height: 290px }
+.poster.route.norows .sub { top: 480px; right: 40px }
+.poster.route.text .body { left: 136px; right: 44px; top: 138px; height: 456px; font-size: 98px; line-height: 1.12; display: flex; flex-direction: column; justify-content: center }
+.poster.route.text.b .body { height: 376px }
+.poster.route.text .by { left: 136px; right: 44px; top: 524px; height: 72px; line-height: 78px; font-size: 54px; color: var(--dim) }
+.poster.route.text.w .big { left: 132px; right: 40px; top: 138px; height: 156px; font-size: 140px; line-height: 1.06 }
+.poster.route.text.w .body { top: 296px; height: 220px; font-size: 74px }
+.poster.route .half .n { left: 0; right: 0; top: 0; height: 128px; line-height: 144px; padding: 0 44px; font-size: 72px; background: #000; color: #fff }
+.poster.route .half .t { left: 36px; right: 10px; top: 170px; height: 290px; line-height: 320px; font-weight: 900; font-size: 290px; letter-spacing: -0.06em }
+.poster.route .half .ic { left: 0; top: 490px; width: 100%; height: 72px }
+.poster.route .half .d { left: 44px; right: 20px; bottom: 34px; height: 82px; line-height: 90px; font-size: 62px }
+
+/* Blueprint: a white drawing on a ruled black sheet */
+.poster.plan { font-family: "Saira Semi Condensed", "Noto Sans KR", sans-serif; font-weight: 600; background: #000; color: #fff; letter-spacing: -0.02em }
+.poster.plan .art { left: 0; top: 0; width: 100%; height: 100%; --f: none }
+.poster.plan .kick { left: 20px; top: 20px; width: max-content; max-width: calc(100% - 40px); height: 82px; line-height: 76px; padding: 0 30px; border: 3px solid; background: #000; font-size: 50px }
+.poster.plan.word .kick, .poster.plan.text .kick { max-width: calc(100% - 330px) }
+.poster.plan.num .big { left: 46%; right: 36px; top: 116px; height: 236px; line-height: 236px; font-size: 260px; letter-spacing: -0.05em }
+.poster.plan.num .sub { left: calc(46% + 6px); right: 40px; top: 352px; height: 74px; line-height: 70px; font-size: 56px }
+.poster.plan.num .rows { letter-spacing: -0.04em; left: calc(46% + 6px); right: 48px; top: 434px; bottom: 36px; justify-content: center }
+.poster.plan .row { border-top: 3px solid var(--mid) }
+.poster.plan .row.head { color: var(--mid) }
+.poster.plan .row.on i { background: #fff; color: #000; padding: 0 14px }
+.poster.plan.word .big { left: 50px; width: calc(100% - 370px); top: 122px; height: 180px; font-size: 140px; line-height: 1 }
+.poster.plan.word .sub { left: 54px; right: 50px; top: 308px; height: 72px; line-height: 68px; font-size: 56px }
+.poster.plan.word .rows { left: 54px; right: 54px; top: 392px; bottom: 36px; justify-content: center }
+.poster.plan.norows .big { left: 50%; right: 36px; width: auto; top: 170px; height: 280px; line-height: 1; display: flex; align-items: center }
+.poster.plan.norows .sub { left: 50%; right: 40px; width: auto; top: 460px; height: 150px; line-height: 1.2; white-space: normal }
+.poster.plan.text .body { left: 54px; right: 50px; top: 262px; height: 400px; font-size: 92px; line-height: 1.12; display: flex; flex-direction: column; justify-content: center }
+.poster.plan.text.b .body { height: 316px }
+.poster.plan.text .by { left: 54px; right: 50px; bottom: 38px; height: 72px; font-size: 54px; color: var(--pale) }
+.poster.plan.text.w .big { left: 50px; width: calc(100% - 360px); top: 116px; height: 150px; font-size: 140px; line-height: 1.02 }
+.poster.plan .half + .half { border-left: 3px solid }
+.poster.plan .half .n { left: 40px; right: 24px; top: 36px; height: 88px; font-size: 70px }
+.poster.plan .half .ic { left: 0; top: 0; width: 100%; height: 100% }
+.poster.plan .half .t { left: 34px; right: 8px; top: 366px; height: 210px; line-height: 210px; font-size: 230px; letter-spacing: -0.05em }
+.poster.plan .half .d { left: 40px; right: 24px; bottom: 40px; height: 76px; font-size: 56px }
+
+/* Ink: a brush circle round a number, misty mountains beside words */
+.poster.ink { font-family: "Shippori Mincho", "Noto Sans KR", sans-serif; font-weight: 700 }
+.poster.ink .kick { left: 48px; right: 48px; top: 30px; height: 74px; line-height: 70px; font-size: 52px; color: var(--dim) }
+.poster.ink.num .art { left: 20px; top: 96px; width: 45%; height: 590px }
+.poster.ink.num .big { left: calc(20px + 7.5%); width: 26%; top: 270px; height: 240px; line-height: 230px; font-size: 230px; text-align: center; letter-spacing: -0.06em }
+.poster.ink.num .sub { left: 51%; right: 44px; top: 128px; height: 82px; line-height: 78px; font-size: 60px }
+.poster.ink.num .rows { left: 51%; right: 36px; letter-spacing: -0.04em; top: 226px; bottom: 50px; justify-content: center }
+.poster.ink .row { border-top: 2px solid var(--rule) }
+.poster.ink .row:first-child, .poster.ink .row.head { border: 0 }
+.poster.ink .row.head { color: var(--dim) }
+.poster.ink .row.on i { font-weight: 800; text-decoration: underline; text-decoration-thickness: 5px; text-underline-offset: 10px }
+.poster.ink.word .art { right: 36px; top: 36px; width: 232px; height: 630px; outline: 3px solid; outline-offset: 7px }
+.poster.ink.word .kick, .poster.ink.word .big, .poster.ink.word .sub, .poster.ink.word .rows { left: 46px; right: auto; width: calc(100% - 360px) }
+.poster.ink.word .big { top: 108px; height: 236px; font-size: 140px; line-height: 1.08; letter-spacing: -0.04em }
+.poster.ink.word .sub { top: 350px; height: 74px; line-height: 70px; font-size: 54px }
+.poster.ink.word .rows { top: 434px; bottom: 26px; justify-content: center }
+.poster.ink.norows.word .big { top: 180px; height: 310px }
+.poster.ink.norows.word .sub { top: 520px }
+.poster.ink.norows.num .sub { top: 340px }
+.poster.ink.text .art { left: 0; top: 538px; width: 100%; height: 164px }
+.poster.ink.text .body { left: 60px; right: 60px; top: 108px; height: 410px; font-size: 96px; line-height: 1.24; display: flex; flex-direction: column; justify-content: center; text-align: center }
+.poster.ink.text .kick { text-align: center }
+.poster.ink.text.b .body { height: 344px }
+.poster.ink.text .by { left: 60px; right: 60px; top: 452px; height: 74px; line-height: 70px; font-size: 52px; text-align: center; color: var(--dim) }
+.poster.ink.text.w .big { left: 44px; right: 44px; top: 100px; height: 160px; line-height: 1.15; font-size: 140px; text-align: center; letter-spacing: -0.04em }
+.poster.ink.text.w .body { top: 262px; height: 188px; font-size: 70px; line-height: 1.14 }
+.poster.ink .half > * { text-align: center; left: 20px; right: 20px }
+.poster.ink .half .n { top: 34px; height: 94px; line-height: 90px; font-size: 70px }
+.poster.ink .half .ic { left: 0; top: 118px; width: 100%; height: 470px }
+.poster.ink .half .t { top: 240px; left: 20%; right: 20%; height: 220px; line-height: 220px; font-size: 180px; letter-spacing: -0.05em }
+.poster.ink .half .d { bottom: 28px; height: 84px; line-height: 80px; font-size: 58px }
+
+/* Woodcut: a black block with the drawing carved out of it */
+.poster.lino { font-family: Bitter, "Noto Sans KR", sans-serif; font-weight: 700; letter-spacing: -0.03em }
+.poster.lino .art { left: 0; top: 0; width: 36%; height: 100% }
+.poster.lino .kick, .poster.lino.info .big, .poster.lino.info .sub, .poster.lino .rows, .poster.lino .body, .poster.lino .by, .poster.lino.text .big { left: calc(36% + 38px); right: 40px }
+.poster.lino .kick { top: 34px; height: 74px; line-height: 70px; font-size: 52px; color: var(--dim) }
+.poster.lino .big { font-family: "Passion One", "Noto Sans KR", sans-serif; font-weight: 700; letter-spacing: -0.015em }
+.poster.lino.info .big { top: 112px; height: 226px; font-size: 170px; line-height: 0.92 }
+.poster.lino.num .big { font-size: 300px; line-height: 240px }
+.poster.lino.info .sub { top: 346px; height: 74px; line-height: 72px; font-size: 54px }
+.poster.lino .rows { top: 430px; bottom: 24px; justify-content: center }
+.poster.lino .row { border-top: 6px solid }
+.poster.lino .row.head { border: 0; color: var(--dim) }
+.poster.lino .row.on i { background: #000; color: #fff; padding: 0 14px }
+.poster.lino.norows .big { top: 180px; height: 320px; font-size: 220px }
+.poster.lino.norows.num .big { font-size: 380px; line-height: 330px }
+.poster.lino.norows .sub { top: 540px }
+.poster.lino.text .body { top: 116px; height: 550px; font-size: 84px; line-height: 1.16; display: flex; flex-direction: column; justify-content: center }
+.poster.lino.text.b .body { height: 460px }
+.poster.lino.text .by { bottom: 38px; height: 74px; font-size: 52px; color: var(--dim) }
+.poster.lino.text.w .big { top: 112px; height: 160px; font-size: 170px; line-height: 0.94 }
+.poster.lino.text.w .body { top: 280px; height: 300px; font-size: 68px }
+.poster.lino .half .ic { left: 0; top: 0; width: 100%; height: 270px }
+.poster.lino .half + .half { border-left: 6px solid }
+.poster.lino .half .t { left: 34px; right: 10px; top: 290px; height: 210px; line-height: 220px; font-family: "Passion One", "Noto Sans KR", sans-serif; font-size: 270px }
+.poster.lino .half .n { left: 40px; right: 20px; top: 504px; height: 88px; line-height: 84px; font-size: 68px }
+.poster.lino .half .d { left: 40px; right: 20px; bottom: 26px; height: 78px; line-height: 74px; font-size: 54px; color: var(--dim) }
+
+/* Contrast: huge type that flips where the black cuts through it */
+.poster.bold { font-family: Archivo, "Noto Sans KR", sans-serif; font-weight: 700; letter-spacing: -0.02em; background: linear-gradient(102deg, #000 calc(50% - 0.5px), #fff calc(50% + 0.5px)) }
+.poster.bold.info > *, .poster.bold.text > * { color: #fff; mix-blend-mode: difference }
+.poster.bold .art { display: none }
+.poster.bold .kick { left: 40px; top: 26px; right: 40px; height: 72px; font-size: 56px }
+.poster.bold.info .kick { width: calc(50% + 20px); right: auto }
+.poster.bold.info .sub { left: calc(50% + 86px); right: 40px; top: 26px; height: 72px; font-size: 56px; text-align: right }
+.poster.bold .big { font-family: Anton, "Noto Sans KR", sans-serif; font-weight: 400; letter-spacing: -0.01em }
+.poster.bold.num .big { left: 30px; right: 30px; top: 100px; height: 430px; font-size: 460px; line-height: 440px; text-align: center }
+.poster.bold.num .rows { left: 40px; right: 40px; top: 540px; bottom: 22px; flex-direction: row; gap: 36px; border-top: 6px solid }
+.poster.bold.num .row { flex: 1 1 0; min-width: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; height: 100% !important; font-size: 64px !important }
+.poster.bold.num .row b { flex: none; max-width: 100%; font-size: 48px; line-height: 56px }
+.poster.bold.num .row i { max-width: 100%; font-size: 70px; line-height: 76px }
+.poster.bold.word .big { left: 36px; right: 36px; top: 102px; height: 316px; font-size: 270px; line-height: 1.14 }
+.poster.bold.word .rows { left: 40px; right: 40px; top: 430px; bottom: 20px; justify-content: flex-end }
+.poster.bold.word .row { border-top: 5px solid }
+.poster.bold.norows .big { top: 110px; height: 560px; font-size: 420px }
+.poster.bold.norows.num .big { font-size: 580px; line-height: 570px }
+.poster.bold.text .body { left: 44px; right: 44px; top: 104px; height: 560px; font-family: Anton, "Noto Sans KR", sans-serif; font-weight: 400; font-size: 170px; line-height: 1.24; letter-spacing: 0; display: flex; flex-direction: column; justify-content: center }
+.poster.bold.text.b .body { height: 480px }
+.poster.bold.text .by { left: 44px; right: 44px; bottom: 26px; height: 76px; font-size: 56px; text-align: right }
+.poster.bold.text.w .big { left: 36px; right: 36px; top: 100px; height: 236px; font-size: 220px; line-height: 1.1 }
+.poster.bold.text.w .body { top: 346px; height: 240px; font-family: inherit; font-weight: 700; font-size: 76px; line-height: 1.12 }
+.poster.bold .half { background: #fff }
+.poster.bold .half:first-child { background: #000; color: #fff }
+.poster.bold .half .n { left: 40px; right: 20px; top: 32px; height: 90px; font-size: 72px }
+.poster.bold .half .t { left: 30px; right: 10px; top: 124px; height: 440px; line-height: 440px; font-family: Anton, "Noto Sans KR", sans-serif; font-size: 420px; letter-spacing: -0.03em }
+.poster.bold .half .d { left: 40px; right: 20px; bottom: 36px; height: 80px; font-size: 62px }
+
+/* The new styles' pictures */
+.poster.pic.route, .poster.pic.plan, .poster.pic.bold { --bg: #000; --ink: #fff; background: #000 }
+.poster.pic.ticket { --bg: var(--pale) }
+.poster.pic.ticket .ttl { font-family: "Big Shoulders", "Noto Sans KR", sans-serif; font-weight: 800 }
+.poster.pic.op .ttl { font-family: "Archivo Black", "Noto Sans KR", sans-serif; font-weight: 400 }
+.poster.pic.lino .ttl { font-family: "Passion One", "Noto Sans KR", sans-serif }
+.poster.pic.bold .ttl { font-family: Anton, "Noto Sans KR", sans-serif; font-weight: 400; line-height: 1.24 }
+.poster.pic.ink .cap.side { justify-content: center }
 
 /* Nothing else to say: the main thing takes the room */
 .poster.info.norows .rows { display: none }
@@ -320,10 +533,17 @@ const FONTS = {
   line: ["Zen+Maru+Gothic:wght@700;900", "700 9px 'Zen Maru Gothic'", "900 9px 'Zen Maru Gothic'"],
   geo: ["Schibsted+Grotesk:wght@800;900", "800 9px 'Schibsted Grotesk'", "900 9px 'Schibsted Grotesk'"],
   grain: ["Bricolage+Grotesque:wght@700", "700 9px 'Bricolage Grotesque'"],
+  op: ["Archivo:wght@700&family=Archivo+Black", "700 9px Archivo", "9px 'Archivo Black'"],
+  ticket: ["Barlow+Semi+Condensed:wght@600;700&family=Big+Shoulders:wght@800;900&family=Chivo+Mono:wght@500", "600 9px 'Barlow Semi Condensed'", "700 9px 'Barlow Semi Condensed'", "900 9px 'Big Shoulders'", "800 9px 'Big Shoulders'", "500 9px 'Chivo Mono'"],
+  route: ["Overpass:wght@800;900", "800 9px Overpass", "900 9px Overpass"],
+  plan: ["Saira+Semi+Condensed:wght@600", "600 9px 'Saira Semi Condensed'"],
+  ink: ["Shippori+Mincho:wght@700;800", "700 9px 'Shippori Mincho'", "800 9px 'Shippori Mincho'"],
+  lino: ["Bitter:wght@700&family=Passion+One:wght@700", "700 9px Bitter", "700 9px 'Passion One'"],
+  bold: ["Anton&family=Archivo:wght@700", "9px Anton", "700 9px Archivo"],
   dot: ["DM+Mono:wght@500&family=Doto:wght@900", "500 9px 'DM Mono'", "900 9px Doto"],
 };
 const [family, ...faces] = FONTS[style];
-const text = poster.textContent + "+0123456789", hangul = /[가-힣]/.test(text);
+const text = poster.textContent + "+0123456789", hangul = /[\uac00-\ud7a3]/.test(text);
 const sheet = document.createElement("link");
 sheet.rel = "stylesheet";
 sheet.href = `https://fonts.googleapis.com/css2?family=${family}${hangul ? "&family=Noto+Sans+KR:wght@700" : ""}&display=swap`;
@@ -436,6 +656,123 @@ const glow = (canvas, W, H, key, cap = 1, phase = null) => {
   dither(ctx, g, w, h);
 };
 
+/* Drawings for Op Art, Ticket, Route, Blueprint, Ink, Woodcut */
+
+// Stripes that swell to nearly solid where the words of an element are; without one they roll like a swell.
+const stripes = (canvas, w0, h0, words, dark) => {
+  const ctx = sharp(canvas, w0, h0), { width: w, height: h } = canvas, mask = document.createElement("canvas");
+  Object.assign(mask, { width: w, height: h });
+  const m = mask.getContext("2d");
+  let pitch = 13;
+  if (words) {
+    const cs = getComputedStyle(words), from = canvas.getBoundingClientRect();
+    pitch = Math.max(6, Math.min(13, px(cs.fontSize) / 20));
+    m.scale(scale, scale);
+    m.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    m.letterSpacing = cs.letterSpacing;
+    for (const node of [...words.childNodes].flatMap((n) => (n.nodeType === 3 ? n : [...n.childNodes]))) for (const { 0: word, index } of node.textContent.matchAll(/[^\s-]+-?|-/g)) {
+      const range = document.createRange();
+      range.setStart(node, index); range.setEnd(node, index + word.length);
+      const box = range.getClientRects()[0], size = m.measureText(word);
+      m.fillText(word, box.left - from.left, (box.top + box.bottom) / 2 - from.top + (size.fontBoundingBoxAscent - size.fontBoundingBoxDescent) / 2);
+    }
+  }
+  const alpha = m.getImageData(0, 0, w, h).data, step = Math.max(4, Math.round(pitch * scale)), n = Math.ceil(h / step) + 4;
+  ctx.fillStyle = dark ? "#000" : "#fff"; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = dark ? "#fff" : "#000";
+  for (let i = words ? 0 : -3; i < (words ? Math.floor(h / step - 0.3) : n); i++) for (let x = 0; x < w; x++) {
+    const u = x / h, bend = words ? 0.25 * step * Math.sin(u * 5) : step * 1.6 * Math.sin(u * 2.6 + 0.6 * Math.sin(u * 1.1));
+    const y = Math.round((i + 0.5) * step + bend), inside = words ? alpha[(Math.min(h - 1, Math.max(0, y)) * w + x) * 4 + 3] / 255 : 0.45 + 0.4 * Math.sin(u * 3.4 + i * 0.35);
+    const thick = Math.max(1, Math.round(step * (words ? 0.14 + 0.72 * inside : 0.1 + 0.8 * Math.max(0, inside))));
+    ctx.fillRect(x, y - (thick >> 1), 1, thick);
+  }
+};
+
+const barcode = (w, h, key, upright) => {
+  const next = random(hash(key) % 99991 + 1), length = upright ? h : w, bars = [];
+  for (let at = 0; at < length;) { const bar = 4 + 4 * Math.floor(next() * 4); if (at + bar <= length) bars.push(upright ? `M0 ${at}h${w}v${bar}H0z` : `M${at} 0v${h}h${bar}V0z`); at += bar + 4 + 4 * Math.floor(next() * 3); }
+  return `<svg width="${w}" height="${h}"><path d="${bars.join("")}"/></svg>`;
+};
+
+// Lines that only turn by 45°, with stations, like a metro map.
+const metro = (x0, y0, w, h, seed, count) => {
+  const next = random(seed % 99991 + 1), out = [], stops = [], unit = 48, tones = ["#000", grey(0.45), "#000", grey(0.8)];
+  for (let i = 0; i < count; i++) {
+    let x = x0 - 20, y = y0 + unit * Math.floor(((i + 0.5) / count) * (h / unit)) + 20, d = `M${x} ${y}`;
+    while (x < x0 + w) {
+      const run = unit * (1 + Math.floor(next() * 3)), up = y - unit * 2 > y0, down = y + unit * 2 < y0 + h, turn = next() < 0.5 ? (up ? -1 : 1) : down ? 1 : -1, slope = unit * (1 + Math.floor(next() * 2));
+      if (x > x0) stops.push([x + run / 2, y]);
+      x += run; d += `H${x}`;
+      if (next() < 0.7) { x += slope; y += turn * slope; d += `L${x} ${y}`; }
+    }
+    out.push(`<path d="${d}" fill="none" stroke="#fff" stroke-width="28"/><path d="${d}" fill="none" stroke="${tones[i % 4]}" stroke-width="16" stroke-linejoin="round"/>`);
+  }
+  return out.join("") + stops.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="#fff" stroke="#000" stroke-width="7"/>`).join("");
+};
+const full = (body) => `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${body}</svg>`;
+const stop = (x, y) => `<circle cx="${x}" cy="${y}" r="32" fill="#fff" stroke="#000" stroke-width="15"/>`;
+const route = (key) => {
+  const line = (d) => `<path d="${d}" fill="none" stroke="#000" stroke-width="20" stroke-linejoin="round"/>`;
+  const map = has("num") && !has("norows") ? `<svg x="${W * 0.58}" y="116" width="${W * 0.42}" height="290">${metro(0, 10, W * 0.42, 270, hash(key), 3)}</svg>` : "";
+  if (one(".row")) return full(map + line(`M70 232V${H}`) + stop(70, 232));
+  const y = has("text") ? 200 : 290, stations = [...Array(Math.floor((W - 260) / 150))].map((_, i) => `<circle cx="${230 + i * 150}" cy="644" r="17" fill="#fff" stroke="#000" stroke-width="9"/>`);
+  return full(line(`M70 ${y}V594L120 644H${W}`) + stop(70, y) + stations.join(""));
+};
+
+// Ruled sheet, frame, and the drawing with its centre lines and dimensions.
+const blueprint = (w, h, name, x, y, size) => {
+  const u = 58.5, faint = grey(0.3), rules = [], mid = size / 2;
+  for (let i = u; i < w; i += u) rules.push(`M${i} 0V${h}`);
+  for (let i = u; i < h; i += u) rules.push(`M0 ${i}H${w}`);
+  const tick = (a, b) => `M${a - 8} ${b + 8}l16 -16`;
+  const marks = size > 300 ? `<path d="M0 ${size + 34}H${size}M0 ${size + 14}v40M${size} ${size + 14}v40${tick(0, size + 34)}${tick(size, size + 34)}" stroke-width="3"/>` : "";
+  return `<svg width="${w}" height="${h}"><path d="${rules.join("")}" stroke="${faint}" stroke-width="${1 / scale}" shape-rendering="crispEdges"/><rect x="20" y="20" width="${w - 40}" height="${h - 40}" fill="none" stroke="#fff" stroke-width="3"/>
+    <g transform="translate(${x} ${y})" fill="none" stroke="#fff"><circle cx="${mid}" cy="${mid}" r="${mid * 1.04}" fill="#000" stroke-width="3"/><path d="M${mid} -24V${size + 24}M-24 ${mid}H${size + 24}" stroke="${grey(0.7)}" stroke-width="3" stroke-dasharray="26 8 5 8"/>${marks}
+    <svg class="m" x="${size * 0.1}" y="${size * 0.1}" width="${size * 0.8}" height="${size * 0.8}" viewBox="0 0 200 200">${drawing(name)}</svg></g></svg>`;
+};
+
+const paint = (canvas, w0, h0, tone) => {
+  const ctx = sharp(canvas, w0, h0), { width: w, height: h } = canvas, g = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) g[y * w + x] = 255 * Math.max(0, Math.min(1, tone(x / scale, y / scale)));
+  dither(ctx, g, w, h);
+};
+// One brush stroke round a circle: wet at the start, dry and streaky at the end.
+const brush = (canvas, w, h, key) => {
+  const r = Math.min(w, h) / 2 - 34, next = random(hash(key) % 99991 + 1), streaks = [...Array(64)].map(next), start = -1.9 + next() * 0.6, wobble = next() * 6;
+  paint(canvas, w, h, (x, y) => {
+    const dx = x - w / 2, dy = y - h / 2, t = ((Math.atan2(dy, dx) - start + 4 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI);
+    if (t > 0.955) return 1;
+    const width = 26 * (0.55 + 0.75 * Math.sin(Math.PI * Math.min(1, t * 1.15 + 0.12))) + 6 * (1 - t), off = Math.hypot(dx, dy) - r - 7 * Math.sin(t * 9 + wobble), across = off / width;
+    if (Math.abs(across) > 1) return 1;
+    const hair = streaks[Math.floor((across + 1) * 31.5)], dry = Math.max(0, t - 0.35) * 1.5;
+    return hair < dry * (0.75 + 0.35 * Math.sin(t * 70 + hair * 40)) ? 1 : 0.06 + 0.3 * hair * t + 0.3 * across ** 4;
+  });
+};
+// Ridges fading into mist, nearer ones darker.
+const mountains = (canvas, w, h, key, base = 0.3) => {
+  const next = random(hash(key) % 99991 + 1), n = 5, tall = h / Math.min(h, w);
+  const ridges = [...Array(n)].map((_, i) => { const p = [...Array(5)].map(() => next() * 6.3); return { y: base + ((1 - base) * i) / n, high: (0.17 - 0.015 * i) / Math.sqrt(tall), dark: 0.72 - (0.62 * i) / (n - 1), at: (u) => Math.abs(Math.sin(u * 1.7 + p[0])) * 0.9 + Math.sin(u * 4.1 + p[1]) * 0.28 + Math.sin(u * 9.7 + p[2]) * 0.12 + Math.sin(u * 23 + p[3]) * 0.05 + Math.sin(u * 51 + p[4]) * 0.025 }; });
+  const unit = Math.min(w, h) * 0.75, sx = w * (0.3 + 0.4 * next()), sy = h * base * 0.52, sr = Math.min(w * 0.13, h * base * 0.3);
+  const lines = ridges.map((r) => Float32Array.from({ length: Math.ceil(w) + 2 }, (_, x) => h * (r.y + 0.08 - r.high * r.at(x / unit))));
+  paint(canvas, w, h, (x, y) => {
+    let L = base > 0.2 && Math.hypot(x - sx, y - sy) < sr ? 0.62 : 1; // no room for the sun in a low strip
+    for (let i = 0; i < n; i++) { const depth = (y - lines[i][Math.floor(x)]) / (h * 0.24); if (depth > 0) L = ridges[i].dark + (0.97 - ridges[i].dark) * Math.min(1, depth) ** 0.8; }
+    return L;
+  });
+};
+
+// Gouge marks circling the drawing, left where the knife took the wood away.
+const woodcut = (w, h, name, seed) => {
+  const next = random(seed % 99991 + 1), size = Math.min(w * 0.8, h * 0.86, 330), cx = w / 2, cy = h / 2, marks = [];
+  for (let r = size * 0.62; r < Math.hypot(w, h) / 2 + 20; r += 19) for (let a = next() * 0.3; a < 6.28;) {
+    const span = (24 + next() * 50) / r, gap = (12 + next() * 16) / r, k = r + (next() - 0.5) * 6, at = (q, d) => `${(cx + (k + d) * Math.cos(q)).toFixed(1)} ${(cy + (k + d) * Math.sin(q)).toFixed(1)}`;
+    marks.push(`M${at(a, 0)}Q${at(a + span / 2, 5 + next() * 3)} ${at(a + span, 0)}Q${at(a + span / 2, -4)} ${at(a, 0)}`);
+    a += span + gap;
+  }
+  const cut = name ? `<svg class="m" x="${cx - size / 2}" y="${cy - size / 2}" width="${size}" height="${size}" viewBox="0 0 200 200" style="stroke-width:10;--f:${grey(0.45)}">${drawing(name)}</svg>` : `<circle cx="${cx}" cy="${cy}" r="${size * 0.5}" fill="#fff"/>`;
+  return `<svg width="${w}" height="${h}" style="color:#fff"><filter id="cut"><feTurbulence baseFrequency=".045" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter><rect width="${w}" height="${h}"/><g filter="url(#cut)"><path d="${marks.join("")}" fill="#fff"/>${cut}</g></svg>`;
+};
+
 const load = (src, cors) => new Promise((done) => { const i = new Image(); if (cors) i.crossOrigin = "anonymous"; i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
 
 // A line drawing as a grid of dots.
@@ -458,11 +795,20 @@ const pattern = (seed) => {
   const canvas = document.createElement("canvas"), next = random(seed * 977), g = sharp(canvas, W, H);
   poster.append(canvas);
   if (style === "grain") { glow(canvas, W, H, ["a", "places", "year", "fuel"][seed % 4] + seed); return; }
+  if (style === "op") { stripes(canvas, W, H); return; }
+  if (style === "ink") { mountains(canvas, W, H, "a" + seed, 0.28); return; }
+  const drawn = { route: () => full(metro(0, 0, W, H, seed * 31, 9)), lino: () => woodcut(W, H, "", seed * 31), ticket: () => barcode(W, H, "a" + seed), plan: () => blueprint(W, H, ["planes", "city", "wave", "sky", "services"][seed % 5], W / 2 - 250, 101, 500) }[style];
+  if (drawn) { poster.innerHTML = drawn(); return; }
   g.scale(scale, scale);
   g.lineCap = "round";
   g.fillStyle = "#fff";
   g.fillRect(0, 0, W, H);
-  if (style === "quiet") {
+  if (style === "bold") {
+    // Discs that flip whatever they cover.
+    g.fillStyle = "#000"; g.fillRect(0, 0, W / 2, H);
+    g.globalCompositeOperation = "difference"; g.fillStyle = "#fff";
+    for (let i = 0; i < 7; i++) { g.beginPath(); g.arc(W * next(), H * next(), 90 + 230 * next(), 0, 7); g.fill(); }
+  } else if (style === "quiet") {
     g.lineWidth = 5;
     for (let i = 0; i < 22; i++) {
       g.beginPath();
@@ -594,7 +940,7 @@ const widestWord = (e, size) => {
 const clamp = (e, lines) => Object.assign(e.style, { display: "-webkit-box", webkitBoxOrient: "vertical", webkitLineClamp: lines, overflow: "hidden", textWrap: "wrap" });
 
 const fitCaption = (caption, w, h, side) => {
-  const title = one(".ttl", caption), sub = one(".sub", caption), big = { edit: 1.14, dot: 0.92 }[style] || 1, least = 46;
+  const title = one(".ttl", caption), sub = one(".sub", caption), big = { edit: 1.14, dot: 0.92, op: 0.86, lino: 1.14, ticket: 1.12, bold: 0.94 }[style] || 1, least = 46;
   let z = (side ? 74 : 60) * big, y = (side ? 52 : 50) * (style === "dot" ? 0.9 : 1);
   const set = () => { if (title) title.style.fontSize = z + "px"; if (sub) sub.style.fontSize = y + "px"; };
   const over = () => {
@@ -655,10 +1001,10 @@ const tighten = () => {
 const fitRows = () => {
   const box = one(".rows"), items = all(".row", box), num = has("num"), wide = W > 1000, count = "count" in box.dataset;
   const row = (html, cls = "") => { const e = document.createElement("p"); e.className = "row " + cls; e.innerHTML = html; return e; };
-  const few = style === "grain" && num && items.length <= (wide ? 4 : 3) && items.every((r) => (one("i", r)?.textContent.length || 0) < 9);
-  const columns = style === "edit" && num, stacked = style === "soft" && num;
+  const few = (style === "grain" || style === "op") && num && items.length <= (wide ? 4 : 3) && items.every((r) => (one("i", r)?.textContent.length || 0) < 9);
+  const columns = (style === "edit" || style === "bold") && num, stacked = style === "soft" && num;
   if (few || columns || stacked) {
-    const n = columns ? (wide ? 4 : 3) : 4;
+    const n = columns && (!wide || style === "bold") ? 3 : 4;
     if (few) box.classList.add("few");
     else if (items.length > n) box.replaceChildren(...(count ? [...items.slice(0, n - 1), row(`<b>more</b><i>+${items.length - n + 1}</i>`)] : items.slice(0, n)));
     if (stacked) all(".row", box).forEach((r) => r.classList.add("stack"));
@@ -692,8 +1038,18 @@ const fitRows = () => {
 const DARK = { quiet: ["moon", "network", "verse", "alerts"], dot: ["moon", "planes", "network", "services", "tv", "year"], geo: ["planes", "year", "coffee"] };
 const TOP = ["departures", "sun", "cloud", "rain", "storm", "sky", "fuel", "moon", "shopping", "network"];
 
-const addArt = async (box, w, h, name, key, { dark, cap }) => {
+const addArt = async (box, w, h, name, key, { dark, cap, half }) => {
   if (style === "soft" || style === "line") box.innerHTML = svg(name);
+  else if (style === "ticket") box.innerHTML = h === 654 ? barcode(130, 558, text, true) : barcode(w - 108, 84, key);
+  else if (style === "route") box.innerHTML = half ? `<svg width="${w}" height="72"><path d="M0 36H${w}" stroke="#000" stroke-width="20"/>${stop(72, 36).replace('r="32"', 'r="26"')}</svg>` : route(key);
+  else if (style === "plan") { const large = has("num") || has("norows"); box.innerHTML = half ? blueprint(w, h, name, w / 2 - 100, 146, 200) : large ? blueprint(w, h, name, W * 0.245 - 160, 178, 320) : blueprint(w, h, name, w - 282, 48, 226); }
+  else if (style === "lino") box.innerHTML = woodcut(box.clientWidth, box.clientHeight, name, hash(key));
+  else if (style === "op" || style === "ink") {
+    const canvas = document.createElement("canvas"), [cw, ch] = [box.clientWidth, box.clientHeight];
+    box.append(canvas);
+    if (style === "op") { sharp(canvas, cw, ch); stripes(canvas, cw, ch, half ? one(".t", half) : has("info") ? one(".big") : null, half && dark); }
+    else if (half || has("num")) brush(canvas, cw, ch, key); else mountains(canvas, cw, ch, key, has("text") ? 0.12 : 0.34);
+  }
   else if (style === "geo") box.innerHTML = tiles(w, h, h === 156 ? 78 : 117, hash(key), dark);
   else if (style === "grain" || style === "dot") {
     const canvas = document.createElement("canvas");
@@ -724,13 +1080,14 @@ const build = async () => {
   const halves = all(".half");
   if (halves.length) {
     poster.classList.add("pair");
+    if (style === "op") fitText(); // its lines are drawn from the fitted words
     for (const [i, half] of halves.entries()) {
-      if (style === "soft") break; // its tiles have no room for a drawing
+      if (style === "soft" || style === "bold") break; // its tiles have no room for a drawing
       const box = artBox("ic");
       half.prepend(box);
-      await addArt(box, W / 2, style === "geo" ? 156 : H, half.dataset.art, style === "geo" ? half.dataset.key : half.dataset.art, { dark: i === 1, cap: 0.46 });
+      await addArt(box, W / 2, style === "geo" ? 156 : H, half.dataset.art, style === "geo" ? half.dataset.key : half.dataset.art, { dark: i === 1, cap: 0.46, half });
     }
-    fitText();
+    if (style !== "op") fitText();
     return;
   }
   const dark = DARK[style]?.includes(art), box = artBox(), big = one(".big")?.textContent.trim() || "";
@@ -748,9 +1105,9 @@ const build = async () => {
   }
   poster.append(box);
   const band = has("top");
-  await addArt(box, style === "geo" && !band ? 234 : W, style === "geo" ? (band ? 234 : H) : box.clientHeight, art, art, { dark, cap: has("text") ? 0.42 : 0.66 });
   fitText();
-  if (has("word") && !has("norows") && style !== "soft") tighten();
+  await addArt(box, style === "geo" && !band ? 234 : W, style === "geo" ? (band ? 234 : H) : box.clientHeight, art, art, { dark, cap: has("text") ? 0.42 : 0.66 });
+  if (has("word") && !has("norows") && ["quiet", "edit", "line", "geo", "grain", "dot"].includes(style)) tighten();
   if (one(".row")) fitRows();
 };
 
