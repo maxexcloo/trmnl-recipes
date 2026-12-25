@@ -2,14 +2,14 @@
 .wx-now{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);align-items:center;column-gap:3cqh}
 .wx-art{height:100%;max-height:40cqh;aspect-ratio:1}
 .wx-main{display:grid;gap:1cqh}
-.wx-cond{font-size:var(--value);white-space:nowrap}.wx-cond.long{font-size:var(--body)}
+.wx-cond{font-size:var(--value);white-space:nowrap}.wx-cond.long{font-size:var(--body);white-space:normal}
 .wx-detail{display:grid;gap:2cqh;text-align:right}.wx-detail dd{font-size:var(--value);line-height:1.05;white-space:nowrap}
 .wx-days{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto;align-items:center}
 .wx-day{display:grid;justify-items:center;gap:.6cqh}.wx-day > *{white-space:nowrap}
 .wx-dart{width:11cqh;height:11cqh}
 @container (max-height:560px){
   .wx-art{max-height:24cqh}.wx-cond{font-size:var(--title)}.wx-cond.long{font-size:var(--small)}
-  .wx-detail{gap:.6cqh}.wx-detail dd{font-size:var(--body)}.wx-detail div{display:flex;gap:1.2cqh;justify-content:flex-end;align-items:baseline}
+  .wx-detail{gap:.6cqh}.wx-detail dd{font-size:var(--body)}.wx-detail div{display:flex;gap:2cqh;justify-content:flex-end;align-items:baseline}
   .wx-days{grid-template-columns:repeat(3,minmax(0,1fr))}.wx-day:nth-child(n+4){display:none}
   .wx-dart{width:9cqh;height:9cqh}.wx-day{gap:.2cqh}}
 </style>

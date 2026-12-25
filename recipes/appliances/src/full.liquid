@@ -2,8 +2,10 @@
 .appl .ds-body{grid-template-rows:auto minmax(0,1fr)}
 .appl .energy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:var(--gap);align-items:center}
 .appl .devices{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:calc(var(--gap) + var(--shadow));min-height:0}
-.appl .dev{display:grid;align-content:center;gap:1.2cqh}
-@container (max-height:560px){.appl .energy{grid-template-columns:1fr 1fr}.appl .energy .list{display:none}.appl .parts{display:none}.appl .dev .big{font-size:var(--value)}}
+.appl .dev{display:grid;align-content:center;gap:.8cqh}
+.appl .dev .big{font-size:var(--value)}
+.appl .dev .sm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@container (max-height:560px){.appl .energy{grid-template-columns:1fr 1fr}.appl .energy .list{display:none}.appl .parts{display:none}}
 </style>
 {% assign today = 'now' | date: '%Y%m%d' %}
 {% assign settings = trmnl.plugin_settings.custom_fields_values %}
@@ -33,14 +35,14 @@
       {% assign at = nil %}{% if cleaned != 'unavailable' and cleaned != 'unknown' and cleaned != nil %}{% assign at = cleaned | date: '%s' %}{% endif %}
       <section class="blk"><div class="blk-head"><h2 class="lbl">{{ vacuum_name | escape }}</h2>{% if due.size > 0 %}<span class="sm parts">Parts Due</span>{% endif %}</div><div class="dev">
         <b class="big">{% if vacuum == 'unavailable' or vacuum == 'unknown' %}Offline{% else %}{{ vacuum | replace: '_', ' ' | capitalize }}{% endif %}</b>
-        <span class="sm">{% if at != blank %}Last Run {% assign d = at | date: '%Y%m%d' %}{% if d == today %}Today{% else %}{{ at | date: '%a %-d %b' }}{% endif %} {{ at | date: '%H:%M' }}{% endif %}</span>
-        {% for part in due %}{% assign m = forloop.index | modulo: 3 %}{% if m == 1 %}<span class="sm parts">{% endif %}{{ part | escape }}{% if m == 0 or forloop.last %}</span>{% else %}, {% endif %}{% endfor %}
+        <span class="sm">{% if at != blank %}Last Run {% assign d = at | date: '%Y%m%d' %}{% if d == today %}Today{% else %}{{ at | date: '%-d %b' }}{% endif %} {{ at | date: '%H:%M' }}{% endif %}</span>
+        {% if due.size > 0 %}<span class="sm parts">{{ due | join: ', ' | escape }}</span>{% endif %}
       </div></section>
       {% assign washing = false %}{% for machine in machines limit: 3 %}{% assign f = machine | split: ',' %}{% assign name = f[0] | strip %}{% assign id = f[1] | strip %}{% assign s = states[id].state %}{% assign counter = f[2] | strip %}
       {% assign at = 0 %}{% for series in history %}{% if series[0].entity_id == counter %}{% assign prev = -1 %}{% for x in series %}{% assign v = x.state | plus: 0 %}{% if prev >= 0 and v > prev %}{% assign at = x.last_changed | date: '%s' | plus: 0 %}{% endif %}{% assign prev = v %}{% endfor %}{% endif %}{% endfor %}
       <section class="blk"><h2 class="lbl">{{ name | escape }}</h2><div class="dev">
         <b class="big">{% if s == 'unavailable' or s == 'unknown' or s == nil %}Offline{% else %}{% assign w = s | plus: 0 %}{% if w > 10 %}{% if name contains 'Wash' %}{% assign washing = true %}{% endif %}Running{% else %}Idle{% endif %}{% endif %}</b>
-        <span class="sm">Last Run {% if at > 0 %}{% assign d = at | date: '%Y%m%d' %}{% if d == today %}Today{% else %}{{ at | date: '%a %-d %b' }}{% endif %} {{ at | date: '%H:%M' }}{% else %}Over 2 Weeks Ago{% endif %}</span>
+        <span class="sm">Last Run {% if at > 0 %}{% assign d = at | date: '%Y%m%d' %}{% if d == today %}Today{% else %}{{ at | date: '%-d %b' }}{% endif %} {{ at | date: '%H:%M' }}{% else %}Over 2 Weeks Ago{% endif %}</span>
       </div></section>
       {% endfor %}
     </div>

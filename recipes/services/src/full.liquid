@@ -24,7 +24,7 @@
 {% assign alerts = IDX_6.data.alerts | where: 'state', 'firing' %}
 {% assign backups = 0 %}{% assign stale_backups = 0 %}
 {% for src in (1..2) %}{% if src == 1 %}{% assign rows = IDX_1.data.result %}{% else %}{% assign rows = IDX_2.data.result %}{% endif %}{% for r in rows %}{% assign hours = r.value[1] | plus: 0 | divided_by: 3600 | round %}{% assign backups = backups | plus: 1 %}{% if hours > 26 %}{% assign stale_backups = stale_backups | plus: 1 %}{% endif %}{% endfor %}{% endfor %}
-{% assign lg_cap = 8 %}{% assign sm_cap = 7 %}
+{% assign lg_cap = 7 %}{% assign sm_cap = 7 %}
 <div class="ds"><div class="ds-page svc">
   <header class="ds-head"><h1 class="ds-title">Services</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
   <main class="ds-body{% if failing == 0 %} ok{% endif %}">

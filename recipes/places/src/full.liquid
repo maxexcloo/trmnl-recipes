@@ -5,9 +5,9 @@
 {% else %}
   {% assign day = 'now' | date: '%j' | plus: 0 %}{% assign pick = day | modulo: items.size %}{% assign site = items[pick] %}
   {% assign src = site.artwork.landscape | default: site.artwork.wide | prepend: 'https://raw.githubusercontent.com/michaelkurath/TRMNL-BUILT/main/' %}
-  {% assign what = site.name %}{% assign where = site.location %}{% if site.year %}{% assign where = where | append: ' · ' | append: site.year %}{% endif %}
+  {% assign what = site.name %}{% assign where = site.location %}
 {% endif %}
 <div class="ds"><div class="md crop">
   <img class="md-img image-dither" src="{{ src | escape }}" alt="">
-  <div class="md-col"><p class="md-cap"><span>{{ what | escape }}</span>{% if where %}<span>{{ where | escape }}</span>{% endif %}</p></div>
+  <div class="md-col"><p class="md-cap"><span>{{ what | escape }}</span>{% if where %}<span>{{ where | escape }}</span>{% if site.year %}<span>{{ site.year }}</span>{% endif %}{% endif %}</p></div>
 </div></div>

@@ -60,7 +60,7 @@
       {% assign r = routes[call] %}{% assign cities = r.from_city.size | plus: r.to_city.size %}
       <div class="row flight">
         <b>{{ call }}</b><span>{{ f[0] | minus: 100000 | divided_by: 10.0 | round: 1 }} km</span>
-        <span class="sm route">{% if r and cities > 16 %}{{ r.from | escape }} → {{ r.to | escape }}{% elsif r %}<span class="city">{{ r.from_city | escape }} → {{ r.to_city | escape }}</span><span class="code">{{ r.from | escape }} → {{ r.to | escape }}</span>{% else %}{{ airline | default: '—' }}{% endif %}</span>
+        <span class="sm route">{% if r and cities > 13 %}{{ r.from | escape }} → {{ r.to | escape }}{% elsif r %}<span class="city">{{ r.from_city | escape }} → {{ r.to_city | escape }}</span><span class="code">{{ r.from | escape }} → {{ r.to | escape }}</span>{% else %}{{ airline | default: '—' }}{% endif %}</span>
         <span class="sm">{% if s[7] %}{% if th > 0 %}{{ th }},{% if tr < 10 %}00{% elsif tr < 100 %}0{% endif %}{{ tr }}{% else %}{{ ft }}{% endif %} ft{% else %}—{% endif %}{% if vr > 1 %} ↑{% elsif vr < -1 %} ↓{% endif %}</span>
       </div>{% endfor %}
     </div>{% endif %}

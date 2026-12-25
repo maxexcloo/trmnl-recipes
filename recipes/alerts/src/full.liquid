@@ -1,21 +1,29 @@
 <style>
 .alerts .ds-body{grid-template-rows:minmax(0,1fr) auto auto}
-.alerts .warn{display:grid;gap:var(--gap);align-content:center}
-.alerts .warn > div{display:grid;gap:1.2cqh}
-.alerts .prose{line-height:1.3}
-@container (max-height:560px){.alerts .ds-body{grid-template-rows:1fr 1fr}.alerts .forecast{display:none}}
+.alerts .warn{display:grid;align-content:center;gap:1.2cqh}
+.alerts .warn b{font-size:min(var(--big),calc(88cqw / (var(--chars) * .62)));white-space:nowrap}
+.alerts .row{padding:0;line-height:1.1}
+.alerts .list b{font-size:var(--title)}
+.alerts .list i{font-style:normal}
+.alerts .stats{grid-auto-columns:auto;justify-content:space-between}
+.alerts .prose{line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines);overflow:hidden}
+@container (max-height:560px){.alerts .ds-body{grid-template-rows:1fr 1fr}.alerts .forecast,.alerts .list i{display:none}}
 </style>
-{% assign warnings = IDX_0.attributes.warnings | sort_natural: 'short_title' %}
+{% comment %} Active warnings as "expiry~name", soonest first. The name is the first paragraph of the title. {% endcomment %}
+{% assign now = 'now' | date: '%s' | plus: 0 %}{% assign keys = '' %}
+{% for w in IDX_0.attributes.warnings %}{% assign name = w.short_title | default: w.title | split: '</p>' | first | strip_html | strip %}{% assign until = w.expiry_time | date: '%s' | plus: 0 %}{% assign tag = '~' | append: name | append: '|' %}
+  {% unless name == '' or until <= now or w.phase == 'cancelled' or keys contains tag %}{% assign keys = keys | append: until | append: tag %}{% endunless %}{% endfor %}
+{% assign warnings = keys | split: '|' | sort %}
 {% assign aqi = IDX_2.state %}{% if aqi == 'unavailable' or aqi == 'unknown' %}{% assign aqi = nil %}{% endif %}
 <div class="ds"><div class="ds-page alerts">
   <header class="ds-head"><h1 class="ds-title">Alerts</h1><span class="ds-date">{{ 'now' | date: '%A %-d %B' }}</span></header>
   <main class="ds-body">
     {% if warnings.size > 0 %}
     <section class="blk blk-bare">
-      <div class="warn">{% for w in warnings %}
-        <div><b class="{% if warnings.size > 1 %}val{% else %}big{% endif %}">{{ w.short_title | escape }}</b>
-        <span class="sm">Until {{ w.expiry_time | date: '%s' | date: '%a %-d %b %H:%M' }}</span></div>{% endfor %}
-      </div>
+      {% if warnings.size == 1 %}{% assign f = warnings[0] | split: '~' %}<div class="warn" style="--chars:{{ f[1].size }}"><b>{{ f[1] | escape }}</b><span class="sm">Until {{ f[0] | plus: 0 | date: '%a %-d %b %H:%M' }}</span></div>
+      {% else %}<div class="list">{% for w in warnings limit: 4 %}{% assign f = w | split: '~' %}
+        <div class="row">{% if forloop.index == 4 and warnings.size > 4 %}<b>+{{ warnings.size | minus: 3 }} More</b>{% else %}<b>{{ f[1] | escape }}</b>{% if f[0] != previous %}<span class="sm"><i>Until </i>{{ f[0] | plus: 0 | date: '%a %-d %b %H:%M' }}</span>{% endif %}{% endif %}</div>{% assign previous = f[0] %}{% endfor %}
+      </div>{% endif %}
     </section>
     {% else %}
     <section class="blk blk-bare"><b class="big empty">No Warnings</b></section>
@@ -29,7 +37,7 @@
       </div>
     </section>
     {% if IDX_1.attributes.extended_text != blank %}
-    <section class="blk forecast"><h2 class="lbl">Forecast</h2><p class="prose">{{ IDX_1.attributes.extended_text | escape }}</p></section>
+    <section class="blk forecast"><h2 class="lbl">Forecast</h2><p class="prose" style="--lines:{{ 6 | minus: warnings.size | at_most: 5 | at_least: 2 }}">{{ IDX_1.attributes.extended_text | escape }}</p></section>
     {% endif %}
   </main>
   <footer class="ds-foot">{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</footer>

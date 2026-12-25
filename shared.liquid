@@ -2,11 +2,11 @@
 /* Mi Casa Pixel: see STYLE.md. Every size on every screen comes from these tokens. */
 @font-face{font-family:"Departure Mono";src:url(https://cdn.jsdelivr.net/gh/rektdeckard/departure-mono@v1.500/public/assets/DepartureMono-Regular.woff2) format("woff2")}
 .ds{width:100%;height:100%;container-type:size;background:#fff}
-.ds > *{--pad:2.6cqh;--gap:1.8cqh;--title:4cqh;--label:2.8cqh;--body:3.4cqh;--small:2.6cqh;--value:6.5cqh;--big:8.5cqh;--hero:18cqh;
+.ds > *{--pad:2.6cqh;--gap:1.8cqh;--title:4.8cqh;--label:3.4cqh;--body:4.1cqh;--small:3.2cqh;--value:6.5cqh;--big:8.5cqh;--hero:18cqh;
   --frame:max(2px,.25cqh);--shadow:max(3px,.7cqh);--cy:1.4cqh;--cx:1.8cqh;--friend:8cqh;--rule:max(2px,.2cqh) solid #929292;
   position:relative;box-sizing:border-box;width:100%;height:100%;overflow:hidden;color:#000;
   font:400 var(--body)/1.2 "Departure Mono",monospace;font-variant-numeric:tabular-nums}
-@container (max-height:560px){.ds > *{--pad:3cqh;--gap:2cqh;--title:5.4cqh;--label:4.4cqh;--body:5.2cqh;--small:4.2cqh;--value:8.5cqh;--big:12cqh;--hero:24cqh;
+@container (max-height:560px){.ds > *{--pad:3cqh;--gap:2cqh;--title:6.2cqh;--label:5cqh;--body:6cqh;--small:4.9cqh;--value:8.5cqh;--big:12cqh;--hero:24cqh;
   --cy:1.6cqh;--cx:2.2cqh;--friend:10cqh}}
 :where(.ds) *,:where(.ds) *::before,:where(.ds) *::after{box-sizing:border-box}
 :where(.ds) :where(h1,h2,h3,p,dl,dt,dd,ul,ol,li,figure,b){margin:0;padding:0;font:inherit;list-style:none}
@@ -39,9 +39,9 @@
 .stat{display:grid;gap:.6cqh;min-width:0}.stat > *{white-space:nowrap}
 
 /* List: rows of name and value, ruled between, spread over the card. */
-.list{display:grid;align-content:space-evenly;min-height:0}
-.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:2cqh;padding:.7cqh 0}
-.row + .row{border-top:var(--rule)}.row > *{white-space:nowrap}
+.list{display:grid;grid-auto-rows:1fr;min-height:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:baseline;column-gap:2cqh;padding:.7cqh 0}
+.row + .row{border-top:var(--rule)}.row > *{white-space:nowrap}.row > :first-child{overflow:hidden;text-overflow:ellipsis}
 
 /* Sprites and the friend (placed by the script below). */
 .sprite{display:block;height:100%;width:auto;image-rendering:pixelated;shape-rendering:crispEdges}
@@ -53,10 +53,12 @@
 .md-img{display:block;object-fit:contain}
 .md-col{min-width:0}
 .md-words{display:grid;align-content:center;gap:1.6cqh;min-height:0}
-.md-name{font-size:var(--big);line-height:1.05;text-wrap:balance}
-.md-text{line-height:1.3}
-.md-cap{font-size:var(--small)}
-.md-cap span{white-space:nowrap}
+.md-name,.md-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;overflow-wrap:anywhere}
+.md-name{font-size:var(--big);line-height:1.1}
+.md-text{line-height:1.3;-webkit-line-clamp:7}
+.md-cap{font-size:var(--small);display:flex;min-width:0}
+.md-cap span{white-space:pre;flex:none;max-width:100%}
+.md-cap span:first-child{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .md-fill .md-cap span + span::before,.md-wide .md-cap span + span::before{content:" · "}
 .md-fill .md-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .md-fill .md-cap{position:absolute;background:#fff;border:var(--frame) solid #000;box-shadow:var(--shadow) var(--shadow) 0 #000;padding:.8cqh 1.4cqh}
@@ -65,14 +67,16 @@
 .md-side .md-col{grid-column:2;grid-row:1;padding:var(--pad);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:var(--gap)}
 .md-side .md-img{grid-column:1;grid-row:1;height:100%;width:auto;max-width:62cqw;aspect-ratio:var(--r)}
 .md-side.crop .md-img{object-fit:cover}
-.md-side .md-name{font-size:var(--value)}
-.md-side .md-cap{grid-row:2;display:grid;gap:.6cqh;justify-items:end;text-align:right}
-.md-side .md-cap span:first-child{font-size:var(--body)}
+.md-side .md-name{font-size:var(--value)}.md-side .md-name.long{font-size:var(--title);-webkit-line-clamp:6}
+.md-side .md-cap{grid-row:2;display:grid;grid-template-columns:minmax(0,1fr);gap:.6cqh;justify-items:end;text-align:right}
+.md-side .md-cap span:first-child{font-size:var(--body);white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.md-side.gap .md-img{padding:var(--pad)}
 .md-wide{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:var(--gap);padding:var(--pad)}
 .md-wide .md-col{display:contents}
 .md-wide .md-img{grid-row:1;width:100%;height:100%;min-height:0}
 .md-wide .md-words{grid-row:2;grid-column:1;justify-self:start}
-.md-wide .md-name{font-size:var(--body)}
+.md-wide .md-name{font-size:var(--body);-webkit-line-clamp:1;overflow-wrap:normal;word-break:break-all}
+.md-wide .md-words + .md-cap{grid-row:3}
 .md-wide .md-cap{grid-row:2;grid-column:1;justify-self:end;align-self:end}
 </style>
 <script>
@@ -133,8 +137,15 @@ document.addEventListener('DOMContentLoaded', function () {
     function fit() {
       var r = img.naturalWidth / img.naturalHeight, panel = md.clientWidth / md.clientHeight;
       var crop = md.classList.contains('crop'), words = md.querySelector('.md-words');
-      md.classList.add(crop && !words && r > panel * .7 && r < panel * 1.4 ? 'md-fill' : r > panel * (words ? 1.15 : .9) ? 'md-wide' : 'md-side');
+      md.classList.add(crop && !words && r > panel * .7 && r < panel * 1.4 ? 'md-fill' : r > panel * (words ? 1.1 : .9) ? 'md-wide' : 'md-side');
       md.style.setProperty('--r', r);
+      var name = md.querySelector('.md-name'); if (name) name.classList.toggle('long', name.textContent.length > 40);
+      // A caption stays on one line: drop a third detail first, then shorten the title and keep the credit.
+      document.fonts.ready.then(function () { var cap = md.querySelector('.md-cap'), first = cap && cap.firstElementChild;
+        if (!first || md.classList.contains('md-side')) return;
+        function cut() { return first.scrollWidth > first.clientWidth; }
+        while (cut() && cap.children.length > 2) cap.lastElementChild.remove();
+        while (cut() && first.textContent.length > 2) first.textContent = first.textContent.slice(0, -2).trimEnd() + '…'; });
     }
     if (img.complete && img.naturalWidth) fit(); else img.addEventListener('load', fit);
   });
@@ -160,10 +171,10 @@ document.addEventListener('DOMContentLoaded', function () {
     ctx.drawImage(src, (w - dw) / 2, (h - dh) / 2, dw, dh);
     var d = ctx.getImageData(0, 0, w, h), p = d.data, n = w * h, g = new Float32Array(n), hist = new Uint32Array(256), i, x, y;
     for (i = 0; i < n; i++) { g[i] = 0.299 * p[i * 4] + 0.587 * p[i * 4 + 1] + 0.114 * p[i * 4 + 2]; hist[Math.round(g[i])]++; }
-    // Levels from the image itself: its 2nd and 98th percentiles become black and white (at least 96 apart, so flat
+    // Levels from the image itself: its 2nd and 98th percentiles become black and white (at least 48 apart, so flat
     // images are not blown out), near-white snaps to paper, and a slight midtone lift because e-paper prints dark.
     function pct(f) { for (var v = 0, sum = 0; v < 256; v++) { sum += hist[v]; if (sum >= n * f) return v; } return 255; }
-    var lo = pct(0.02), hi = Math.max(pct(0.98), lo + 96);
+    var lo = pct(0.02), hi = Math.max(pct(0.98), lo + 48);
     for (i = 0; i < n; i++) { var t = Math.pow(Math.max(0, Math.min(1, (g[i] - lo) / (hi - lo))), 0.85); g[i] = t > 0.93 ? 255 : 255 * t; }
     // Unsharp mask (3×3 box blur, amount 0.6) to keep edges crisp after dithering.
     var b = new Float32Array(n);

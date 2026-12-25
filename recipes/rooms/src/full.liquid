@@ -3,8 +3,9 @@
 .rooms .col{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:calc(var(--gap) + var(--shadow));min-height:0}
 .rooms .air .row{grid-template-columns:minmax(0,1fr) auto auto;column-gap:4cqh}
 .rooms .air .row > :not(:first-child){text-align:right}
+.rooms .row{padding:.2cqh 0;line-height:1.1}
 .rooms .shut{place-self:center start}
-@container (max-height:560px){.rooms .minor,.rooms .closed{display:none}.rooms .shut{font-size:var(--body)}}
+@container (max-height:560px){.rooms .ds-body{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.rooms .air .row{column-gap:2.4cqh}.rooms .minor,.rooms .closed{display:none}.rooms .shut{font-size:var(--body)}}
 </style>
 {% assign hour = 'now' | date: '%H' | plus: 0 %}
 {% assign settings = trmnl.plugin_settings.custom_fields_values %}

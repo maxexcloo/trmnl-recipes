@@ -26,7 +26,8 @@ and interface greys stay on the even 8-step grid.
   another year); Title Case for short labels and status text ("Updated 18:30").
 - Every size comes from the type tokens in `shared.liquid` (small panels
   are 560px tall or less: PaperS3 and E1001). No wrapping except prose; no
-  truncation: size or choose content to fit, and show less on smaller panels.
+  truncation except an ellipsis on long titles, captions and prose: size or
+  choose content to fit, and show less on smaller panels.
 - No wasted space and no duplicated information; one hero value per card.
 - Icons only where they carry data (weather conditions, moon phase); never as
   decoration beside labels.
@@ -77,7 +78,8 @@ Image screen:
 </div></div>
 ```
 
-`crop` marks a photo (may fill the screen); omit for artwork. `.md-words` is
+`crop` marks a photo (may fill the screen); omit for artwork. `gap` keeps a
+framed image off the edges. `.md-words` is
 optional. The script picks `md-fill`, `md-side` or `md-wide` from aspect ratio.
 
 Sprites live in `shared.liquid`: `{% render 'sprite_owl', cls: 'friend' %}`

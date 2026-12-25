@@ -1,6 +1,6 @@
-{% comment %} Alternates daily between the Unsplash photo (IDX_0) and Wikimedia's picture of the day (IDX_1). {% endcomment %}
+{% comment %} Alternates daily between National Geographic's photo (IDX_0) and Wikimedia's picture of the day (IDX_1). {% endcomment %}
 {% assign odd = 'now' | date: '%j' | plus: 0 | modulo: 2 %}{% assign pic = IDX_1.query.pages[0].imageinfo[0] %}
-{% if odd == 0 and IDX_0.image_url or pic == nil %}
+{% if pic == nil or odd == 0 and IDX_0.image_url %}
   {% assign src = IDX_0.image_url %}{% assign what = IDX_0.title %}{% assign who = IDX_0.author %}
 {% else %}
   {% assign src = pic.thumburl | split: '?' | first %}{% assign what = pic.extmetadata.ObjectName.value | strip_html | split: ' -- ' | first %}

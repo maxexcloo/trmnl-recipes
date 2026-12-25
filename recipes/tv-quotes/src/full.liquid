@@ -9,7 +9,7 @@
 {% else %}
   {% assign name = IDX_1.character %}{% assign line = IDX_1.quote %}{% assign show = 'The Office' %}{% assign src = IDX_1.character_avatar_url %}
 {% endif %}
-<div class="ds"><div class="md{% unless simpsons %} crop{% endunless %}">
+<div class="ds"><div class="md{% if simpsons %} gap{% else %} crop{% endif %}">
   {% if src %}<img class="md-img image-dither" src="{{ src | escape }}" alt="">{% endif %}
   <div class="md-col"><div class="md-words"><h2 class="md-name">{{ name | escape }}</h2>{% if line %}<p class="md-text">“{{ line | escape }}”</p>{% endif %}</div>
     <p class="md-cap"><span>{{ show }}</span></p></div>

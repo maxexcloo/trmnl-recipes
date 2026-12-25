@@ -8,8 +8,8 @@ variables:
     state: "1"
     attributes:
       warnings:
-        - short_title: Flood Watch
-          expiry_time: "2026-01-01T09:00:00+00:00"
+        - title: "<p>Severe Thunderstorm Warning</p> <p>for HEAVY RAINFALL</p>"
+          expiry_time: "2099-01-01T09:00:00+00:00"
   IDX_1:
     state: rainy
     attributes:
