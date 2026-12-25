@@ -1001,7 +1001,7 @@ const tighten = () => {
 const fitRows = () => {
   const box = one(".rows"), items = all(".row", box), num = has("num"), wide = W > 1000, count = "count" in box.dataset;
   const row = (html, cls = "") => { const e = document.createElement("p"); e.className = "row " + cls; e.innerHTML = html; return e; };
-  const few = (style === "grain" || style === "op") && num && items.length <= (wide ? 4 : 3) && items.every((r) => (one("i", r)?.textContent.length || 0) < 9);
+  const few = (style === "grain" || style === "op") && num && items.length <= (wide ? 4 : 3) && items.every((r) => (one("i", r)?.textContent.length || 0) < 9 && (style !== "op" || wide || one("b", r).textContent.length < 10));
   const columns = (style === "edit" || style === "bold") && num, stacked = style === "soft" && num;
   if (few || columns || stacked) {
     const n = columns && (!wide || style === "bold") ? 3 : 4;
