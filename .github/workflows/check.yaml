@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
   group: check-${{ github.ref }}
 
 jobs:
@@ -58,3 +58,9 @@ jobs:
           gh release view recipes > /dev/null 2>&1 ||
             gh release create recipes --title Recipes --notes "The current version of every recipe, ready to import into LaraPaper."
           gh release upload recipes dist/*.zip --clobber
+          existing=$(gh release view recipes --json assets --jq '.assets[].name' | grep '\.zip$' || true)
+          for asset in $existing; do
+            if [ ! -f "dist/$asset" ]; then
+              gh release delete-asset recipes "$asset" --yes
+            fi
+          done

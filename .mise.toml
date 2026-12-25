@@ -1,3 +1,42 @@
+# Checks
+[tasks.check]
+depends = ["check:base", "check:recipes"]
+description = "Run All Checks"
+
+[tasks."check:recipes"]
+description = "Check Recipe Scripts, Symlinks, IDs & README Links"
+run = '''
+python3 - <<'PY'
+import pathlib, re, subprocess, sys
+
+root = pathlib.Path(".")
+for js in sorted([root / "home-assistant.js", *root.glob("recipes/*/src/*.js")]):
+    if js.is_file():
+        subprocess.run(["node", "--check", str(js)], check=True)
+
+recipes = sorted(p.name for p in (root / "recipes").iterdir() if p.is_dir())
+ids = {}
+for slug in recipes:
+    src = root / "recipes" / slug / "src"
+    for entry in src.iterdir():
+        if entry.is_symlink() and not entry.resolve().exists():
+            sys.exit(f"Broken symlink: {entry}")
+    settings = (src / "settings.yml").read_text()
+    match = re.search(r"^id:\s*(\S+)", settings, re.MULTILINE)
+    if not match:
+        sys.exit(f"Missing id in {src / 'settings.yml'}")
+    recipe_id = match.group(1)
+    if recipe_id in ids:
+        sys.exit(f"Duplicate recipe id {recipe_id}: {ids[recipe_id]} and {slug}")
+    ids[recipe_id] = slug
+
+readme = (root / "README.md").read_text()
+linked = sorted(set(re.findall(r"/releases/download/recipes/([^/]+)\.zip\)", readme)))
+if linked != recipes:
+    sys.exit(f"README links {linked} do not match recipes {recipes}")
+PY
+'''
+
 # Operations
 [tasks.build]
 description = "Build An Importable Zip Of Every Recipe"
