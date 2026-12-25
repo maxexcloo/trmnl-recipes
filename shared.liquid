@@ -698,7 +698,7 @@ const addArt = async (box, w, h, name, key, { dark, cap }) => {
   else if (style === "grain" || style === "dot") {
     const canvas = document.createElement("canvas");
     box.append(canvas);
-    if (style === "grain") glow(canvas, w, h, key, cap, name === "moon" ? +poster.dataset.phase || 0 : null); else await dots(canvas, box.clientWidth, name, dark ? "#fff" : "#000");
+    if (style === "grain") glow(canvas, w, h, key, name === "moon" ? 0.46 : cap, name === "moon" ? +poster.dataset.phase || 0 : null); else await dots(canvas, box.clientWidth, name, dark ? "#fff" : "#000");
   }
 };
 const artBox = (cls = "art") => Object.assign(document.createElement("div"), { className: cls });
