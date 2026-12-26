@@ -11,7 +11,7 @@
 {% assign week_pct = dow | minus: 1 | plus: day_frac | times: 100.0 | divided_by: 7 %}
 {% assign day_pct = day_frac | times: 100.0 %}
 {% assign days_left = days_in_year | minus: doy %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'dot' }}" data-art="year">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'dot' }}" data-art="year" data-day="{{ doy }}" data-days="{{ days_in_year }}">
   <p class="kick">{{ year }}</p>
   <h1 class="big">{{ year_pct | floor }}%</h1>
   <p class="sub">{% if days_left == 0 %}Last day{% elsif days_left == 1 %}1 day left{% else %}{{ days_left }} days left{% endif %}</p>
@@ -21,3 +21,110 @@
     <p class="row"><b>Day</b><i>{{ day_pct | floor }}%</i></p>
   </div>
 </main>
+<script>
+window.designs = {
+  // A square for every day, darkening through the year.
+  "365-greys": {
+    fonts: "DM+Serif+Display&family=Literata:wght@600",
+    draw: ({ kick, big, day, days }, { W, grey, line, shade }) => {
+      let cols = Math.ceil(Math.sqrt((days * (W - 60)) / 424));
+      while (days % cols && days % cols < 4) cols++;
+      const rows = Math.ceil(days / cols), w = (W - 60) / cols, h = Math.min(w, 424 / rows), left = days - day;
+      const tone = (x, y) => { const cx = Math.floor(x / w), cy = Math.floor(y / h), i = cy * cols + cx; return i >= day || x - cx * w > w - 4 || y - cy * h > h - 4 ? 1 : 0.84 - (0.84 * i) / days; };
+      return `${shade(30, 30, W - 60, h * rows, tone)}
+        ${Array.from({ length: left }, (_, k) => { const i = +day + k; return `<rect x="${31.5 + (i % cols) * w}" y="${31.5 + Math.floor(i / cols) * h}" width="${w - 7}" height="${h - 7}" fill="none" stroke="${left > 60 ? grey(0.6) : "#000"}" stroke-width="3"/>`; }).join("")}
+        ${line(26, 666, big, W * 0.45, 230, "DM Serif Display")}${line(W - 30, 580, left ? `${left} day${left > 1 ? "s" : ""}` : "The last day", W * 0.46, 118, "DM Serif Display", { at: "end" })}${line(W - 30, 666, `of ${kick}${left ? " left" : ""}`, W * 0.46, 78, "600 Literata", { at: "end", fill: grey(0.3) })}`;
+    },
+  },
+  // How far through, how long to go and a bar.
+  glance: {
+    fonts: "Anton&family=Archivo+Black",
+    draw: ({ kick, big, day, days }, { W, line }) => {
+      const left = days - day, x = 30 + ((W - 60) * day) / days, bar = (x1, x2, dark) => `<svg x="${x1}" y="484" width="${x2 - x1}" height="188" viewBox="${x1} 484 ${x2 - x1} 188">${dark ? `<rect x="${x1}" y="484" width="${x2 - x1}" height="188"/>` : ""}${line(62, 630, kick, W * 0.4, 146, "Anton", { fill: dark ? "#fff" : "#000" })}</svg>`;
+      return `${line(24, 430, big, W * 0.6, 460, "Anton")}${left ? line(W - 30, 244, `${left}`, W * 0.29, 250, "Anton", { at: "end" }) : ""}${line(W - 30, 344, left === 1 ? "day" : left ? "days" : "Last", W * 0.26, 100, "Archivo Black", { at: "end" })}${line(W - 30, 430, left ? "left" : "day", W * 0.26, 100, "Archivo Black", { at: "end" })}
+        ${bar(30, W - 30)}${day > 0 ? bar(30, x, true) : ""}<rect x="34" y="488" width="${W - 68}" height="180" fill="none" stroke="#000" stroke-width="8"/>`;
+    },
+  },
+  // A pencil worn down a little every day.
+  "pencil-stub": {
+    fonts: "Anton&family=Archivo+Black&family=Barlow+Condensed:wght@700",
+    draw: ({ kick, big, sub, day, days }, { W, line }) => {
+      const end = W - 128, done = day / days, tip = 34 + (end - 150) * done, months = [...Array(12)].map((_, i) => [22 + ((i + 0.5) * (end - 150)) / 12, "JFMAMJJASOND"[i]]).filter(([x]) => x < tip - 18);
+      let wave = "M34 610"; for (let x = 34; x < Math.min(Math.max(tip + 40, 120), W - 340); x += 12) wave += `L${x} ${(618 - 17 * Math.sin((x - 34) / 24)).toFixed(1)}`;
+      return `${line(24, 326, big, W * 0.56, 370, "Anton")}${line(W - 30, 170, "used up", W * 0.36, 160, "Anton", { at: "end" })}${line(W - 30, 316, sub.replace(/ of the year/, ""), W * 0.36, 160, "Anton", { at: "end" })}
+        <path d="M34 396H${end}M34 540H${end}" stroke="#000" stroke-width="7" stroke-linecap="round" stroke-dasharray="4 20"/>${months.map(([x, m]) => line(x, 500, m, 80, 88, "700 Barlow Condensed", { at: "middle" })).join("")}
+        <g stroke="#000" stroke-width="8" stroke-linejoin="round" fill="#fff"><path d="M${tip + 82} 398H${end}V538H${tip + 82}L${tip} 468z"/><path d="M${tip + 82} 398L${tip} 468L${tip + 82} 538"/><rect x="${end - 24}" y="392" width="54" height="152"/></g>
+        <path d="M${tip + 34} 439L${tip} 468L${tip + 34} 497z"/><path d="M${tip + 82} 445H${end - 24}V491H${tip + 82}z"/><path d="M${end - 9} 394v148M${end + 14} 394v148" stroke="#000" stroke-width="6"/><rect x="${end + 30}" y="398" width="68" height="140" rx="26"/>
+        <path d="${wave}" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>${line(W - 30, 672, kick, W * 0.4, 96, "Archivo Black", { at: "end" })}`;
+    },
+  },
+  // A pixel climber, as far up the mountain as the year.
+  "the-climb": {
+    fonts: "Jersey+15",
+    draw: ({ big, sub, rows, day, days }, { W, line, sprite }) => {
+      const S = "Jersey 15", halo = { extra: 'stroke="#fff" stroke-width="20" stroke-linejoin="round" paint-order="stroke"' }, path = [[30, 226], [96, 206], [70, 186], [130, 168], [104, 150], [150, 132], [126, 116], [160, 98], [146, 82], [166, 66], [160, 54], [168, 40]];
+      const steps = path.slice(1).flatMap(([x, y], i) => { const [a, b] = path[i], n = Math.floor(Math.hypot(x - a, y - b) / 6); return Array.from({ length: n }, (_, k) => [Math.floor(a + ((x - a) * k) / n) + 52, Math.floor(b + ((y - b) * k) / n)]); }), at = Math.min(steps.length - 1, Math.floor((steps.length * (day - 1)) / days));
+      const climber = ["  ### ", " #.## ", "  ### ", " #### ", "###.##", " ####.", " # #  ", "## ## "].flatMap((row, y) => [...row].map((ch, x) => (ch === "#" ? `M${steps[at][0] - 7 + x * 2} ${steps[at][1] - 13 + y * 2}h2v2h-2z` : ""))).join("");
+      const w = Math.min(230, (W - 340) / 3 - 14);
+      return `${sprite("data:image/png;base64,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", (W - 1248) / 2, 0, 1248, 702)}
+        <g transform="translate(${(W - 1248) / 2} 0) scale(3)" shape-rendering="crispEdges">${steps.map(([x, y], i) => `<path d="M${x - 1} ${y - 1}h4v4h-4z" fill="${i < at ? "#fff" : "#000"}"/><path d="M${x} ${y}h2v2h-2z" fill="${i < at ? "#000" : "#fff"}"/>`).join("")}<path d="${climber}" stroke="#fff" stroke-width="2"/><path d="${climber}"/></g>
+        ${line(34, 178, big, W * 0.4, 230, S, halo)}${line(W - 34, 106, sub.replace(/ of the year/, ""), W * 0.36, 120, S, { at: "end", ...halo })}
+        ${rows.slice(0, 3).map((row, i) => { const x = W - 36 - (3 - i) * (w + 14) + 14; return `<rect x="${x + 6}" y="548" width="${w}" height="130"/><rect x="${x + 3}" y="545" width="${w - 6}" height="124" fill="#fff" stroke="#000" stroke-width="6"/>${line(x + 20, 590, row.name, w - 36, 54, S)}${line(x + 20, 658, row.value, w - 36, 88, S)}`; }).join("")}`;
+    },
+  },
+  // A bar for every day so far.
+  barcode: {
+    fonts: "Anton&family=Archivo+Black",
+    draw: ({ kick, big, sub, day, days }, { W, grey, line }) => {
+      const step = (W - 64) / days, from = [31, days - 337, 31, 30, 31, 30, 31, 31, 30, 31, 30].reduce((all, n) => [...all, all.at(-1) + n], [0]);
+      return `${Array.from({ length: +days }, (_, i) => { const x = (30 + i * step).toFixed(1), month = from.includes(i); return i < day ? (month ? `<rect x="${x}" y="28" width="${step * 2.6}" height="444"/>` : (i * 7919) % 5 < 3 ? `<rect x="${x}" y="28" width="${(step * ((i * 31) % 3 ? 0.68 : 1.25)).toFixed(1)}" height="396"/>` : "") : month ? `<rect x="${x}" y="28" width="3" height="444"/>` : (i * 7919) % 5 < 2 ? `<rect x="${x}" y="28" width="1.6" height="396" fill="${grey(0.7)}"/>` : ""; }).join("")}
+        ${from.map((start, i) => line(30 + start * step + step * 2.6 + 7, 472, "JFMAMJJASOND"[i], 60, 46, "Archivo Black")).join("")}
+        ${line(24, 674, big, W * 0.44, 214, "Anton")}${line(W - 30, 578, kick, W * 0.44, 96, "Archivo Black", { at: "end" })}${line(W - 30, 670, sub.replace(/ of the year/, ""), W * 0.46, 84, "Archivo Black", { at: "end" })}`;
+    },
+  },
+  // A tree that grows a ring each week, inside the bark it will reach.
+  "tree-rings": {
+    fonts: "Alfa+Slab+One&family=Archivo:wght@800&family=Barlow+Condensed:wght@700",
+    draw: ({ big, sub, rows, day, days }, { W, grey, line, random }) => {
+      const cx = W < 1000 ? 322 : 336, cy = 351, next = random(9), weeks = Math.max(1, Math.ceil(day / 7)), size = (n) => 10 + n * (W < 1000 ? 5.15 : 5.4);
+      const ring = (r, k) => { let d = ""; for (let a = 0; a < 360; a += 4) { const t = (a * Math.PI) / 180, q = r * (1 + 0.045 * Math.sin(t * 2 + 0.5) + 0.03 * Math.sin(t * 3 + k * 0.2) + 0.012 * Math.sin(t * 7 + k)); d += `${a ? "L" : "M"}${(cx + q * Math.cos(t)).toFixed(1)} ${(cy + q * Math.sin(t)).toFixed(1)}`; } return d + "z"; };
+      const r = size(weeks - 1), x = W < 1000 ? 672 : 700, w = W - x - 30, wide = w > 400;
+      return `${weeks < 50 ? `<path d="${ring(size(56), 12)}" fill="none" stroke="${grey(0.6)}" stroke-width="6" stroke-dasharray="4 18" stroke-linecap="round"/>` : ""}<path d="${ring(r + 24, 12)}"/><path d="${ring(r + 7, 12)}" fill="#fff"/>
+        ${Array.from({ length: weeks }, (_, i) => `<path d="${ring(size(i), i / 4)}" fill="none" stroke="#000" stroke-width="${i % 13 === 12 ? 6 : (1.6 + next() * 1.8).toFixed(1)}"/>`).join("")}
+        ${weeks > 12 ? `<path d="M${cx + 20} ${cy - 6}L${cx + r + 22} ${cy - r * 0.11}L${cx + r + 26} ${cy + r * 0.07}z"/><path d="M${cx - r * 0.2} ${cy + r * 0.1}L${cx - r * 0.64} ${cy + r * 0.52}" stroke="#000" stroke-width="7"/>` : ""}
+        ${line(W - 30, wide ? 190 : 150, big, w, 220, "Alfa Slab One", { at: "end" })}${line(W - 30, wide ? 282 : 226, sub.replace(/ of the year/, ""), w, 92, "700 Barlow Condensed", { at: "end" })}
+        ${rows.slice(0, 3).map((row, i) => { const y = (wide ? 326 : 270) + i * (wide ? 122 : 142); return `<path d="M${x} ${y}H${W - 30}" stroke="#000" stroke-width="6"/>${wide ? `${line(x, y + 86, row.name, w * 0.5, 66, "800 Archivo")}${line(W - 30, y + 90, row.value, w * 0.48, 88, "Alfa Slab One", { at: "end" })}` : `${line(W - 30, y + 48, row.name, w, 46, "800 Archivo", { at: "end" })}${line(W - 30, y + 122, row.value, w, 78, "Alfa Slab One", { at: "end" })}`}`; }).join("")}`;
+    },
+  },
+  // Needlework: one stitch a day, a new stitch each season.
+  sampler: {
+    fonts: "Jost:wght@600;700",
+    draw: ({ kick, big, sub, day, days }, { W, grey, line }) => {
+      const months = [31, days - 337, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], step = (W - 178) / 31, r = Math.min(19, step * 0.42);
+      const cross = (x, y, z) => `<path d="M${x - z} ${y - z}l${2 * z} ${2 * z}M${x + z} ${y - z}l${-2 * z} ${2 * z}" stroke="#000" stroke-width="${z / 2.2}"/>`;
+      const stitch = [
+        (x, y) => `<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x}" cy="${y}" r="${r * 0.36}" fill="#fff"/>`,
+        (x, y) => `<path d="M${x} ${y - r * 1.15}L${x + r * 1.15} ${y}L${x} ${y + r * 1.15}L${x - r * 1.15} ${y}z"/>`,
+        (x, y) => `<path d="M${x - r * 0.8} ${y - r * 0.8}l${r * 1.6} ${r * 1.6}M${x + r * 0.8} ${y - r * 0.8}l${-r * 1.6} ${r * 1.6}M${x} ${y - r}V${y + r}M${x - r} ${y}H${x + r}" stroke="${grey(0.3)}" stroke-width="${r * 0.36}"/>`,
+        (x, y) => `<circle cx="${x}" cy="${y}" r="${r * 0.78}" fill="none" stroke="#000" stroke-width="${r * 0.46}"/>`,
+      ];
+      let d = 0;
+      return `${line(30, 88, big, W * 0.3, 104, "700 Jost")}${line(W / 2, 84, kick, W * 0.24, 76, "600 Jost", { at: "middle", fill: grey(0.3) })}${line(W - 30, 84, sub.replace(/ of the year/, ""), W * 0.34, 76, "700 Jost", { at: "end" })}
+        ${months.map((n, m) => { const y = 142 + m * 45.5; return line(30, y + 15, "JanFebMarAprMayJunJulAugSepOctNovDec".substr(m * 3, 3), 110, 45, "600 Jost") + Array.from({ length: n }, (_, i) => { const x = +(148 + (i + 0.5) * step).toFixed(1); d++; return d < day ? stitch[m / 3 | 0](x, y) : d === +day ? `<rect x="${x - r * 1.25}" y="${y - r * 1.25}" width="${r * 2.5}" height="${r * 2.5}"/><circle cx="${x}" cy="${y}" r="${r * 0.5}" fill="#fff"/>` : `<circle cx="${x}" cy="${y}" r="3.6" fill="${grey(0.55)}"/>`; }).join(""); }).join("")}
+        ${Array.from({ length: Math.floor((W - 60) / 32) }, (_, i) => cross(30 + ((i + 0.5) * (W - 60)) / Math.floor((W - 60) / 32), 683, i % 2 ? 5 : 9)).join("")}`;
+    },
+  },
+  // A tortoise plodding to the finish.
+  animals: {
+    fonts: "Fredoka:wght@700&family=Chewy",
+    draw: ({ kick, big, day, days }, { W, line }) => {
+      const K = 'stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"', left = days - day, x = -276 + (W - 936 + 276) * (day / days);
+      return `${line(28, 226, big, W * 0.53, 270, "700 Fredoka")}${line(W - 30, 122, left ? `${left} day${left > 1 ? "s" : ""}` : "The last", W * 0.38, 126, "Chewy", { at: "end" })}${line(W - 30, 232, left ? "to go!" : "day!", W * 0.36, 112, "Chewy", { at: "end" })}
+        <rect y="634" width="${W}" height="68"/><path d="M20 670H${W}" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-dasharray="46 36"/>
+        <g transform="translate(${W - 936} 0)"><path d="M912 290V640" stroke="#000" stroke-width="12"/>${Array.from({ length: 12 }, (_, i) => ((Math.floor(i / 4) + i) % 2 ? "" : `<rect x="${790 + (i % 4) * 29}" y="${272 + Math.floor(i / 4) * 29}" width="29" height="29"/>`)).join("")}<rect x="790" y="272" width="116" height="87" fill="none" stroke="#000" stroke-width="5"/></g>
+        <g transform="translate(${x.toFixed(1)} 0)" fill="none" ${K}><path d="M700 560C770 560 740 430 790 400C850 370 890 420 870 470C850 510 800 500 790 560C780 600 720 590 700 560z" fill="#fff"/><circle cx="836" cy="430" r="6" fill="#000"/><path d="M822 462q14 14 28 2" stroke-width="7"/><path d="M790 468l-8 10M802 472l-8 10" stroke-width="4"/>
+          <path d="M370 560H470V634H390zM610 560H710L700 634H620z" fill="#fff"/><path d="M330 560L290 584" stroke-width="16"/><path d="M330 560C330 400 420 320 540 320S750 400 750 560z" fill="#000"/><path d="M400 536L446 424H634L682 536M446 424L488 340M634 424L592 340" stroke="#fff"/><path d="M330 562H750" stroke-width="22"/>${line(540, 526, kick, 190, 96, "700 Fredoka", { at: "middle", fill: "#fff", extra: 'stroke="none"' })}</g>`;
+    },
+  },
+};
+</script>

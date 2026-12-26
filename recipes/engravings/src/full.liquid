@@ -1,8 +1,66 @@
 {% assign art = data[0] %}{% assign maker = art.creators[0].description | split: ' (' | first %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="engravings">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="engravings" data-maker="{{ maker | escape }}" data-date="{{ art.creation_date | escape }}">
   <img data-src="{{ art.images.print.url | default: art.images.web.url | escape }}">
   <div class="cap">
     <h1 class="ttl">{{ art.title | escape }}</h1>
     <p class="sub">{% if maker != blank %}{{ maker | escape }}, {% endif %}{{ art.creation_date | escape }}</p>
   </div>
 </main>
+<script>
+window.designs = {
+  // Edge to edge, close enough to see the lines; trimmed by a quarter at most.
+  "close-up": {
+    fonts: "Archivo+Black&family=Archivo:wght@800&family=Anton",
+    draw: ({ photo, title, maker, date = "" }, { W, photo: print, line, block, width }) => {
+      if (!photo) return;
+      // Above or beside the black panel, whichever shows more; edges trim only to fill the space.
+      const a = photo.width / photo.height, place = (w, h) => (Math.max((a * h) / w, w / h / a) < 1.33 ? [w, h] : [Math.min(w, h * a), Math.min(h, w / a)]);
+      const white = { fill: "#fff" }, name = maker || title, fact = date, widest = (s, font) => Math.max(...s.split(" ").map((word) => width(word, font, 48) + 58));
+      const tight = (s, font) => Math.min(widest(s, font), widest(s, "Anton")), panel = Math.max(300, tight(name, "Archivo Black"), tight(fact, "800 Archivo"));
+      const above = place(W, 580), beside = place(W - panel, 702), side = beside[0] * beside[1] > above[0] * above[1], [w, h] = side ? beside : above;
+      // Long words take the narrow face.
+      const T = (side ? widest(name, "Archivo Black") > W - w : width(name, "Archivo Black", 58) > W - 60) ? "Anton" : "Archivo Black", S = side && widest(fact, "800 Archivo") > W - w ? "Anton" : "800 Archivo";
+      const shot = `<rect width="${W}" height="702"/>${print(photo, side ? 0 : (W - w) / 2, side ? (702 - h) / 2 : 0, w, h)}`, room = W - w - 56, size = Math.min(84, Math.max(50, (100 * room) / (width(fact, S) || 1)));
+      if (side) return `${shot}${block(w + 28, 34, name, room, 420, 130, T, { ...white, lead: 1.02 })}${block(w + 28, 466, fact, room + 1, 202, size, S, { ...white, lead: 1.06, align: "bottom" })}`;
+      if (h < 460) return `${shot}${block(30, h + 24, name, W - 60, 550 - h, 150, T, { ...white, lead: 1.02, align: "middle" })}${line(30, 668, fact, W - 60, 72, S, white)}`;
+      const mid = (702 + h) / 2, z = Math.min(100, (100 * (W - (fact ? 100 : 60))) / (width(name, T) + width(fact, S) * 0.85));
+      if (!fact || z >= 58) return `${shot}${line(30, mid + z * 0.35, name, W - 60, z, T, white)}${line(W - 30, mid + z * 0.35, fact, W, z * 0.85, S, { at: "end", ...white })}`;
+      return `${shot}${line(30, mid - 4, name, W - 60, 60, T, white)}${line(30, mid + 48, fact, W - 60, 46, S, white)}`;
+    },
+  },
+  // Held by photo corners on an album page.
+  "album-page": {
+    fonts: "Literata:wght@600",
+    draw: ({ photo, title, sub }, { W, grey, photo: print, block, width }) => {
+      if (!photo) return;
+      const T = "600 Literata", a = photo.width / photo.height, fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; };
+      const need = Math.max(...title.split(/\s+/).map((word) => width(word, T, 48)));
+      const under = fit(W - 108, 456), beside = fit(W - Math.max(420, need + 148), 594), side = beside[0] * beside[1] > under[0] * under[1], [w, h] = side ? beside : under, x = side ? 54 : (W - w) / 2, y = side ? (702 - h) / 2 : 44;
+      const corners = [[x - 26, y - 26, 0], [x + w + 26, y - 26, 90], [x + w + 26, y + h + 26, 180], [x - 26, y + h + 26, 270]].map(([cx, cy, turn]) => `<path transform="translate(${cx} ${cy}) rotate(${turn})" d="M-4 -4H76L-4 76z" fill="${grey(0.15)}" stroke="${grey(0.8)}" stroke-width="5"/>`).join("");
+      const page = `<rect width="${W}" height="702" fill="${grey(0.8)}"/><rect x="${x - 16}" y="${y - 16}" width="${w + 32}" height="${h + 32}" fill="#fff"/>${print(photo, x, y, w, h)}${corners}`, left = x + w + 58, room = W - left - 34;
+      if (side) return `${page}${block(left, 48, title, room, 370, 110, T, { lead: 1.06, align: "middle" })}<path d="M${left} 440h${Math.min(room, 160)}" stroke="#000" stroke-width="5"/>${block(left, 462, sub.replace(/, (?=[^,]*$)/, "\n"), room, 192, 64, T, { fill: grey(0.15) })}`;
+      const top = y + h + 34;
+      return `${page}${block(W / 2, top, title, W - 80, (sub ? 616 : 680) - top, 84, T, { at: "middle", lead: 1.02, align: "middle" })}${block(W / 2, 616, sub, W - 80, 70, 58, T, { at: "middle", fill: grey(0.15) })}`;
+    },
+  },
+  // Hung in a gallery after hours, under one spotlight.
+  "gallery-wall": {
+    fonts: "Literata:wght@600",
+    draw: ({ photo, title, sub }, { W, levels, grey, shade, photo: print, line, block, width }) => {
+      if (!photo) return;
+      const T = "600 Literata", a = photo.width / photo.height, fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; };
+      const need = Math.max(...title.split(/\s+/).map((word) => width(word, T, 48)));
+      const under = fit(W - 150, 432), beside = fit(W - Math.max(500, need + 248), 520), side = beside[0] * beside[1] > under[0] * under[1] * 1.05, [w, h] = side ? beside : under, x = side ? 78 : (W - w) / 2, y = side ? 62 + (520 - h) / 2 : 62 + (432 - h) / 2, cx = x + w / 2;
+      // The spotlight's cone fades out towards its edges.
+      const wall = shade(0, 0, W, 622, (px, py) => { const spread = w * 0.42 + 90 + py * 0.3, edge = Math.max(0, Math.min(1, (spread - Math.abs(px - cx)) / 110)); return 0.2 + 0.38 * edge * edge * (3 - 2 * edge); });
+      const frame = `<path d="M${cx} -6L${cx - w * 0.3} ${y - 40}M${cx} -6L${cx + w * 0.3} ${y - 40}" stroke="#000" stroke-width="5"/><rect x="${x - 44}" y="${y - 44}" width="${w + 88}" height="${h + 88}"/><rect x="${x - 32}" y="${y - 32}" width="${w + 64}" height="${h + 64}" fill="none" stroke="${grey(0.5)}" stroke-width="4"/><rect x="${x - 22}" y="${y - 22}" width="${w + 44}" height="${h + 44}" fill="#fff"/>${print(photo, x, y, w, h)}`;
+      const post = (px) => `<path d="M${px} 712V560" stroke="${grey(0.7)}" stroke-width="16"/><circle cx="${px}" cy="552" r="16" fill="${grey(0.7)}"/>`, rope = (from, to) => `<path d="M${from} 578Q${(from + to) / 2} 676 ${to} 578" fill="none" stroke="${grey(0.7)}" stroke-width="13"/>`;
+      const plaque = (px, py, pw, ph) => `<rect x="${px + 6}" y="${py + 8}" width="${pw}" height="${ph}"/><rect x="${px}" y="${py}" width="${pw}" height="${ph}" fill="#fff"/>`, words = [title, sub.replace(/, (?=[^,]*$)/, "\n")].filter(Boolean).join("\n");
+      const floor = `<rect y="622" width="${W}" height="80"/><path d="M0 622H${W}" stroke="${grey(0.4)}" stroke-width="5"/>`;
+      if (side) { const left = x + w + 84, room = W - left - 40, high = width(words, T, 46) > (room - 44) * 2.8 ? 350 : 240, up = 320 - high / 2; return `${wall}${floor}${frame}${plaque(left, up, room, high)}${block(left + 22, up + 14, words, room - 44, high - 28, 72, T, { align: "middle" })}${rope(-60, W / 2)}${rope(W / 2, W + 60)}${post(W / 2)}`; }
+      const both = sub ? `${title}, ${sub}` : title, one = width(both, T, 50) < W - 230, room = Math.min(W - 180, width(one ? both : title, T, 62) + 70, 1000), high = one ? 92 : Math.min(190, 636 - y - h);
+      return `${wall}${floor}${frame}${rope(70, W - 70)}${post(70)}${post(W - 70)}${plaque((W - room) / 2, 692 - high, room, high)}${block(W / 2, 696 - high, one ? both : title, room - 40, one ? 84 : high - 64, 62, T, { at: "middle", align: "middle", lead: 1.05 })}${one ? "" : line(W / 2, 674, sub, room - 40, 48, T, { at: "middle" })}`;
+    },
+  },
+};
+</script>

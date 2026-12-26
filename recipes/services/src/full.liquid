@@ -11,15 +11,179 @@
 {% assign alerts = IDX_6.data.alerts | where: 'state', 'firing' %}
 {% assign backups = 0 %}{% assign stale_backups = 0 %}
 {% for src in (1..2) %}{% if src == 1 %}{% assign rows = IDX_1.data.result %}{% else %}{% assign rows = IDX_2.data.result %}{% endif %}{% for r in rows %}{% assign hours = r.value[1] | plus: 0 | divided_by: 3600 | round %}{% assign backups = backups | plus: 1 %}{% if hours > 26 %}{% assign stale_backups = stale_backups | plus: 1 %}{% endif %}{% endfor %}{% endfor %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'soft' }}" data-art="services">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'soft' }}" data-art="services" data-checks="{{ checks }}" data-failing="{{ failing }}" data-date="{{ 'now' | date: '%a %-d %b' }}">
   <p class="kick">{% if failing > 0 %}Down{% else %}Services{% endif %}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{% if failing > 0 %}{{ failing }}{% elsif checks > 0 %}All Up{% else %}No Data{% endif %}</h1>
   <p class="sub">{% if checks > 0 %}{% if failing > 0 %}of {% endif %}{{ checks }} checks{% else %}Try again later{% endif %}</p>
   <div class="rows" data-count>
-    {% for line in fail_rows %}<p class="row on"><b>{{ line | split: '~' | first | escape }}</b><i>Down</i></p>
+    {% for line in fail_rows %}<p class="row on" data-down="1"><b>{{ line | split: '~' | first | escape }}</b><i>Down</i></p>
     {% endfor %}{% if nodes.size > 0 %}<p class="row{% if ready < nodes.size %} on{% endif %}"><b>Nodes</b><i>{{ ready }}/{{ nodes.size }}</i></p>{% endif %}
     {% if stuck > 0 %}<p class="row on"><b>Pods</b><i>{{ stuck }} Stuck</i></p>{% elsif running > 0 %}<p class="row"><b>Pods</b><i>{{ running }}</i></p>{% endif %}
     {% if backups > 0 %}<p class="row{% if stale_backups > 0 %} on{% endif %}"><b>Backups</b><i>{% if stale_backups > 0 %}{{ stale_backups }} Stale{% else %}Fresh{% endif %}</i></p>{% endif %}
     {% if alerts.size > 0 %}<p class="row on"><b>Alerts</b><i>{{ alerts.size }}</i></p>{% endif %}
   </div>
 </main>
+<script>
+window.designs = {
+  // A shore of pebbles, one per check: the black ones are down.
+  pebbles: {
+    fonts: "Archivo:wght@800&family=Literata:wght@600",
+    draw: (facts, { W, grey, random, line, block, shade }) => {
+      const { n, fine, down, spots, late } = checkup(facts, 4);
+      if (!n) return;
+      let p = 110;
+      while (Math.floor((W - 16) / p) * Math.floor(408 / p / 0.84) < n) p--;
+      const cols = Math.floor((W - 16) / p), w = (W - 16) / cols, tall = Math.ceil(n / cols), h = 408 / tall, z = Math.min(w, h / 0.84), next = random(77);
+      const stones = Array.from({ length: n }, (_, i) => {
+        const a = (next() - 0.5) * 1.1;
+        return { x: 8 + (i % cols + 0.5) * w + (next() - 0.5) * z * 0.05, y: 4 + (Math.floor(i / cols) + 0.5) * h + (next() - 0.5) * z * 0.06, a: 1 / (z * (0.41 + next() * 0.05)), b: 1 / (z * (0.31 + next() * 0.06)), c: Math.cos(a), s: Math.sin(a), tone: spots.has(i) ? 0 : 0.45 + next() * 0.42 };
+      });
+      const off = (o, x, y) => Math.hypot(((x - o.x) * o.c + (y - o.y) * o.s) * o.a, ((y - o.y) * o.c - (x - o.x) * o.s) * o.b);
+      const shore = shade(0, 0, W, 420, (x, y) => {
+        const o = stones[Math.floor((y - 4) / h) * cols + Math.max(0, Math.min(cols - 1, Math.floor((x - 8) / w)))];
+        if (!o) return 0.88;
+        const d = off(o, x, y);
+        if (d < 1) { const lit = off(o, x + z * 0.13, y + z * 0.13); return o.tone ? o.tone * (1.16 - 0.42 * lit * lit) : lit < 0.3 ? 0.5 : 0.04; }
+        return 0.88 - 0.55 * Math.max(0, 1 - Math.max(0, off(o, x - z * 0.05, y - z * 0.075) - 0.93) / 0.22);
+      });
+      return `${shore}<path d="M0 420H${W}" stroke="#000" stroke-width="5"/>${block(30, 440, down.length ? down.join(", ") : "All Up", W - 60, 140, 126, "800 Archivo", { lead: 1.04, align: "middle", min: 56 })}
+        ${line(30, 664, down.length ? "down" : late, W * 0.38, 84, "600 Literata", { fill: grey(0.33) })}${line(W - 30, 664, down.length ? late || `${fine} of ${n} fine` : `${n} checks`, W * 0.56, 84, "600 Literata", { at: "end" })}`;
+    },
+  },
+  // How many are down, and which.
+  glance: {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: (facts, { W, line, block, width }) => {
+      const { n, bad, fine, down, rest, late } = checkup(facts, 3), L = Math.round(W * 0.4), x = L + 36, w = W - x - 30;
+      if (!n) return;
+      const count = String(bad || n), z = Math.min(540, ((L - 56) * 100) / width(count, "Anton"));
+      const list = (rows, top, room, size, font) => rows.map((row, i) => { const h = room / rows.length, s = Math.min(size, h * 0.8); return block(x, top + h * i, row, w, h, s, font, { lead: 1, align: "middle", min: 50 }); }).join("");
+      const others = rest.map((row) => `${row.name} ${row.value}`), ends = late ? [...others.slice(0, 1), late] : others.slice(0, 2);
+      return `<rect width="${L}" height="702"/>${line(L / 2, 260 + z * 0.43, count, L - 50, z, "Anton", { at: "middle", fill: "#fff" })}${line(L / 2, 640, bad ? "Down" : "Up", L - 50, 124, "Archivo Black", { at: "middle", fill: "#fff" })}
+        ${bad ? `${list(down, 20, 350, 130, "Archivo Black")}<path d="M${x} 380H${W}" stroke="#000" stroke-width="8"/>${list([`${fine} Fine`, ...ends], 392, 296, 98, "800 Archivo")}` : list(["All Up", ...others.slice(0, late ? 2 : 3), late].filter(Boolean), 20, 662, 150, "Archivo Black")}`;
+    },
+  },
+  // A tower of blocks, a block pulled out for each check that is down.
+  "wobbly-tower": {
+    fonts: "Archivo+Black&family=Archivo:wght@800",
+    draw: (facts, { W, grey, line, block }) => {
+      const { n, bad, fine, down, rest, late } = checkup(facts, 3);
+      if (!n) return;
+      const T = Math.round(W * 0.33), left = Math.round(W * 0.075), b = (T - 8) / 3, edge = 'stroke="#000" stroke-width="5"';
+      const pulled = [[7, 2], [13, 0], [3, 0], [11, 2], [15, 2]].slice(0, bad), sway = (i) => Math.sin(i * 1.7) * (bad ? 5 : 1.5) + (bad ? (i * i) / 14 : 0);
+      const tower = Array.from({ length: 18 }, (_, i) => {
+        const x = left + sway(i), y = 627 - i * 35;
+        return i % 2 ? [0, 1, 2].map((j) => pulled.some(([r, c]) => r === i && c === j) ? "" : `<rect x="${x + j * (b + 4)}" y="${y}" width="${b}" height="31" fill="${(i + j) % 5 === 1 ? grey(0.71) : "#fff"}" ${edge}/>`).join("") : `<rect x="${x}" y="${y}" width="${T}" height="31" fill="${i % 8 ? "#fff" : grey(0.71)}" ${edge}/>`;
+      }).join("");
+      const loose = pulled.map(([i, j]) => { const x = left + sway(i) + (j ? T + b * 0.12 : -b * 0.12), y = 643 - i * 35; return `<rect x="${x - b / 2}" y="${y - 16}" width="${b}" height="31" ${edge} transform="rotate(${j ? 14 : -14} ${x} ${y})"/>`; }).join("");
+      const x = left + T + b * 0.6 + 44, w = W - 30 - x, end = { at: "end" }, other = rest.at(-1), extra = late || (other ? `${other.name} ${other.value}` : "");
+      const names = bad ? down : ["All Up"], size = [150, 118, 92][names.length - 1];
+      const top = 366 - (bad ? 76 : 0) - names.length * size * 1.02;
+      return `${tower}${loose}<rect x="10" y="661" width="${left + T + b * 0.6}" height="14"/>
+        ${names.map((name, i) => block(W - 30, top + size * i * 1.02, name, w, size * 1.02, size, "Archivo Black", { ...end, lead: 1, align: "middle", min: 46 })).join("")}${bad ? line(W - 30, 372, bad > 1 ? "have slipped out" : "has slipped out", w, 66, "800 Archivo", end) : ""}
+        <path d="M${x} 420H${W - 30}" stroke="#000" stroke-width="8" stroke-linecap="round"/>${line(W - 30, 540, bad ? `${fine} still up` : `${n} checks`, w, 96, "Archivo Black", end)}${line(W - 30, 652, extra, w, 72, "800 Archivo", end)}`;
+    },
+  },
+  // A system report on tractor-feed paper, the failures ringed in pen.
+  printout: {
+    fonts: "VT323&family=Sedgwick+Ave",
+    draw: (facts, { W, levels, grey, line, width }) => {
+      const { n, bad, fine, down, rest } = checkup(facts, 3), z = 62, step = 58.5, x = 96, w = W - 2 * x, cols = Math.floor(w / width("0", "VT323", z));
+      if (!n) return;
+      const dots = (name, value) => { const room = cols - value.length - 5; return `${name.length > room ? name.slice(0, room - 1).trim() + "…" : name} ${".".repeat(Math.max(3, cols - Math.min(room, name.length) - value.length - 2))} ${value}`.toUpperCase(); };
+      const report = [facts.kick.includes(",") ? facts.kick.split(", ")[1].toUpperCase() : "SYSTEM REPORT", ...(rest.length < 4 ? [""] : []), ...rest.slice(0, 4).map((row) => dots(row.name, row.value)), dots("Checks", `${fine}/${n}`), ""], first = report.length;
+      report.push(...(bad ? down.map((name) => (name[0] === "+" ? `** ${name} FAILED **` : `** FAILED ** ${name}`).toUpperCase()) : ["ALL CHECKS PASSED"]));
+      while (report.length < 11) report.push("");
+      report[11] = "END OF REPORT";
+      const y = (i) => i * (702 / 12) + 29, holes = Array.from({ length: 15 }, (_, i) => [36, W - 36].map((cx) => `<circle cx="${cx}" cy="${23 + i * 47}" r="13" fill="${grey(0.29)}"/>`).join("")).join("");
+      const mark = bad ? down.length : 1, wide = Math.min(w - 20, Math.max(...report.slice(first, first + mark).map((row) => width(row, "VT323", z)))) + 56, l = x - 26, t = y(first) - 14, b = y(first + mark) - 2, m = (t + b) / 2, r = l + wide;
+      const ring = `<path d="M${l + 40} ${t + 12}C${l + 160} ${t - 14} ${r - 80} ${t - 12} ${r - 14} ${t + 8}C${r + 26} ${m} ${r - 10} ${b - 4} ${(l + r) / 2} ${b}C${l + 100} ${b + 4} ${l - 14} ${b - 6} ${l} ${m}C${l + 6} ${t + 8} ${l + 90} ${t - 6} ${l + 190} ${t - 10}" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/>`;
+      return `${[1, 3, 5, 7, 9, 11].map((i) => `<rect x="76" y="${i * step}" width="${W - 152}" height="${step}" fill="${grey(levels > 4 ? 0.86 : 0.67)}"/>`).join("")}${holes}<path d="M75 0V702M${W - 75} 0V702" stroke="${grey(0.5)}" stroke-width="3" stroke-dasharray="10 8"/>
+        ${report.map((row, i) => line(x, y(i) + 21, row, w, z, "VT323")).join("")}${line(W - x, y(0) + 21, facts.date.toUpperCase(), w * 0.52, z, "VT323", { at: "end" })}${ring}
+        ${W - x - r > 200 ? line(r + 40, m + 22, bad > 1 ? "look at these!" : bad ? "look at this!" : "all good", W - x - r - 40, 66, "Sedgwick Ave") : ""}`;
+    },
+  },
+  // A heart monitor: the services that are down flatline.
+  heartbeat: {
+    fonts: "Archivo+Black&family=Archivo:wght@800",
+    draw: (facts, { W, line, width }) => {
+      const { n, bad, fine, down, rest, late } = checkup(facts, 3), F = "800 Archivo";
+      if (!n) return;
+      const leads = [...rest.slice(0, 4 - down.length).map((row) => [`${row.name} ${row.value}`, 0]), ...down.map((name, i) => [`${name} ${name[0] === "+" ? "down" : "Down"}`, 3 - (i % 2) + (i > 1 ? 1 : 0)])];
+      if (!leads.length) leads.push(["All Up", 0]);
+      const h = 626 / leads.length, k = Math.min(1.5, h / 156);
+      const trace = (y, dead) => { let d = `M0 ${y}`; for (let i = 0; i < W / 156 / k; i++) d += dead && i >= dead ? `h${156 * k}` : ["h44", "q10 -20 20 0", "h14", `l7 14l11 -62l12 82l9 -34`, "h11", "q11 -24 22 0", "h6"].join("").replace(/-?\d+/g, (v) => (v * k).toFixed(1)); return `<path d="${d}" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/>`; };
+      return `<rect width="${W}" height="702"/><path d="${Array.from({ length: Math.ceil(W / 40) }, (_, i) => `M${i * 40 + 20} 0V626`).join("")}" stroke="#fff" stroke-width="2" stroke-dasharray="2 11"/>
+        ${leads.map(([label, dead], i) => { const y = 14 + i * h, z = Math.min(72, h * 0.34), w = Math.min(W - 80, width(label, F, z) + 36); return `${trace(y + h * 0.72, dead)}<rect x="22" y="${y}" width="${w}" height="${z + 10}" fill="${dead ? "#fff" : "#000"}"/>${line(40, y + z * 0.9, label, w - 32, z, F, { fill: dead ? "#000" : "#fff" })}`; }).join("")}
+        <rect y="626" width="${W}" height="76" fill="#fff"/>${line(28, 682, bad ? `${fine} of ${n} ${late ? "" : "checks "}passing` : `All ${n} checks passing`, W * (late ? 0.58 : 0.94), 54, "Archivo Black")}${line(W - 28, 682, late, W * 0.34, 54, F, { at: "end" })}`;
+    },
+  },
+  // An old desktop: a cluster window, a grid of checks and a bomb.
+  "old-desktop": {
+    fonts: "VT323",
+    draw: (facts, { W, line }) => {
+      const { n, bad, fine, down, rest, spots, late } = checkup(facts, 2), F = "VT323", dot = Math.max(1, Math.round((3 * innerHeight) / 702)) * (702 / innerHeight);
+      if (!n) return;
+      const box = (x, y, w, h, drop = 5) => `<rect x="${x + drop}" y="${y + drop}" width="${w}" height="${h}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="#000" stroke-width="4"/>`;
+      const win = (x, y, w, h, title) => { const t = title.length * 26 + 30; return `${box(x, y, w, h)}<path d="M${x + 8} ${y + 13}h${w - 16}m0 8h${16 - w}m0 8h${w - 16}m0 8h${16 - w}m0 8h${w - 16}" stroke="#000" stroke-width="3.5"/><path d="M${x} ${y + 54}h${w}" stroke="#000" stroke-width="4"/><rect x="${x + 18}" y="${y + 5}" width="48" height="46" fill="#fff"/><rect x="${x + 26}" y="${y + 13}" width="32" height="32" fill="#fff" stroke="#000" stroke-width="4"/><rect x="${x + w / 2 - t / 2}" y="${y + 5}" width="${t}" height="46" fill="#fff"/>${line(x + w / 2, y + 46, title, w - 170, 60, F, { at: "middle" })}`; };
+      const L = Math.round(W * 0.45), stats = rest.length ? rest.slice(0, 3) : [{ name: "Passing", value: String(fine) }, { name: "Checks", value: String(n) }], h = 270 / stats.length;
+      const R = L + 58, w = W - R - 28, area = w - 40; let c = 60;
+      while (Math.floor(area / c) * Math.floor(212 / c) < n) c--;
+      const cols = Math.floor(area / c), gx = R + (w - cols * c) / 2 + c * 0.12, q = c * 0.76;
+      const cells = Array.from({ length: n }, (_, i) => { const x = gx + (i % cols) * c, y = 164 + Math.floor(i / cols) * c; return spots.has(i) ? `<rect x="${x - 2}" y="${y - 2}" width="${q + 4}" height="${q + 4}"/><path d="M${x + q * 0.24} ${y + q * 0.24}L${x + q * 0.76} ${y + q * 0.76}M${x + q * 0.76} ${y + q * 0.24}L${x + q * 0.24} ${y + q * 0.76}" stroke="#fff" stroke-width="${q * 0.14}"/>` : `<rect x="${x}" y="${y}" width="${q}" height="${q}" fill="#fff" stroke="#000" stroke-width="4"/>`; }).join("");
+      const dx = Math.round(W * 0.09), dw = Math.round(W * 0.7), icon = (rows, x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})" shape-rendering="crispEdges"><path fill="#fff" d="${rows.flatMap((row, j) => [...row].map((v, i) => (v === "." ? `M${i} ${j}h1v1h-1z` : ""))).join("")}"/><path d="${rows.flatMap((row, j) => [...row].map((v, i) => (v === "#" ? `M${i} ${j}h1v1h-1z` : ""))).join("")}"/></g>`;
+      const bomb = ["            #  #  ", "          ##     #", "         #  #  #  ", "        #      #  ", "      ####   #   #", "      ####  #  #  ", "     ######       ", "   ##########     ", "  ############    ", " ####.#########   ", " ###..#########   ", "###..###########  ", "###.############  ", "################  ", "################  ", " ##############   ", " ##############   ", "  ############    ", "   ##########     ", "     ######       "];
+      const mac = [" ############ ", "#............#", "#.##########.#", "#.#........#.#", "#.#..#..#..#.#", "#.#..#..#..#.#", "#.#........#.#", "#.#..#..#..#.#", "#.#...##...#.#", "#.##########.#", "#............#", "#......####..#", "#............#", " ############ ", " #..........# ", " ############ "];
+      const bin = ["     ####     ", " ############ ", "#............#", " ############ ", " #.#.##.#.#.# ", " #.#.##.#.#.# ", " #.#.##.#.#.# ", " #.#.##.#.#.# ", " #.#.##.#.#.# ", " #.#.##.#.#.# ", " ############ "];
+      return `<defs><pattern id="desk" width="${dot * 2}" height="${dot * 2}" patternUnits="userSpaceOnUse"><path d="M0 0h${dot}v${dot}H0zM${dot} ${dot}h${dot}v${dot}h${-dot}z"/></pattern></defs><rect width="${W}" height="702" fill="#fff"/><rect y="52" width="${W}" height="650" fill="url(#desk)" shape-rendering="crispEdges"/><path d="M0 52H${W}" stroke="#000" stroke-width="4"/>
+        ${line(28, 40, "File  Edit  View  Cluster", W * 0.62, 56, F)}${line(W - 24, 40, late || facts.date, W * 0.34, 56, F, { at: "end" })}
+        ${win(24, 78, L, 330, "Cluster")}${stats.map((row, i) => { const y = 136 + i * h; return `${i ? `<path d="M46 ${y}H${L + 2}" stroke="#000" stroke-width="4"/>` : ""}${line(48, y + h / 2 + 20, row.name, L * 0.5, 68, F)}${line(L, y + h / 2 + 30, row.value, L * 0.42, 108, F, { at: "end" })}`; }).join("")}
+        ${win(R, 78, w, 316, "Checks")}${cells}
+        <rect x="${dx + 8}" y="444" width="${dw}" height="240"/>${box(dx, 436, dw, 240, 0)}<rect x="${dx + 11}" y="447" width="${dw - 22}" height="218" fill="none" stroke="#000" stroke-width="6"/>${icon(bad ? bomb : mac, dx + 38, 482, bad ? 7.4 : 8.6)}
+        ${line(dx + 188, 512, bad ? `${bad} Check${bad > 1 ? "s" : ""} Failed` : "All Up", dw - 220, 72, F)}${bad ? down.map((name, i) => line(dx + 188, 576 + i * 60, name, dw - (i ? 410 : 220), 62, F)).join("") : line(dx + 188, 580, `${n} checks passed`, dw - 220, 62, F)}
+        <rect x="${dx + dw - 200}" y="592" width="172" height="58" rx="18" fill="#fff" stroke="#000" stroke-width="9"/><rect x="${dx + dw - 192}" y="600" width="156" height="42" rx="11" fill="#fff" stroke="#fff" stroke-width="3"/>${line(dx + dw - 114, 638, bad ? "Restart" : "OK", 150, 56, F, { at: "middle" })}
+        ${icon(bin, W - 128, 548, 6)}<rect x="${W - 146}" y="622" width="120" height="48" fill="#fff"/>${line(W - 86, 660, "Trash", 116, 54, F, { at: "middle" })}`;
+    },
+  },
+  // Quiet dots for what works, loud ones for what does not.
+  "loud-dots": {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: (facts, { W, line, block, width, random }) => {
+      const { n, bad, down, rest, late } = checkup(facts, 2), P = Math.max(352, Math.round(W * 0.3)), D = W - P;
+      if (!n) return;
+      let p = 130;
+      while (Math.floor(D / p) * Math.floor(450 / p) < n) p--;
+      const cols = Math.floor(D / p), px = D / cols, py = 450 / Math.ceil(n / cols), at = (i) => [(i % cols + 0.5) * px, (Math.floor(i / cols) + 0.5) * py], next = random(5);
+      const R = Math.min(p * 0.86, Math.sqrt((D * 450) / Math.max(1, bad)) * 0.3, 64), loud = [];
+      for (let t = 0; t < 4000 && loud.length < bad; t++) { const [x, y] = at(Math.floor(next() * n)); if (x > R + 6 && x < D - R - 6 && y > R + 6 && y < 444 - R && loud.every(([a, b]) => Math.hypot(a - x, b - y) > R * 2 + (t < 2000 ? 14 : 0))) loud.push([x, y]); }
+      const three = !bad && W > 1100, count = String(bad || n), z = Math.min(300, ((P - 50) * 100) / width(count, "Anton")), names = down.length ? down : ["All Up"], half = W * (three ? 0.36 : 0.47), stats = rest.slice(0, three ? 3 : 2), white = { at: "middle", fill: "#fff" };
+      return `${Array.from({ length: n }, (_, i) => { const [x, y] = at(i); return loud.some(([a, b]) => Math.hypot(a - x, b - y) < R + p * 0.16) ? "" : `<circle cx="${x}" cy="${y}" r="${p * (bad ? 0.14 : 0.3)}"/>`; }).join("")}${loud.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${R}"/><path d="M${x - R * 0.17} ${y - R * 0.6}h${R * 0.34}l${-R * 0.06} ${R * 0.72}h${-R * 0.22}zM${x - R * 0.14} ${y + R * 0.3}h${R * 0.28}v${R * 0.28}h${-R * 0.28}z" fill="#fff"/>`).join("")}
+        <rect x="${D}" width="${P}" height="450"/>${line(D + P / 2, 160 + z * 0.43, count, P - 40, z, "Anton", white)}${line(D + P / 2, 366, bad ? "Down" : "Checks", P - 40, 74, "Archivo Black", white)}${line(D + P / 2, 424, late || (bad ? `of ${n} checks` : ""), P - 28, 48, "800 Archivo", white)}
+        <path d="M0 450H${W}" stroke="#000" stroke-width="8"/>${names.map((name, i) => block(28, 464 + i * 114, name, half - 28, names.length > 1 ? 112 : 226, names.length > 1 ? 88 : 110, "Archivo Black", { lead: 1, align: "middle", min: 48 })).join("")}
+        ${stats.map((row, i) => { const w = (W - half - 60) / stats.length, x = half + 30 + i * w; return `<path d="M${x} 480V674" stroke="#000" stroke-width="6"/>${line(x + 22, 532, row.name, w - 36, 54, "800 Archivo")}${line(x + 22, 664, row.value, w - 36, 118, "Anton")}`; }).join("")}`;
+    },
+  },
+  // Ducklings in a row, one per check; those that are down have fallen over.
+  animals: {
+    fonts: "Fredoka:wght@700&family=Chewy",
+    draw: (facts, { W, line, block }) => {
+      const { n, bad, fine, down, late } = checkup(facts, 3), F = "700 Fredoka";
+      if (!n) return;
+      const duck = (x, y, s, dead, cross) => `<g transform="translate(${x} ${y}) scale(${s} ${dead ? -s : s})"><ellipse cy="8" rx="20" ry="14"/><circle cx="13" cy="-9" r="11"/><path d="M22 -11l12 4l-11 5zM-18 4l-10 -10l2 16z"/>${cross ? '<path d="M10 -12l6 6M16 -12l-6 6" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>' : `<circle cx="16" cy="-12" r="2.6" fill="#fff"/>`}${s > 2 && !dead ? '<path d="M-10 6Q-2 16 8 5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round"/>' : ""}</g>`;
+      let s = 1.25;
+      while (Math.ceil(n / Math.floor((W - 24) / (66 * s))) * 56 * s > 196) s -= 0.01;
+      const cols = Math.floor((W - 24) / (66 * s)), step = (W - 24) / cols, tall = Math.ceil(n / cols), row = Array.from({ length: n }, (_, i) => duck(12 + (i % cols + 0.5) * step - 2, 104 - (tall / 2 - 0.5 - Math.floor(i / cols)) * 58 * s, s, i >= n - bad)).join("");
+      const bar = `<rect y="576" width="${W}" height="126"/>${line(30, 666, bad ? `${bad} tumbled over` : `${n} ducks in a row`, W * 0.62, 86, F, { fill: "#fff" })}${line(W - 30, 666, late || (bad ? `${fine} fine` : ""), W * 0.31, 86, F, { fill: "#fff", at: "end" })}`;
+      const k = Math.min(1.15, W / 936);
+      if (!bad) return `${row}${[0, 1, 2].map((i) => duck((52 + i * 88) * k, 510, 1.8 * k)).join("")}${duck(420 * k, 438, 5.2 * k)}<path d="M0 552q26 -22 52 0${"t52 0".repeat(Math.ceil(W / 52))}V580H0z"/>${line(W - 30, 470, "All Up!", W - 60 - 610 * k, 190, "Chewy", { at: "end" })}${bar}`;
+      return `${row}${down.map((name, i) => { const x = ((i + 0.5) * W) / down.length, k = down.length > 2 ? 3.7 : 4.4; return `${duck(x - 18, 350, k, true, true)}${block(x, 452, name, W / down.length - 40, 116, 100, F, { at: "middle", align: "middle", lead: 1, min: 48 })}`; }).join("")}${bar}`;
+    },
+  },
+};
+// The figures behind every design: names of what is down (at most so many), and a scatter of positions for them.
+function checkup({ kick, rows, checks, failing }, most) {
+  const names = rows.filter((row) => row.down).map((row) => row.name), n = +checks || 0, bad = +failing || 0, spots = new Set();
+  for (let i = 0; spots.size < Math.min(bad, n) && i < 999; i++) spots.add((i * 37 + 17) % n);
+  return { n, bad, fine: n - bad, spots, rest: rows.filter((row) => !row.down), late: kick.split(", ")[1] || "", down: names.length > most ? [...names.slice(0, most - 1), `+${names.length - most + 1} more`] : names };
+}
+</script>

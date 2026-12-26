@@ -22,4 +22,9 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Tiles: tiles
+      - Flowing Lines: flowing-lines
+      - Bubbles: bubbles
     default: line

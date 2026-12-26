@@ -26,6 +26,15 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Luggage Tag: luggage-tag
+      - From Where: glance
+      - Contour Map: contour-map
+      - Above the Rooftops: above-the-rooftops
+      - Silhouette: silhouette
+      - Boarding Passes: boarding-passes
+      - Cute Animals: animals
     default: grain
   - keyname: location
     name: Location

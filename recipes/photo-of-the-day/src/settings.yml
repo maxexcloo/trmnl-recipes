@@ -26,4 +26,9 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Viewfinder: viewfinder
+      - Magazine Cover: magazine-cover
+      - Big Picture: big-picture
     default: grain

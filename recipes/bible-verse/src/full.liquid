@@ -5,3 +5,99 @@
   <h1 class="big">No Verse</h1>
   <p class="sub">Try again later</p>{% endif %}
 </main>
+<script>
+window.designs = {
+  // The verse, framed in the dark.
+  glance: {
+    fonts: "Cinzel:wght@700&family=Crimson+Pro:wght@700",
+    draw: ({ kick, big, body }, { W, line, block }) => {
+      const verse = body || big, S = letters(verse);
+      return `<rect width="${W}" height="702"/><rect x="26" y="26" width="${W - 52}" height="650" fill="none" stroke="#fff" stroke-width="8"/>${block(W / 2, 54, verse, W - 130, 506, 150, S, { at: "middle", fill: "#fff", lead: 1.2, align: "middle" })}${line(W / 2, 638, kick, W * 0.7, 66, "700 Cinzel", { at: "middle", fill: "#fff" })}`;
+    },
+  },
+  // Rays cut like a banknote over the horizon.
+  "engraved-sunrise": {
+    fonts: "Cinzel:wght@700&family=Crimson+Pro:wght@700",
+    draw: ({ kick, big, body }, { W, grey, line, block }) => {
+      const verse = body || big, S = letters(verse), y = verse.length > 210 ? 184 : verse.length > 160 ? 226 : verse.length > 70 ? 296 : 344, cx = W / 2, r = y * 0.46, far = W, pol = (deg) => `${(cx + far * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(y + far * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`;
+      return `${Array.from({ length: 90 }, (_, i) => { const deg = 181 + i * 2, half = 0.55 + 0.35 * Math.sin(i * 0.7); return `<path d="M${cx} ${y}L${pol(deg - half)}L${pol(deg + half)}z" fill="${grey(i % 3 ? 0.4 : 0.14)}"/>`; }).join("")}
+        <circle cx="${cx}" cy="${y}" r="${r}" fill="#fff" stroke="#000" stroke-width="8"/>${Array.from({ length: 12 }, (_, i) => { const up = (i * r) / 12.5, x = Math.sqrt(r * r - up * up) - 4; return `<path d="M${cx - x} ${y - up}H${cx + x}" stroke="${grey(0.2)}" stroke-width="${1 + (12 - i) * 0.4}"/>`; }).join("")}
+        <rect y="${y}" width="${W}" height="${702 - y}"/>${block(cx, y + 18, verse, W - 72, 590 - y, 120, S, { at: "middle", fill: "#fff", lead: 1.14, align: "middle" })}${line(cx, 674, kick, W * 0.7, 62, "700 Cinzel", { at: "middle", fill: grey(0.72) })}`;
+    },
+  },
+  // Words in a lighthouse's beam.
+  lighthouse: {
+    fonts: "Cinzel:wght@700&family=Crimson+Pro:wght@700",
+    draw: ({ kick, big, body }, { W, line, width }) => {
+      const verse = body || big, S = letters(verse), long = verse.length > 140, steep = long ? 4 : 1.15, k = (W - 936) * 0.12, lamp = 186 + k, right = W - 34, low = 176 + steep * (W - lamp);
+      // Each row is as wide as the beam at its foot.
+      const room = (y) => right - Math.max(lamp + 96, lamp + 34 + (y - 176) / steep);
+      let z = long ? 78 : 100, rows, y;
+      const wrap = () => {
+        const words = verse.split(/\s+/); rows = []; y = 40 + z * 0.8;
+        while (words.length) { let row = words.shift(); while (words.length && width(row + " " + words[0], S, z) < room(y + z * 0.2)) row += " " + words.shift(); rows.push([row, y]); y += z * 1.1; }
+        return y - z * 1.1 > 548 || rows.some(([row, at]) => width(row, S, z) > room(at + z * 0.2));
+      };
+      while (wrap() && z > 46) z -= 2;
+      const kept = rows.filter(([, at]) => at < 552), drop = Math.max(0, (556 - kept.at(-1)[1]) * 0.3);
+      if (kept.length < rows.length) kept.at(-1)[0] += " " + rows.slice(kept.length).map(([row]) => row).join(" ");
+      const wave = Array.from({ length: Math.ceil(W / 117) }, () => "t117 0").join("");
+      return `<rect width="${W}" height="702"/><path d="M${lamp} 176L${W} ${176 - (W - lamp) * 0.9}V${low}z" fill="#fff"/><g transform="translate(${k} 0)"><path d="M130 250H230L266 690H94z" fill="#fff"/>${[0, 1, 2].map((i) => `<path d="M${124 - i * 9} ${330 + i * 110}H${236 + i * 9}L${241 + i * 9} ${384 + i * 110}H${119 - i * 9}z"/>`).join("")}
+        <path d="M130 250L94 690M230 250L266 690" stroke="#000" stroke-width="5"/><rect x="140" y="130" width="80" height="104" fill="#fff"/><rect x="156" y="146" width="48" height="68"/><circle cx="180" cy="178" r="22" fill="#fff"/><path d="M116 134L180 66L244 134z" fill="#fff" stroke="#000" stroke-width="6"/><path d="M180 70V44" stroke="#fff" stroke-width="7"/><rect x="112" y="230" width="136" height="22" fill="#fff" stroke="#000" stroke-width="5"/></g>
+        <path d="M0 654q58 -26 117 0${wave}V702H0z" fill="#fff" stroke="#000" stroke-width="8"/>
+        ${kept.map(([row, at], i) => line(right, at + drop, row, i === rows.length - 1 || at + z * 1.1 < 552 ? width(row, S, z) + 2 : room(at), z, S, { at: "end" })).join("")}${line(right, 613, kick, long ? 420 : W - lamp - (613 - 176) / steep - 50, 58, "700 Cinzel", { at: "end" })}`;
+    },
+  },
+  // A page from an illuminated manuscript.
+  manuscript: {
+    fonts: "UnifrakturCook:wght@700&family=Old+Standard+TT:ital@1",
+    draw: ({ kick, big, body }, { W, grey, line, width }) => {
+      const verse = (body || big).replace(/^[^\p{L}]+/u, ""), S = "700 UnifrakturCook", left = 122, right = W - 122, cap = verse.length > 160 ? 150 : 196;
+      const leaf = (x, y, deg) => `<path transform="translate(${x} ${y}) rotate(${deg})" d="M0 0Q14 -16 34 -4Q18 14 0 0z"/>`;
+      const vine = (long) => { const n = Math.round(long / 70), st = long / n; return Array.from({ length: n }, (_, i) => `<path d="M${i * st} 0q${st / 4} -34 ${st / 2} 0t${st / 2} 0" fill="none" stroke="#000" stroke-width="5"/>${leaf(i * st + st / 4, -14, -40)}${leaf(i * st + st * 0.7, 14, 30)}<circle cx="${i * st + st / 2}" cy="0" r="8" fill="${grey(0.6)}" stroke="#000" stroke-width="3"/>`).join(""); };
+      let z = 104, rows;
+      const beside = () => Math.max(1, Math.floor((cap + 8) / (z * 1.12)));
+      const wrap = () => {
+        const words = verse.slice(1).split(/\s+/), n = beside(); rows = [];
+        while (words.length) { const room = right - (rows.length < n ? left + cap + 20 : left); let row = words.shift(); while (words.length && width(row + " " + words[0], S, z) < room) row += " " + words.shift(); rows.push(row); }
+        return cap + (rows.length - n) * z * 1.12 > 430 || rows.some((row, i) => width(row, S, z) > right - (i < n ? left + cap + 20 : left));
+      };
+      while (wrap() && z > 46) z -= 2;
+      const n = beside(), gap = cap / n, most = n + Math.floor((430 - cap) / (z * 1.12)), top = 108 + (rows.length <= n ? 90 : 0);
+      if (rows.length > most) rows.splice(most - 1, 99, rows.slice(most - 1).join(" "));
+      return `<rect x="26" y="26" width="${W - 52}" height="650" fill="none" stroke="#000" stroke-width="8"/><rect x="92" y="92" width="${W - 184}" height="518" fill="none" stroke="#000" stroke-width="4"/>
+        <g transform="translate(92 59)">${vine(W - 184)}</g><g transform="translate(${W - 59} 92) rotate(90)">${vine(518)}</g><g transform="translate(${W - 92} 643) rotate(180)">${vine(W - 184)}</g><g transform="translate(59 610) rotate(270)">${vine(518)}</g>
+        ${[[59, 59], [W - 59, 59], [59, 643], [W - 59, 643]].map(([x, y]) => `<rect x="${x - 26}" y="${y - 26}" width="52" height="52"/><path d="M${x} ${y - 18}L${x + 18} ${y}L${x} ${y + 18}L${x - 18} ${y}z" fill="#fff"/><circle cx="${x}" cy="${y}" r="6"/>`).join("")}
+        <g transform="translate(${left - 10} ${top}) scale(${cap / 196})"><rect width="196" height="196"/><rect x="10" y="10" width="176" height="176" fill="none" stroke="#fff" stroke-width="4"/><path d="M24 174q30 -60 10 -90t20 -60M174 174q-30 -60 -10 -90t-20 -60" fill="none" stroke="${grey(0.6)}" stroke-width="5"/>${line(98, 160, verse[0], 170, 176, S, { at: "middle", fill: "#fff" })}</g>
+        ${rows.map((row, i) => line(i < n ? left + cap + 14 : left, i < n ? top + gap * (i + 0.5) + z * 0.32 : top + cap + (i - n) * z * 1.12 + z * 0.92, row, right - (i < n ? left + cap + 14 : left), z, S)).join("")}${line(right, 592, kick, W * 0.6, 56, "italic 400 Old Standard TT", { at: "end" })}`;
+    },
+  },
+  // A dove in a rose window.
+  "stained-glass": {
+    fonts: "Cinzel:wght@700&family=Crimson+Pro:wght@700",
+    draw: ({ kick, big, body }, { W, line, block }) => {
+      const verse = body || big, S = letters(verse), foot = verse.length > 210 ? 214 : verse.length > 160 ? 306 : verse.length > 90 ? 376 : 430, cx = W / 2, cy = foot * 0.55 + 22, k = foot / 430, radii = [96, 190, 300, 430, 570, 720, 900, 1120].map((r) => r * k), fills = ["#fff", "url(#g1)", "url(#g2)", "url(#g3)", "#fff", "url(#g4)"];
+      const pol = (r, deg) => `${(cx + r * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(cy + r * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`, jag = (i) => ((i * 37) % 5 - 2) * 9 * k;
+      const panes = [12, 16, 20, 24, 30, 36, 44].map((n, r) => Array.from({ length: n }, (_, i) => { const a = ((i + (r % 2) * 0.5) * 360) / n, b = a + 360 / n; return `<path d="M${pol(radii[r], a)}L${pol(radii[r], b)}L${pol(radii[r + 1] + jag((i + 1) % n), b)}L${pol(radii[r + 1] + jag(i), a)}z" fill="${fills[(i * 5 + r * 2) % 6]}"/>`; }).join("")).join("");
+      return `<defs><pattern id="g1" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#fff"/><circle cx="6" cy="6" r="3.4"/></pattern><pattern id="g2" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#fff"/><rect width="6" height="12"/></pattern><pattern id="g3" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14"/><circle cx="7" cy="7" r="3.8" fill="#fff"/></pattern><pattern id="g4" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#fff"/><path d="M0 6H12M6 0V12" stroke="#000" stroke-width="3"/></pattern></defs>
+        <g stroke="#000" stroke-width="11" stroke-linejoin="round">${panes}</g><g transform="translate(${cx} ${cy}) scale(${k})"><circle r="100" fill="#fff" stroke="#000" stroke-width="13"/><path transform="scale(1.1)" d="M-62 26C-20 38 6 20 22 -6C30 -26 50 -28 60 -12L76 -6L58 0C50 40 10 56 -24 48zM-10 18C-46 -10 -50 -46 -46 -66C-14 -52 16 -30 16 -4z"/></g>
+        <rect y="${foot}" width="${W}" height="${702 - foot}"/><rect x="16" y="${foot + 14}" width="${W - 32}" height="${672 - foot}" fill="#fff"/><rect x="6" y="6" width="${W - 12}" height="690" fill="none" stroke="#000" stroke-width="16"/>
+        ${block(cx, foot + 26, verse, W - 80, 590 - foot, 100, S, { at: "middle", lead: 1.12, align: "middle" })}${line(cx, 672, kick, W * 0.6, 50, "700 Cinzel", { at: "middle" })}`;
+    },
+  },
+  // A lamb asleep under the stars.
+  animals: {
+    fonts: "Fredoka:wght@700&family=Chewy",
+    draw: ({ kick, big, body }, { W, line, block }) => {
+      const verse = body || big, long = verse.length > 120, k = long ? 0.62 : 1, high = long ? 440 : 326, x = 250 * k + (W - 936) * 0.15 + 20, y = long ? 556 : 506;
+      const star = (x, y, z) => `<path transform="translate(${x} ${y}) scale(${z})" d="M0 -26L6 -6L26 0L6 6L0 26L-6 6L-26 0L-6 -6z" fill="#fff"/>`, wool = Array.from({ length: 11 }, (_, i) => { const a = (i * 2 * Math.PI) / 11; return `<circle cx="${(Math.cos(a) * 104).toFixed(1)}" cy="${(Math.sin(a) * 56).toFixed(1)}" r="42"/>`; }).join("");
+      return `<rect width="${W}" height="702"/><path d="M0 ${long ? 656 : 640}Q${W * 0.32} ${long ? 610 : 560} ${W * 0.6} ${long ? 636 : 600}T${W} ${long ? 620 : 570}V702H0z" fill="#fff"/>
+        <g transform="translate(${x} ${y}) scale(${k})" fill="#fff">${wool}<ellipse rx="112" ry="62"/><ellipse cx="142" cy="-30" rx="58" ry="52" fill="#000" stroke="#fff" stroke-width="8"/><ellipse cx="84" cy="-48" rx="32" ry="15" transform="rotate(-24 84 -48)"/><circle cx="132" cy="-76" r="26"/><circle cx="158" cy="-76" r="20"/><path d="M114 -24q9 10 18 0M152 -24q9 10 18 0M134 -4q8 7 16 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/></g>
+        ${block(W / 2, 22, verse, W - 72, high, 140, "700 Fredoka", { at: "middle", fill: "#fff", lead: 1.1, align: "middle", min: 44 })}${line(W - 36, long ? 578 : 508, kick, W * 0.4, 84, "Chewy", { at: "end", fill: "#fff" })}
+        ${(long ? [[W * 0.42, 520, 0.8], [W * 0.5, 590, 0.6]] : [[56, 386, 0.8], [W * 0.5, 400, 0.9], [W - 60, 402, 0.8], [W * 0.53, 536, 0.7]]).map((at) => star(...at)).join("")}`;
+    },
+  },
+};
+// Roman capitals for a short verse, small letters for a long one.
+const letters = (verse) => (verse.length > 130 ? "700 Crimson Pro" : "700 Cinzel");
+</script>

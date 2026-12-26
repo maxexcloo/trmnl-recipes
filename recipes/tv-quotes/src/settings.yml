@@ -26,4 +26,9 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Quote First: quote-first
+      - Silent Film: silent-film
+      - Comic Burst: comic-burst
     default: edit

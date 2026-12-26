@@ -26,4 +26,9 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Somewhere: somewhere
+      - Old Atlas: old-atlas
+      - Postcard: postcard
     default: grain

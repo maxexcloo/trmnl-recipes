@@ -5,14 +5,140 @@
 {% assign warnings = keys | split: '|' | sort %}
 {% assign aqi = IDX_2.state %}{% if aqi == 'unavailable' or aqi == 'unknown' %}{% assign aqi = nil %}{% endif %}
 {% assign today = 'now' | date: '%Y%m%d' %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' }}" data-art="alerts">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' }}" data-art="alerts" data-total="{{ warnings.size }}" data-until="{% if warnings.size > 0 %}{% assign first = warnings[0] | split: '~' %}{% assign until = first[0] | plus: 0 %}{% assign day = until | date: '%Y%m%d' %}{% if day == today %}{{ until | date: '%H:%M' }}{% else %}{{ until | date: '%a' }}{% endif %}{% endif %}">
   <p class="kick">{% if warnings.size > 0 %}{% assign first = warnings[0] | split: '~' %}Until {% assign until = first[0] | plus: 0 %}{% assign day = until | date: '%Y%m%d' %}{% if day != today %}{{ until | date: '%A' }} {% endif %}{{ until | date: '%H:%M' }}{% else %}Alerts{% endif %}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{% if warnings.size > 0 %}{{ first[1] | remove: ' Warning' | escape }}{% else %}All Clear{% endif %}</h1>
   <p class="sub">{% if warnings.size > 1 %}{{ warnings.size }} warnings{% endif %}</p>
   <div class="rows" data-count>
     {% for w in warnings offset: 1 %}{% assign f = w | split: '~' %}{% assign until = f[0] | plus: 0 %}{% assign day = until | date: '%Y%m%d' %}<p class="row"><b>{{ f[1] | remove: ' Warning' | escape }}</b><i>{% if day == today %}{{ until | date: '%H:%M' }}{% else %}{{ until | date: '%a' }}{% endif %}</i></p>
-    {% endfor %}{% if aqi %}{% assign a = aqi | plus: 0 %}<p class="row"><b>Air Quality</b><i>{% if a < 34 %}Good{% elsif a < 67 %}Fair{% elsif a < 100 %}Poor{% elsif a < 150 %}Very Poor{% else %}Hazardous{% endif %}</i></p>{% endif %}
-    {% if IDX_1.attributes.uv_index %}<p class="row"><b>UV Index</b><i>{{ IDX_1.attributes.uv_index }}</i></p>{% endif %}
-    {% if IDX_1.attributes.fire_danger %}<p class="row"><b>Fire Danger</b><i>{{ IDX_1.attributes.fire_danger }}</i></p>{% endif %}
+    {% endfor %}{% if aqi %}{% assign a = aqi | plus: 0 %}<p class="row" data-kind="now"><b>Air Quality</b><i>{% if a < 34 %}Good{% elsif a < 67 %}Fair{% elsif a < 100 %}Poor{% elsif a < 150 %}Very Poor{% else %}Hazardous{% endif %}</i></p>{% endif %}
+    {% if IDX_1.attributes.uv_index %}<p class="row" data-kind="now"><b>UV Index</b><i>{{ IDX_1.attributes.uv_index }}</i></p>{% endif %}
+    {% if IDX_1.attributes.fire_danger %}<p class="row" data-kind="now"><b>Fire Danger</b><i>{{ IDX_1.attributes.fire_danger }}</i></p>{% endif %}
   </div>
 </main>
+<script>
+window.designs = {
+  // Every warning as big as it goes, under one triangle.
+  glance: {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: (data, { W, line, block, width }) => {
+      const { kick, big } = data, { list, now, count } = warningsNow(data), n = list.length, high = 512 / (n || now.length || 1), size = n > 2 ? 110 : 150;
+      const side = Math.max(...(n ? list : now).map((row) => width(row.value, "Anton", size * 0.86)), 0);
+      const rows = (items) => items.map((row, i) => `${i ? `<rect x="30" y="${187 + i * high}" width="${W - 60}" height="7"/>` : ""}${block(30, 190 + i * high + 8, row.name, W - 100 - side, high - 16, size, "Anton", { min: 56, lead: 1.08, align: "middle" })}${line(W - 30, 190 + (i + 0.5) * high + size * 0.31, row.value, side + 2, size * 0.86, "Anton", { at: "end" })}`).join("");
+      if (!n && !now.length) return `<rect width="${W}" height="702"/><circle cx="${W / 2}" cy="230" r="150" fill="#fff"/><path d="M${W / 2 - 74} 236l52 54l100 -112" fill="none" stroke="#000" stroke-width="40"/>${line(W / 2, 610, big, W - 80, 200, "Archivo Black", { at: "middle", fill: "#fff" })}`;
+      return `<rect width="${W}" height="190"/><path d="M108 24L190 164H26z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/>${n ? `<path d="M96 66h24l-6 54h-12z"/><circle cx="108" cy="142" r="11"/>` : `<path d="M76 118l24 26l44 -50" fill="none" stroke="#000" stroke-width="18"/>`}
+        ${line(W - 30, 144, count, W - 250, 136, "Archivo Black", { at: "end", fill: "#fff" })}
+        ${n === 1 ? `${block(30, 214, big, W - 60, 340, 260, "Anton", { lead: 1.08, align: "middle", min: 80 })}${line(30, 662, kick, W - 60, 92, "800 Archivo")}` : rows(n ? list : now)}`;
+    },
+  },
+  // A weather map: a low with a cold front when there are warnings, a wide high when all is clear.
+  "weather-map": {
+    fonts: "Archivo+Black&family=Archivo:wght@800",
+    draw: (data, { W, line, grey, width }) => {
+      const { list, now, count } = warningsNow(data), low = list.length > 0, rows = low ? list : now, high = [84, 130, 104, 84][Math.min(3, rows.length)], top = 690 - rows.length * (high + 8);
+      const cx = W * 0.74, cy = low ? 214 : 250, k = W / 936, box = Math.min(W * 0.62, width(count, "800 Archivo", 96) + 64);
+      const front = [...Array(7)].map((_, i) => { const t = (i + 0.7) / 7.4, x = cx - 100 - t * W * 0.52, y = cy + 30 + Math.sin(t * 2.4) * 150, a = Math.cos(t * 2.4) * -52; return `<path transform="translate(${x} ${y}) rotate(${a})" d="M-24 0L0 44L24 0z"/>`; }).join("");
+      const track = [...Array(41)].map((_, i) => { const t = i / 40; return `${cx - 100 - t * W * 0.52} ${cy + 30 + Math.sin(t * 2.4) * 150}`; }).join("L");
+      return `<rect width="${W}" height="702" fill="${grey(0.9)}"/><path d="M0 0H${330 * k}C${300 * k} 80 ${380 * k} 130 ${340 * k} 220C${300 * k} 300 ${380 * k} 340 ${330 * k} 430C${300 * k} 520 ${360 * k} 600 ${300 * k} 702H0z" fill="${grey(0.68)}"/>
+        ${[...Array(18)].map((_, i) => `<ellipse cx="${cx}" cy="${cy}" rx="${(low ? 110 : 150) + i * (low ? 62 : 100)}" ry="${(low ? 84 : 116) + i * (low ? 48 : 78)}" fill="none" stroke="${i < 3 ? "#000" : grey(0.4)}" stroke-width="${i < 3 ? 9 : 5}" transform="rotate(-24 ${cx} ${cy})"/>`).join("")}
+        ${low ? `<path d="M${track}" fill="none" stroke="#000" stroke-width="10"/>${front}` : ""}<text x="${cx}" y="${cy + 46}" style="font:128px 'Archivo Black'" text-anchor="middle">${low ? "L" : "H"}</text>
+        <rect x="24" y="24" width="${box}" height="146" rx="8"/>${line(24 + box / 2, 130, count, box - 56, 96, "800 Archivo", { at: "middle", fill: "#fff" })}
+        ${rows.map((row, i) => { const y = top + i * (high + 8), size = Math.min(high * 0.8, Math.max(60, ((W - 140) * 100) / width(row.name + "   " + row.value, "800 Archivo"))), side = width(row.value, "800 Archivo", size) + 4; return `<rect x="24" y="${y}" width="${W - 48}" height="${high}" rx="8" fill="#fff" stroke="#000" stroke-width="5"/>${line(48, y + high / 2 + size * 0.36, row.name, W - 130 - side, size, "800 Archivo")}${line(W - 48, y + high / 2 + size * 0.36, row.value, side, size, "800 Archivo", { at: "end" })}`; }).join("")}`;
+    },
+  },
+  // The first warning in cut-out letters, with a typed strip for the rest.
+  "ransom-note": {
+    fonts: "Archivo+Black&family=Playfair+Display:wght@800&family=Alfa+Slab+One&family=Bungee&family=Special+Elite&family=Anton&family=Limelight&family=Rye&family=DM+Serif+Display",
+    draw: (data, { W, line, width, grey }) => {
+      const { kick, big, rows } = data, { list, now, count } = warningsNow(data), typed = "Special Elite", paper = ["Archivo Black", "800 Playfair Display", "Alfa Slab One", "Bungee", typed, "Anton", "Limelight", "Rye", "DM Serif Display"];
+      let k = 0;
+      const cut = (s) => [...s.toUpperCase()].map((c) => [c, paper[k++ % 9]]), room = (word, z) => word.reduce((sum, [c, font]) => sum + width(c, font, z) + 16 + 4, 0);
+      const paste = (words, x, y, z) => words.map((word) => { const out = word.map(([c, font], i) => { const w = width(c, font, z) + 16, dark = (x + i * 7 + z) % 3 < 1, at = x + w / 2, tilt = ((i * 37 + word.length * 5) % 9) - 4 || 3; x += w + 4; return `<g transform="translate(${at.toFixed(1)} ${y + (i % 2 ? 6 : -6)}) rotate(${tilt})"><rect x="${-w / 2 + 6}" y="${-z * 0.6 + 7}" width="${w}" height="${z * 1.16}" fill="${grey(0.7)}"/><rect x="${-w / 2}" y="${-z * 0.6}" width="${w}" height="${z * 1.16}" fill="${dark ? "#000" : "#fff"}" stroke="${dark ? "#fff" : "#000"}" stroke-width="4"/>${line(0, z * 0.34, c, w, z, font, { at: "middle", fill: dark ? "#fff" : "#000", min: 40 })}</g>`; }).join(""); x += z * 0.3; return out; }).join("");
+      const intro = list.length ? "We Have".split(" ").map(cut) : [], words = big.split(/\s+/).map(cut), others = list.slice(1).map((row) => row.name), top = intro.length ? 158 : 40, bottom = others.length ? 500 : 584;
+      const wrap = (z) => words.reduce((out, word) => { const last = out.at(-1), long = (row) => row.reduce((sum, w) => sum + room(w, z) + z * 0.3, 0); if (last && long([...last, word]) <= W - 50) last.push(word); else out.push([word]); return out; }, []);
+      let z = 230, lines = wrap(z);
+      while (z > 56 && (lines.length * z * 1.3 > bottom - top || lines.some((row) => row.reduce((sum, w) => sum + room(w, z) + z * 0.3, 0) > W - 50))) lines = wrap((z -= 4));
+      const start = top + (bottom - top - lines.length * z * 1.3) / 2, foot = list.length ? kick : now.map((row) => `${row.name} ${row.value}`).slice(0, 2).join(", ") || "Carry on as you were";
+      return `${paste(intro, 30, 82, 90)}${intro.length ? line(W - 30, 104, count, W - 90 - intro.reduce((sum, word) => sum + room(word, 90) + 27, 0), 80, typed, { at: "end" }) : ""}
+        ${lines.map((row, i) => paste(row, 30 + (i % 2) * 0.92 * Math.max(0, W - 50 - row.reduce((sum, word) => sum + room(word, z) + z * 0.3, 0)), start + (i + 0.5) * z * 1.3, z)).join("")}
+        ${others.length ? `<g transform="rotate(-0.8 ${W / 2} 548)"><rect x="26" y="512" width="${W - 52}" height="74" fill="#fff" stroke="#000" stroke-width="4"/>${line(W / 2, 566, "and " + others.join(" & "), W - 100, 58, typed, { at: "middle" })}</g>` : ""}
+        <rect y="602" width="${W}" height="100"/>${line(W / 2, 676, foot, W - 60, 76, typed, { at: "middle", fill: "#fff" })}`;
+    },
+  },
+  // How many, in a sunburst.
+  "big-number": {
+    fonts: "Anton&family=Archivo:wght@800",
+    draw: (data, { W, line, block }) => {
+      const { total } = data, { list, now } = warningsNow(data), n = +total || 0, cx = 262, cy = 296, panels = list.length ? list.map((row) => ({ name: row.name, text: `Until ${row.value}` })) : [{ name: data.big, text: "" }, ...now.slice(0, 2).map((row) => ({ name: row.value, text: row.name }))];
+      const gap = 24, high = (532 - gap * (panels.length - 1)) / panels.length, x = 516, w = W - x - 24, extra = list.length ? now.slice(0, 2).map((row) => `${row.name.split(" ")[0]} ${row.value}`) : [];
+      const rays = [...Array(28)].map((_, i) => { const at = (a) => `${cx + 1400 * Math.cos((a * Math.PI) / 14)} ${cy + 1400 * Math.sin((a * Math.PI) / 14)}`; return `M${cx} ${cy}L${at(i)}L${at(i + 0.5)}z`; }).join("");
+      return `<rect width="${W}" height="702"/><path d="${rays}" fill="#fff"/><circle cx="${cx}" cy="${cy}" r="240"/><circle cx="${cx}" cy="${cy}" r="224" fill="#fff"/>${line(cx, cy + (n > 9 ? 150 : 172), String(n), 340, n > 9 ? 400 : 460, "Anton", { at: "middle" })}
+        <rect y="572" width="${W}" height="130"/>${line(28, 684, n === 1 ? "WARNING" : "WARNINGS", 470, 116, "Anton", { fill: "#fff" })}${extra.map((s, i) => line(W - 28, extra.length > 1 ? 626 + i * 58 : 658, s, W - 540, 50, "800 Archivo", { at: "end", fill: "#fff" })).join("")}
+        ${panels.map((row, i) => { const y = 24 + i * (high + gap), foot = row.text ? 62 : 0; return `<rect x="${x + 5}" y="${y + 5}" width="${w - 10}" height="${high - 10}" fill="#fff" stroke="#000" stroke-width="10"/>${block(x + 28, y + 14, row.name.toUpperCase(), w - 56, high - 28 - foot, panels.length > 2 ? 84 : 130, "Anton", { min: 50, lead: 1.12, align: "middle" })}${line(x + 28, y + high - 28, row.text, w - 56, 50, "800 Archivo")}`; }).join("")}`;
+    },
+  },
+  // The family dog faces a wild storm cloud; on a clear day the cloud is friendly.
+  "monster-battle": {
+    fonts: "Jersey+15",
+    draw: (data, { W, line, block, sprite, width }) => {
+      const { kick, big } = data, { list, now, count } = warningsNow(data), k = document.documentElement.clientHeight / 702, u = Math.round(3 * k) / k, snap = (v) => Math.round(v * k) / k, T = "Jersey 15";
+      const box = (x, y, w, h, s, level) => `<rect x="${x + 9}" y="${y + 9}" width="${w}" height="${h}"/><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" fill="#fff" stroke="#000" stroke-width="6"/>${line(x + 24, y + 62, s, w - 48, 58, T)}<rect x="${x + 27}" y="${y + 81}" width="${w - 54}" height="24" fill="#fff" stroke="#000" stroke-width="6"/><rect x="${x + 33}" y="${y + 87}" width="${(w - 66) * level}" height="12"/>`;
+      const others = list.slice(1), more = +data.total - 1, pet = now.slice(0, 2).map((row) => `${row.name.replace(/ (Index|Danger)/, "").replace("Quality", "").trim()} ${row.value}`).join("  ") || "Good Dog", wide = Math.min(W * 0.46, Math.max(330, width(pet, T, 58) + 52)), left = Math.min(W * 0.44, Math.max(330, width(kick, T, 58) + 52));
+      return `<g shape-rendering="crispEdges">${sprite(list.length ? monster : calm, snap(W - 214 * u), 21, 220 * u, 112 * u)}${sprite(dog, snap(9), snap(492 - 97 * u), 180 * u, 97 * u)}
+        ${list.length ? box(24, 24, left, 120, kick, 0.8) : ""}${box(W - 33 - wide, 356, wide, 120, pet, 0.95)}
+        <rect x="12" y="492" width="${W - 24}" height="198" fill="#fff"/><path d="M15 495H${W - 15}V687H15zM30 510H${W - 30}V672H30z" fill="none" stroke="#000" stroke-width="6"/></g>
+        ${list.length ? `${line(54, 576, `Wild ${big.toUpperCase()} appeared!`, W - 108, 72, T)}${more ? block(54, 594, `+${more} more: ${others.map((row) => row.name).join(", ")}`, W - 150, 70, 60, T, { min: 48, lead: 1 }) : line(54, 648, "What will you do?", W - 150, 60, T)}` : `${line(54, 584, `${count}!`, W - 108, 78, T)}${line(54, 648, "The dog has nothing to bark at.", W - 150, 60, T)}`}
+        <path d="M${W - 78} 636h30l-15 18z"/>`;
+    },
+  },
+  // Roadside signs.
+  "road-signs": {
+    fonts: "Overpass:wght@700;900",
+    draw: (data, { W, line, block, grey, width }) => {
+      const { kick, big } = data, { list, now } = warningsNow(data), S = "900 Overpass", post = (x, y) => `<rect x="${x - 12}" y="${y}" width="24" height="${660 - y}" fill="${grey(0.57)}"/>`;
+      const x = 440, w = W - x - 24, plates = now.map((row) => ({ name: row.name.split(" ")[0], value: row.value }));
+      while (plates.reduce((sum, row) => sum + Math.max(60, width(row.value, S, 46)) + 36, 0) > w) plates.pop();
+      const foot = plates.length ? 134 : 0, high = 606 - foot, each = (high - 40) / (list.length || 1);
+      const fits = (z) => plates.map((row) => Math.max(width(row.name, "700 Overpass", 44), width(row.value, S, z)) + 36), z = fits(62).reduce((a, b) => a + b, 0) <= w ? 62 : 46, sizes = fits(z), spare = (w - sizes.reduce((a, b) => a + b, 0)) / (plates.length || 1);
+      let at = x;
+      return `<defs><pattern id="dg" width="60" height="60" patternUnits="userSpaceOnUse" patternTransform="skewX(-45)"><rect width="30" height="60"/></pattern></defs>
+        ${post(217, 380)}${post(x + w / 2, 400)}<rect x="-146" y="-146" width="292" height="292" rx="26" transform="translate(217 220) rotate(45)" fill="${grey(0.86)}" stroke="#000" stroke-width="14"/>
+        ${list.length ? `<path d="M194 102h46l-10 146h-26z"/><circle cx="217" cy="296" r="23"/>` : `<path d="M142 228l54 56l104 -118" fill="none" stroke="#000" stroke-width="40"/>`}
+        ${list.length ? `<rect x="24" y="466" width="386" height="112" rx="12" fill="#fff" stroke="#000" stroke-width="7"/>${block(217, 472, kick, 350, 100, 62, S, { at: "middle", min: 46, lead: 1.04, align: "middle" })}` : ""}
+        <rect x="${x}" y="24" width="${w}" height="${high}" rx="18"/>${list.length ? list.map((row, i) => { const y = 44 + i * each, n = list.length; return `${i ? `<rect x="${x + 28}" y="${y - 2}" width="${w - 56}" height="5" fill="#fff"/>` : ""}${block(x + 28, y + 6, row.name, w - 56, each - (n > 1 ? 74 : 30), n > 2 ? 72 : 120, S, { min: 46, lead: 1.06, align: "middle", fill: "#fff" })}${n > 1 ? line(x + 28, y + each - 20, `Until ${row.value}`, w - 56, 50, "700 Overpass", { fill: "#fff" }) : ""}`; }).join("") : block(x + 28, 44, big, w - 56, high - 40, 220, S, { lead: 1.04, align: "middle", fill: "#fff", at: "start" })}
+        ${foot ? `<rect x="${x}" y="${high + 36}" width="${w}" height="${foot - 12}" rx="12" fill="#fff" stroke="#000" stroke-width="7"/>${plates.map((row, i) => { const mine = sizes[i] + spare, mid = (at += mine) - mine / 2; return `${i ? `<rect x="${at - mine - 2}" y="${high + 50}" width="4" height="${foot - 40}"/>` : ""}${line(mid, high + 80, row.name, mine - 12, 44, "700 Overpass", { at: "middle" })}${line(mid, high + 138, row.value, mine - 12, z, S, { at: "middle" })}`; }).join("")}` : ""}
+        <rect y="652" width="${W}" height="50" fill="#fff"/><rect y="652" width="${W}" height="50" fill="url(#dg)"/><rect y="649" width="${W}" height="6"/>`;
+    },
+  },
+  // Pets under bedsheets, one for each warning.
+  animals: {
+    fonts: "Chewy&family=Fredoka:wght@700",
+    draw: (data, { W, line, block, width }) => {
+      const { kick, big, total } = data, { list, now } = warningsNow(data), n = list.length, F = "700 Fredoka", w = 'fill="#fff"', stroke = (d, z = 6) => `<path d="${d}" fill="none" stroke="#000" stroke-width="${z}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const ears = [`<path d="M-70 -34L-64 -112L-14 -78zM70 -34L64 -112L14 -78z" ${w} stroke="#fff" stroke-width="8" stroke-linejoin="round"/><path d="M-56 -66L-54 -92L-36 -78zM56 -66L54 -92L36 -78z"/>`, `<ellipse cx="-34" cy="-92" rx="20" ry="46" ${w}/><ellipse cx="34" cy="-92" rx="20" ry="46" ${w}/><ellipse cx="-34" cy="-96" rx="8" ry="30"/><ellipse cx="34" cy="-96" rx="8" ry="30"/>`, `<circle cx="-54" cy="-66" r="29" ${w}/><circle cx="54" cy="-66" r="29" ${w}/><circle cx="-56" cy="-68" r="13"/><circle cx="56" cy="-68" r="13"/>`];
+      const eyes = `<circle cx="-32" cy="-4" r="12"/><circle cx="32" cy="-4" r="12"/><circle cx="-28" cy="-8" r="4" ${w}/><circle cx="36" cy="-8" r="4" ${w}/>`, blush = stroke("M-62 16l-7 10M-50 16l-7 10M50 16l-7 10M62 16l-7 10", 4);
+      const faces = [`${eyes}${stroke("M-16 24q8 -9 16 0t16 0M-46 -28l22 -8M46 -28l-22 -8")}`, `${eyes}<ellipse cy="22" rx="10" ry="13"/>${blush}`, `${eyes}${stroke("M-12 26q12 -14 24 0")}`, `${stroke("M-44 -4q12 14 24 0M20 -4q12 14 24 0M-14 16q7 10 14 0q7 10 14 0")}${blush}`];
+      const ghost = (x, y, s, i, mood = i) => `<g transform="translate(${x} ${y}) scale(${s})">${ears[i % 3]}<path d="M-74 90V-10a74 74 0 0 1 148 0V90q-18 -26 -37 0t-37 0t-37 0t-37 0z" ${w}/>${faces[mood]}</g>`;
+      const night = `<rect width="${W}" height="702"/>${[...Array(16)].map((_, i) => `<path transform="translate(${(i * 397 + 60) % W} ${(i * 211 + 30) % 690}) scale(${0.5 + (i % 3) * 0.25})" d="M0 -14Q2 -2 14 0Q2 2 0 14Q-2 2 -14 0Q-2 -2 0 -14z" ${w}/>`).join("")}`;
+      if (n < 2) {
+        const s = 2.05, x = 218, left = 420, note = n ? kick : now.slice(0, 2).map((row) => `${row.name} ${row.value}`).join("\n");
+        return `${night}<rect x="${left - 10}" width="${W - left + 10}" height="702"/>${ghost(x, 400, s, 0, n ? 1 : 3)}${n ? "" : `${line(318, 178, "z", 80, 90, "Chewy", { fill: "#fff" })}${line(364, 116, "z", 60, 64, "Chewy", { fill: "#fff" })}`}
+          ${line(left, 118, n ? "1 Spooky Warning" : "Nothing Spooky", W - left - 30, 92, "Chewy", { fill: "#fff" })}${block(left, 150, big, W - left - 30, note ? 380 : 480, 190, F, { min: 60, lead: 1.04, align: "middle", fill: "#fff" })}${block(left, 556, note, W - left - 30, 120, 70, F, { min: 44, lead: 1.05, align: "bottom", fill: "#fff" })}`;
+      }
+      const high = 540 / n, s = n > 2 ? 0.76 : 1.1, x = n > 2 ? 104 : 140, left = x * 2 + 10, size = n > 2 ? 92 : 116, side = Math.max(...list.map((row) => width(row.value, F, size * 0.9)));
+      return `${night}<rect x="${left - 10}" width="${W - left + 10}" height="702"/>${line(W - 30, 116, `${total} Spooky Warnings`, W - 60 - (n > 2 ? left : 260), 104, "Chewy", { at: "end", fill: "#fff" })}
+        ${list.map((row, i) => { const y = 150 + (i + 0.5) * high; return `${ghost(x + (i % 2) * 14, y + (n > 2 ? 14 : 30), s, i)}${block(left, y - high / 2 + 10, row.name, W - left - 60 - side, high - 20, size, F, { min: 50, lead: 1.06, align: "middle", fill: "#fff" })}${line(W - 30, y + size * 0.32, row.value, side + 2, size * 0.9, F, { at: "end", fill: "#fff" })}`; }).join("")}`;
+    },
+  },
+};
+// Up to three warnings, soonest to end first; today's conditions; and the count in words.
+const warningsNow = ({ big, until, total, rows }) => ({
+  list: +total ? [{ name: big, value: until }, ...rows.filter((row) => !row.kind)].slice(0, 3) : [],
+  now: rows.filter((row) => row.kind),
+  count: +total ? `${total} Warning${total === "1" ? "" : "s"}` : big,
+});
+// Pixel drawings, 1 bit deep.
+const monster = "data:image/png;base64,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";
+const calm = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANwAAABwAgMAAAAI6vaHAAAACVBMVEUAAAD///+AgIBEyIOaAAAAA3RSTlP//wDXyg1BAAAEI0lEQVR42u1XPYscNxh+ZtCFxfhgL8SQS+Orr/WmS6Fww5HyIJ7hEqfYQEwC+Q2B+QlX2E2qLVIc6wRcBFe7IKc0G+MiXkgXw8XNmuyQxOscpxul0GhWM5JGM4tTBDxwt9JoHr3v835KwRgbPSHe4N7g/pe4eZK4F4lzJbkWI9lPu+LmMYB40VXP/C4A4NqwI+5XKn8Pu+HyO8Vga9gJp8Q5BTpwd8rRVtoBt6Lr8bsdcL9r47c74E60cZC2xuVUn+21xp1XZr3WuDP/J6GPnoNg6KVnJ/g68/a8Nu+1xFXNAvZTp3wvHypayjupzW0G3dQuxOcGBuDlBvyoHRf63QDe24wfaffurMYOEMdd+UkTiQ3swu240Od2Qgix1LQmeawUuUzGHXC6/+tAQ89Vpelx+QDx0CPvdmxfPmzGzY9q7DgAEIqt4agJd5fa2AHAR038ysbACnYTzvlkwgCEaYM81RgWC7m4WBIgktm714A7oUqcpLfApOBXK0/EmbIUAO5JiEmJuFOPy/8TJa/BDyqFBJCBAAL4+wgZ+rI8pS6covcwBhjASQys5f3mjU+q+S8CRGB4kDgrGS9WW/A7t60MAMmvYtASl4SnWmRSgBV/M6krA4SWKkGRV0ksHoxe/WgjKwDJD0/TurxVjOAwvWVkPJX8IkU4wbiCu30EbJl9lWaSn/p0HuP4VNMz/wEALt5/UuYCBylkAUAk0+PVNoWYp2tcQYwV5hbZTiny4v5NRQ8v3gHwcrjW86ySqhw/U0DcR9AHRDAFIhmsv6zTglTiqyAibsjYJAPg4uFABMV3FADCNFU4PU6YVqT5DEB/BqLCh5b5S+pxUm4hvgeJZIUPWvUHXsq9WtiTfCDfyDDtlbgzy1YRFmxQ9BRp3SjTwpRoZmGgrJQHYGdW7iTfEQqAiUT572sKR2Ba6T1NTX680ok0W7EyDbnSU3eDIodsLTIgAKJMpSHZq9hT7wc1m6t3hIIB/Hyo46iDneIn01AdZ4jOTG7MzCrFyhLFAbCKPKJ2ibKqyIAgQlZMSaEZARDe63am29fqy+u8F/+DrvfbRLe/9Y5r0XOeBv2KQzKM/bh5etPc/QUbe3DJjhkDDMCypm0Vlx9HqCpZqsofjZy41ed957mLiz9PHfbMv/g4cFteQD/56P77ZPuSu5/Ly7fsfXp1sNMcI4Pcyu9L/9l3NzXlrQ4CH078YdHz2ZR6o/mxRc9PP+x75WXPU0Pe9qzF2X7X0DM/gJ8fVgYunJqlyTzgm/LwF/VdQpY38NzEfXPiub1wQHxr4q4f2DudXtxs/rsytZbfSjnftcXZ6jv5xp5/AJB/ZYvrK9O+vVip9iDes+dt/tlRoz0fjNz53mCXSr6b9cXlhUcN95xwnDhyd7k/+k/q58b1evP+sO5HPffav0T5dMYLHUYZAAAAAElFTkSuQmCC";
+const dog = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAABhAgMAAAACUGM9AAAACVBMVEUAAAD///+AgIBEyIOaAAAAA3RSTlP//wDXyg1BAAAEUklEQVR42s2XP2wcRRTGf7OZs5BlxJ6URQpVOpBpIp1LF4N89EbYkdNdkSKyQBCJmhw9BRGCgsqldQnIFZUNY+uqCEspsGVE45qztBthTpYy2aHY/38yazqu25l3b7/55r3veysm/Iefx/8lWrau3gVv97q5T4F41LJxY7O5Nv+89/H7b/95oq6FZCR8DZx1456Plr9kA8A+ZT5aHjujR5yd9QAMjOb1/LVTxgzjsQ8gpZozjKvbonrz8/sGcTPNHQJVKHUkS3ee/5NyYS+00s5Tnt/Rsp+k1lg0585TTqVRyfowRGOcuYVBaGYEmAS7M/rR0BAQ0gdshOHIiUQbNvmN3ioae2lqDMv6qyTYFYRkxaIlsSvaSINmRmCAULpzxyjDiQrpg+VCGnQX7oAl/QEa7KVxc+JfSqD3IQxDzFTWSGzcfAQ6pTr0o476VhFpz9jI+FEX7oggLRMsXbmlTJdXLOb3DtyRb4gK3F2c5Lgt18ZtQGO5Jm7JtXBzAegEdmQ79USR4Y4wyT8dnGgS3K10N3EXdGOmOHF72dsNiZx09M4qBCndYDqijYZApXRHgPegA/fsSenB2ZdfPYJc/1/uwaIr2qJ4Umb/mft2Kteha7lr+n37ufQruW47c1+aKCjo7qjvN8zwQGV0s6+003c89ntg+FVgI9Ceu052Rj5IVlIles/pO3D6HRisiCywuNPhruPNUpkcdXmxAIO2whI1p4B6dCxTzwG0iTt9Xie4w+vMJ1d+1pVgYDzunCES3BHAcgcSlXUl2nQiOU+a0r5IxOSceGvizl10Jc+A0c5ro0Vm8YmYLHLFvDiqbKMpo7sT9/hmBfdVNycF3RyB4i+XQphcTMDjXJdIb8Wd0E037lQEbVlex27cOd14jJWzTkoiCN4DNNuO6MRzWuluw51rd1OgZH3WVGW68WLUUXt0vIWQNc/5paIpsjQdyyEc1uhWmnhrt64n8VYfQEZ+A7fww0xXZDbtboAAnqoy3WgU0zVI0yfRp4/fPEjboEI3oBGv0G/dneTRp9NBP9mbtdB9UzIM+X47xT1/mB92FjQtPkhu+MVuYltfDHPb+bFaJgA6HbMY7SDhXjHiWNli8dnuwngsiddETvpLv9mVvXTXriwg+eO4uKFZ0CwTP3M5Y0eSb9dEKTr3nCz1oSq8dCx5dUC+cLiR4o7K037O/C0ZDxCypStNvZLsgAXpHZdKS+om3bqg5pbkhiIHvtekO/lWAgucSj79JtMc2gZYsZ6/wv4geXcA/N1/rQhKgJABLCDxDvxitUl3NmWBfQcxIf5EZWq8t17pygR3duSfd5Dgff2w4jlVpRLZBJLWIIufTdOVgybddpCm2c7QLvO4+CSp0S2OAQgnpS6e318HuAjqdDNdB/hpt6Xnw4/QtW8R4UPe88XEMR9JZU4UIfvDMt1q39ttm0/iLXpLNe2uzijl8vMm8b0h9kIjV0GDAl2Zdv4F6o4Li8d+oLIAAAAASUVORK5CYII=";
+</script>

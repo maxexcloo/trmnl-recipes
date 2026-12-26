@@ -6,10 +6,64 @@
   {% assign src = pic.thumburl | split: '?' | first %}{% assign what = pic.extmetadata.ObjectName.value | strip_html | split: ' -- ' | first %}
   {% assign who = pic.extmetadata.Artist.value | strip_html | strip | truncatewords: 4, '' %}
 {% endif %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="photo-of-the-day">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="photo-of-the-day" data-date="{{ 'now' | date: '%-d %b' }}">
   <img data-src="{{ src | escape }}" data-photo>
   <div class="cap">
     <h1 class="ttl">{{ what | escape }}</h1>
     <p class="sub">{{ who | escape }}</p>
   </div>
 </main>
+<script>
+window.designs = {
+  // Through the camera, about to press the shutter.
+  viewfinder: {
+    fonts: "Barlow+Condensed:wght@700",
+    draw: ({ photo, title, sub }, { W, photo: print, line, block, width }) => {
+      if (!photo) return;
+      const T = "700 Barlow Condensed", white = { fill: "#fff" }, a = photo.width / photo.height, place = (w, h) => (Math.max((a * h) / w, w / h / a) < 1.14 ? [w, h] : [Math.min(w, h * a), Math.min(h, w / a)]);
+      const need = Math.max(...title.split(/\s+/).map((word) => width(word, T, 48))), above = place(W, 594), beside = place(W - Math.max(310, need + 62), 702), side = beside[0] * beside[1] > above[0] * above[1], [w, h] = side ? beside : above, x = side ? 0 : (W - w) / 2, y = side ? (702 - h) / 2 : (594 - h) / 2;
+      const marks = `M${x + 36} ${y + 150}V${y + 36}h114M${x + w - 150} ${y + 36}h114v114M${x + w - 36} ${y + h - 150}v114h-114M${x + 150} ${y + h - 36}H${x + 36}v-114M${x + w / 2 - 80} ${y + h / 2 - 28}v-32h50M${x + w / 2 + 30} ${y + h / 2 - 60}h50v32M${x + w / 2 + 80} ${y + h / 2 + 28}v32h-50M${x + w / 2 - 30} ${y + h / 2 + 60}h-50v-32`;
+      const meter = (mx, my) => `<path d="${[...Array(13)].map((_, i) => `M${mx + i * 19} ${my}v${i % 3 ? -16 : -30}`).join("")}" stroke="#fff" stroke-width="6"/><path d="M${mx + 133} ${my + 10}l13 22h-26z" fill="#fff"/>`;
+      const scene = `<rect width="${W}" height="702"/>${print(photo, x, y, w, h)}<path d="${marks}" fill="none" stroke="#000" stroke-width="15"/><path d="${marks}" fill="none" stroke="#fff" stroke-width="7"/>`;
+      if (side) { const left = w + 32, room = W - left - 28; return `${scene}<circle cx="${left + 16}" cy="64" r="16" fill="#fff"/>${room > 300 ? meter(left + 54, 80) : ""}${block(left, 130, title, room, 350, 110, T, { ...white, lead: 1, align: "middle" })}${block(left, 500, sub, room, 170, 64, T, { ...white, lead: 1.04, align: "bottom" })}`; }
+      const credit = sub ? Math.min(W * 0.36, width(sub, T, 60)) : 0, scale = W - credit - 420 > width(title, T, 60) ? 300 : 0;
+      return `${scene}${line(30, 673, title, W - 60 - credit - 40 - scale, 74, T, white)}${scale ? meter(W - credit - 330, 656) : ""}${line(W - 30, 671, sub, credit + 2, 60, T, { at: "end", ...white })}`;
+    },
+  },
+  // This week's cover.
+  "magazine-cover": {
+    fonts: "Abril+Fatface&family=Playfair+Display:wght@800",
+    draw: ({ photo, title, sub, date = "" }, { W, photo: print, line, block, width }) => {
+      if (!photo) return;
+      const T = "Abril Fatface", S = "800 Playfair Display", a = photo.width / photo.height, place = (w, h) => (Math.max((a * h) / w, w / h / a) < 1.12 ? [w, h] : [Math.min(w, h * a), Math.min(h, w / a)]);
+      const need = Math.max(...title.split(/\s+/).map((word) => width(word, S, 48))), above = place(W - 60, 474), beside = place(W - Math.max(400, need + 82), 662), side = beside[0] * beside[1] > above[0] * above[1], [w, h] = side ? beside : above;
+      if (side) {
+        const x = W - w - 20, room = x - 60, z = Math.min(150, (100 * room) / width("PICTURE", T));
+        return `<rect x="10" y="10" width="${W - 20}" height="682" fill="none" stroke="#000" stroke-width="5"/>${print(photo, x, (702 - h) / 2, w, h)}${line(32, 40 + z * 0.75, "PICTURE", room + 9, z, T)}<path d="M32 ${66 + z * 0.75}h${room}" stroke="#000" stroke-width="7"/>${line(32, 128 + z * 0.75, date, room, 56, S)}${block(32, 160 + z * 0.75, title, room, 300, 120, S, { lead: 1.02, align: "middle" })}${block(32, 500, sub, room, 170, 58, S, { lead: 1.05, align: "bottom" })}`;
+      }
+      const z = Math.min(190, (100 * (W - 330)) / width("PICTURE", T)), when = width(date, S, 60), both = width(title, S, 74) + width(sub, S, 48) < W - 110;
+      return `${line(30, 12 + z * 0.73, "PICTURE", W - 90 - when, z, T)}${line(W - 30, 12 + z * 0.73, date, when, 60, S, { at: "end" })}${print(photo, (W - w) / 2, 128 + (474 - h) / 2, w, h)}${both ? `${line(30, 674, title, W - 100 - width(sub, S, 48), 76, S)}${line(W - 30, 672, sub, width(sub, S, 48) + 2, 48, S, { at: "end" })}` : `${line(30, 652, title, W - 60, 56, S)}${line(30, 694, sub, W - 60, 44, S)}`}`;
+    },
+  },
+  // The photo as large as it goes, over or beside a black panel.
+  "big-picture": {
+    fonts: "Archivo+Black&family=Archivo:wght@800&family=Anton",
+    draw: ({ photo, title, sub }, { W, photo: print, line, block, width }) => {
+      if (!photo) return;
+      // Above or beside the black panel, whichever shows more; edges trim only to fill the space.
+      const a = photo.width / photo.height, place = (w, h) => (Math.max((a * h) / w, w / h / a) < 1.18 ? [w, h] : [Math.min(w, h * a), Math.min(h, w / a)]);
+      const white = { fill: "#fff" }, name = title, fact = sub, widest = (s, font) => Math.max(...s.split(" ").map((word) => width(word, font, 48) + 58));
+      const tight = (s, font) => Math.min(widest(s, font), widest(s, "Anton")), panel = Math.max(300, tight(name, "Archivo Black"), tight(fact, "800 Archivo"));
+      const above = place(W, 580), beside = place(W - panel, 702), side = beside[0] * beside[1] > above[0] * above[1], [w, h] = side ? beside : above;
+      // Long words take the narrow face.
+      const T = (side ? widest(name, "Archivo Black") > W - w : width(name, "Archivo Black", 58) > W - 60) ? "Anton" : "Archivo Black", S = side && widest(fact, "800 Archivo") > W - w ? "Anton" : "800 Archivo";
+      const shot = `<rect width="${W}" height="702"/>${print(photo, side ? 0 : (W - w) / 2, side ? (702 - h) / 2 : 0, w, h)}`, room = W - w - 56, size = Math.min(84, Math.max(50, (100 * room) / (width(fact, S) || 1)));
+      if (side) return `${shot}${block(w + 28, 34, name, room, 420, 130, T, { ...white, lead: 1.02 })}${block(w + 28, 466, fact, room + 1, 202, size, S, { ...white, lead: 1.06, align: "bottom" })}`;
+      if (h < 460) return `${shot}${block(30, h + 24, name, W - 60, 550 - h, 150, T, { ...white, lead: 1.02, align: "middle" })}${line(30, 668, fact, W - 60, 72, S, white)}`;
+      const mid = (702 + h) / 2, z = Math.min(100, (100 * (W - (fact ? 100 : 60))) / (width(name, T) + width(fact, S) * 0.85));
+      if (!fact || z >= 58) return `${shot}${line(30, mid + z * 0.35, name, W - 60, z, T, white)}${line(W - 30, mid + z * 0.35, fact, W, z * 0.85, S, { at: "end", ...white })}`;
+      return `${shot}${line(30, mid - 4, name, W - 60, 60, T, white)}${line(30, mid + 48, fact, W - 60, 46, S, white)}`;
+    },
+  },
+};
+</script>

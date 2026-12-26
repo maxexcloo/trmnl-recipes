@@ -1,7 +1,7 @@
 {% assign items = service_response[trmnl.plugin_settings.custom_fields_values.list].items %}
 {% assign keys = '' %}{% for item in items %}{% if item.due %}{% assign keys = keys | append: item.due | append: '~' | append: forloop.index0 | append: ';' %}{% endif %}{% endfor %}
 {% assign dated = keys | split: ';' | sort %}{% assign undated = items | sort_natural: 'summary' %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="shopping">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="shopping" data-total="{{ items.size }}">
   <p class="kick">To Buy{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{% if items.size > 0 %}{{ items.size }} {% if items.size == 1 %}Thing{% else %}Things{% endif %}{% else %}Nothing{% endif %}</h1>
   <p class="sub">{% if items.size == 0 %}All done{% endif %}</p>
@@ -11,3 +11,112 @@
     {% endunless %}{% endfor %}
   </div>
 </main>
+<script>
+window.designs = {
+  // Bold stripes from edge to edge, two columns when the list is long.
+  "big-stripes": {
+    fonts: "Anton",
+    draw: ({ big, sub, rows, total }, { W, line, trim }) => {
+      if (!rows.length) return `${[...Array(8)].map((_, i) => (i % 2 ? "" : `<rect y="${i * 87.75}" width="${W}" height="88"/>`)).join("")}<rect x="60" y="150" width="${W - 120}" height="402"/><rect x="74" y="164" width="${W - 148}" height="374" fill="#fff"/>${line(W / 2, 400, big.toUpperCase(), W - 240, 220, "Anton", { at: "middle" })}${line(W / 2, 498, sub.toUpperCase(), W - 240, 72, "Anton", { at: "middle" })}`;
+      const { shown, more } = listed(rows, total, 16), cols = shown.length + (more ? 1 : 0) > 8 ? 2 : 1, items = [...shown, ...(more ? [{ name: `+${more} more`, more }] : [])], n = Math.ceil(items.length / cols), high = 702 / n, w = W / cols, size = Math.min(high * 0.88, 230), r = Math.min(high * 0.28, 46);
+      return [...Array(n * cols)].map((_, i) => {
+        const row = items[i], c = Math.floor(i / n), y = (i % n) * high, x = c * w, dark = (i % n) % 2 === c, ink = dark ? "#fff" : "#000";
+        return `<rect x="${x}" y="${y}" width="${w}" height="${high + 0.5}" fill="${dark ? "#000" : "#fff"}"/>${row ? `${line(x + 24, y + high / 2 + size * 0.37, row.name.toUpperCase(), w - 80 - r * 2, size, "Anton", { fill: ink })}${row.more ? "" : `<circle cx="${x + w - 24 - r}" cy="${y + high / 2}" r="${r - 4}" fill="none" stroke="${ink}" stroke-width="7"/>`}` : ""}`;
+      }).join("");
+    },
+  },
+  // A handwritten list on ruled paper.
+  "pencil-paper": {
+    fonts: "Caveat:wght@700",
+    draw: ({ kick, big, sub, rows, total }, { W, line, grey }) => {
+      const F = "700 Caveat", cols = W > 1100 && rows.length > 5 ? 2 : 1, { shown, more } = listed(rows, total, 5 * cols), items = [...shown.map((row) => row.name), ...(more ? [`and ${more} more`] : [])], w = (W - 150 - (cols > 1 ? 276 : 236)) / cols, per = Math.max(cols > 1 ? 3 : 5, Math.ceil(items.length / cols));
+      return `<rect width="${W}" height="702" fill="${grey(0.93)}"/>${[...Array(6)].map((_, i) => `<path d="M0 ${150 + i * 100}H${W}" stroke="${grey(0.6)}" stroke-width="4"/><circle cx="48" cy="${100 + i * 100}" r="21" fill="${grey(0.43)}"/>`).join("")}<path d="M112 0V702" stroke="${grey(0.43)}" stroke-width="5"/>
+        ${line(146, 128, kick, W - 420, 108, F)}<path d="M146 146C240 138 330 152 ${Math.min(146 + kick.length * 44, W - 300)} 142" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>
+        ${items.length ? items.map((name, i) => line(146 + Math.floor(i / per) * w, 234 + (i % per) * 100, name, w - (cols > 1 ? 40 : 0), 96, F, { fill: grey(0.14) })).join("") : `${line(146, 334, big, W - 400, 170, F, { fill: grey(0.14) })}${line(146, 534, sub, W - 400, 110, F, { fill: grey(0.14) })}`}
+        <g transform="translate(${W - 150} 415) rotate(24)" stroke="#000" stroke-width="6" stroke-linejoin="round"><path d="M-38 -300H38V170L0 262L-38 170z" fill="${grey(0.43)}"/><rect x="-13" y="-300" width="26" height="470" fill="${grey(0.75)}" stroke="none"/><path d="M-38 170L0 262L38 170Q26 156 13 170Q0 156 -13 170Q-26 156 -38 170z" fill="#fff"/><path d="M-11 235L0 262L11 235z"/><path d="M-38 -300V-342Q-38 -362 -18 -362H18Q38 -362 38 -342V-300z"/><path d="M-38 -300H38V-262H-38z" fill="#fff"/><path d="M-38 -288H38M-38 -275H38" stroke-width="4"/></g>`;
+    },
+  },
+  // The list laid out as a crossword.
+  crossword: {
+    fonts: "Archivo:wght@800&family=Playfair+Display:wght@800",
+    draw: ({ kick, big, sub, rows, total }, { W, line, random }) => {
+      const P = "800 Playfair Display", size = 60, cols = Math.floor((W - 6) / size), high = 10, clean = (s) => s.toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
+      // As many whole words of each name as fit across.
+      const names = rows.map((row) => row.name.split(/[\s,]+/).map(clean).reduce(([out, open], word) => (open && (out + word).length <= cols ? [out + word, true] : [out, false]), ["", true])[0]).filter((s, i, all) => s.length > 1 && all.indexOf(s) === i).slice(0, 14), words = rows.length ? names : [clean(big), clean(sub)];
+      const lay = (order) => {
+        const grid = new Map(), at = (x, y) => grid.get(x + y * 100);
+        let crossed = 0, placed = 0;
+        const check = (s, x, y, down) => {
+          if (x < 0 || y < 0 || (down ? y + s.length > high || x >= cols : x + s.length > cols || y >= high)) return -1;
+          const dx = down ? 0 : 1, dy = 1 - dx;
+          if (at(x - dx, y - dy) || at(x + dx * s.length, y + dy * s.length)) return -1;
+          let hits = 0;
+          for (let i = 0; i < s.length; i++) { const X = x + dx * i, Y = y + dy * i, cell = at(X, Y); if (cell) { if (cell !== s[i]) return -1; hits++; } else if (at(X + dy, Y + dx) || at(X - dy, Y - dx)) return -1; }
+          return hits;
+        };
+        for (const s of order) {
+          let best = null;
+          for (let down = 0; down < 2; down++) for (let y = 0; y < high; y++) for (let x = 0; x < cols; x++) {
+            const hits = check(s, x, y, down); if (hits < 0) continue;
+            const score = hits * 100 - Math.abs(y + (down ? s.length / 2 : 0) - high / 2) - Math.abs(x + (down ? 0 : s.length / 2) - cols / 2) / 2;
+            if (!best || score > best[0]) best = [score, x, y, down, hits];
+          }
+          if (!best) continue;
+          [...s].forEach((c, i) => grid.set(best[1] + (best[3] ? 0 : i) + (best[2] + (best[3] ? i : 0)) * 100, c)); placed++; crossed += Math.min(1, best[4]);
+        }
+        return { grid, placed, score: placed * 10 + crossed * 9 };
+      };
+      const next = random(4242); let best = lay([...words].sort((a, b) => b.length - a.length));
+      for (let i = 0; i < 70; i++) { const tried = lay(words.map((s) => [next() - s.length / 25, s]).sort((a, b) => a[0] - b[0]).map((pair) => pair[1])); if (tried.score > best.score) best = tried; }
+      const cells = [...best.grid].map(([k, c]) => [k % 100, Math.floor(k / 100), c]), span = (i) => [Math.min(...cells.map((cell) => cell[i])), Math.max(...cells.map((cell) => cell[i])) + 1], [x0, x1] = span(0), [y0, y1] = span(1), k = Math.min((W - 6) / (x1 - x0) / size, 590 / (y1 - y0) / size, 2.2), more = (+total || 0) - best.placed;
+      return `<rect width="${W}" height="702"/><g transform="translate(${W / 2} 303) scale(${k}) translate(${-((x1 + x0) * size) / 2} ${-((y1 + y0) * size) / 2})">${cells.map(([x, y, c]) => `<rect x="${x * size + 2}" y="${y * size + 2}" width="${size - 4}" height="${size - 4}" fill="#fff"/>${line((x + 0.5) * size, (y + 0.5) * size + 17, c, 70, 48, "800 Archivo", { at: "middle" })}`).join("")}</g>
+        <rect y="606" width="${W}" height="96" fill="#fff"/>${line(24, 678, kick, W * 0.5, 74, P)}${line(W - 24, 676, rows.length ? (more ? `${more} more to find` : big) : "", W * 0.42, 64, P, { at: "end" })}`;
+    },
+  },
+  // Tins on a shelf.
+  "soup-cans": {
+    fonts: "Archivo:wght@800&family=Caveat:wght@700",
+    draw: ({ big, sub, rows, total }, { W, block, grey }) => {
+      const wide = W > 1100 ? 5 : 4, { shown, more } = listed(rows, total, wide * 2), tins = rows.length ? [...shown.map((row) => { const words = row.name.replace(/^the /i, "").split(/\s+/), half = Math.ceil(words.length / 2); return [words.slice(0, half).join(" "), words.slice(half).join(" ")]; }), ...(more ? [[`${more} more`, "To Come"]] : [])] : [[big, sub]];
+      const layouts = [1, 2].map((r) => ({ r, c: Math.ceil(tins.length / r), k: Math.min(W / (Math.ceil(tins.length / r) * 234), 702 / (r * 351)) })), { r, c, k } = tins.length > 3 && layouts[1].k > layouts[0].k * 0.8 ? layouts[1] : layouts[0], step = Math.min(W / c, 300 * k), high = 702 / r, stroke = 'stroke="#000" stroke-width="8" stroke-linejoin="round"';
+      const tin = ([a, b], i) => {
+        const x = W / 2 + ((i % c) - ((i < c * (r - 1) || tins.length % c === 0 ? c : tins.length % c) - 1) / 2) * step, y = (Math.floor(i / c) + 1) * high - 22, z = 1 / k;
+        return `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-104 -286V-24A104 24 0 0 0 104 -24V-286z" fill="#fff" ${stroke}/><path d="M-104 -286V-142A104 24 0 0 0 104 -142V-286z" ${stroke}/><path d="M-104 -40A104 24 0 0 0 104 -40" fill="none" stroke="#000" stroke-width="5"/><ellipse cy="-288" rx="104" ry="24" fill="#fff" ${stroke}/><ellipse cy="-288" rx="84" ry="16" fill="${grey(0.71)}"/>
+          ${block(0, -256, a, 192, 124, 82, "700 Caveat", { at: "middle", align: "middle", lead: 0.86, fill: "#fff", min: 46 * z })}${b ? block(0, -116, b, 192, 92, 58, "800 Archivo", { at: "middle", align: "middle", lead: 1, min: 44 * z }) : `<path d="M0 -108l11 23l25 3l-18 18l5 25l-23 -12l-23 12l5 -25l-18 -18l25 -3z"/>`}</g>`;
+      };
+      return `${[...Array(r)].map((_, i) => `<rect y="${(i + 1) * high - 24}" width="${W}" height="24"/>`).join("")}${tins.map(tin).join("")}`;
+    },
+  },
+  // A till receipt on the kitchen bench.
+  receipt: {
+    fonts: "IBM+Plex+Mono:wght@600;700",
+    draw: ({ kick, big, sub, rows, total }, { W, line, grey, drawing, random }) => {
+      const wide = W > 1100, w = wide ? 690 : 640, x = wide ? 60 : (W - w) / 2, B = "700 IBM Plex Mono", M = "600 IBM Plex Mono", { shown, more } = listed(rows, total, 7), items = [...shown.map((row) => row.name), ...(more ? [`+${more} more`] : [])], step = Math.min(64, 440 / (items.length || 1)), next = random(8241);
+      const dash = (y) => `<path d="M${x + 40} ${y}H${x + w - 40}" stroke="#000" stroke-width="4" stroke-dasharray="12 8"/>`, teeth = [...Array(33)].map((_, i) => `${x + w - (i * w) / 32} ${i % 2 ? 696 : 680}`).join("L");
+      let bar = x + 44, bars = "";
+      while (bar < x + w - 52) { const z = 3 + Math.floor(next() * 4) * 2.5; bars += `<rect x="${bar}" y="614" width="${z}" height="48"/>`; bar += z + 3 + Math.floor(next() * 3) * 3; }
+      return `<rect width="${W}" height="702" fill="${grey(0.86)}"/>${[...Array(12)].map((_, i) => `<rect y="${i * 62}" width="${W}" height="4" fill="${grey(0.6)}"/>`).join("")}
+        ${wide ? `<g transform="rotate(5 ${(x + w + W) / 2} 380)">${drawing("shopping", (x + w + W) / 2 - 225, 130, 450, { weight: 8, fill: grey(0.6) })}</g>` : ""}<rect x="${x + 12}" y="0" width="${w}" height="686" fill="${grey(0.43)}"/><path d="M${x} 0H${x + w}V680L${teeth}L${x} 680z" fill="#fff" stroke="#000" stroke-width="3"/>
+        ${line(x + w / 2, 68, kick.toUpperCase(), w - 90, 66, B, { at: "middle" })}${dash(92)}
+        ${items.length ? items.map((name, i) => { const y = 100 + (i + 0.5) * step, extra = more && i === items.length - 1; return `${extra ? "" : `<rect x="${x + 44}" y="${y - 18}" width="34" height="34" fill="none" stroke="#000" stroke-width="5"/>`}${line(x + (extra ? 44 : 100), y + 16, name, w - (extra ? 88 : 144), 50, M)}`; }).join("") : line(x + w / 2, 350, sub.toUpperCase(), w - 90, 100, B, { at: "middle" })}
+        ${dash(542)}${line(x + 44, 596, "TOTAL", 170, 50, B)}${line(x + w - 44, 596, big.toUpperCase(), w - 290, 50, B, { at: "end" })}${bars}`;
+    },
+  },
+  // A cat has climbed in with the groceries.
+  animals: {
+    fonts: "Chewy&family=Fredoka:wght@700",
+    draw: ({ big, sub, rows, total }, { W, line, block }) => {
+      const F = "700 Fredoka", K = 'stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"', w = `fill="#fff" ${K}`, cols = W > 1100 && rows.length > 6 ? 2 : 1, { shown, more } = listed(rows, total, 6 * cols), items = [...shown.map((row) => row.name), ...(more ? [`${more} more`] : [])], left = 492, each = (W - left - 24) / cols, per = Math.ceil(items.length / cols), high = 702 / Math.max(4, per), size = Math.min(92, high * 0.62);
+      const stroke = (d, z = 6, c = "#000") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${z}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const face = (x, y, s, c = "#000", k = "#fff") => `<g transform="translate(${x} ${y}) scale(${s})"><circle cx="-34" cy="-2" r="11" fill="${c}"/><circle cx="34" cy="-2" r="11" fill="${c}"/><circle cx="-30" cy="-6" r="4" fill="${k}"/><circle cx="38" cy="-6" r="4" fill="${k}"/>${stroke("M-14 14q7 12 14 0q7 12 14 0", 6, c)}${stroke("M-62 14l-8 10M-50 14l-8 10M50 14l-8 10M62 14l-8 10", 4, c)}</g>`;
+      const carrot = rows.length ? `<path d="M98 150C70 110 72 60 60 30M98 150C96 96 104 60 112 26M98 150C120 116 140 84 162 72" fill="none" ${K} stroke-width="14"/><path d="M50 200Q98 110 146 200L120 390H76z" ${w}/>${stroke("M62 210h34M78 250h26", 7)}` : "", apple = rows.length ? `<circle cx="394" cy="270" r="76" ${w}/>${stroke("M394 200q4 -34 34 -46", 9)}<path d="M430 158q30 -26 48 6q-28 22 -48 -6z"/>${face(394, 246, 0.62)}` : "";
+      const cat = `<path d="M166 200L164 76L222 122Q246 114 270 122L328 76L326 200z" ${K}/><ellipse cx="246" cy="206" rx="98" ry="88"/><path d="M182 124L180 104L198 118zM310 124L312 104L294 118z" fill="#fff"/>${face(246, 204, 1.02, "#fff", "#000")}${stroke("M152 214l-34 -8M152 232l-34 6M340 214l34 -8M340 232l34 6", 5)}`;
+      const bag = `<path d="M40 334L74 304L108 334L142 304L176 334L210 304L246 334L280 304L314 334L348 304L382 334L416 304L450 334L428 680H62z" ${w}/><path d="M176 300a26 26 0 0 1 52 0v26a26 26 0 0 1 -52 0zM268 300a26 26 0 0 1 52 0v26a26 26 0 0 1 -52 0z" stroke="#fff" stroke-width="6"/>${stroke("M194 330v14M210 330v14M286 330v14M302 330v14", 4, "#fff")}`;
+      return `${carrot}${apple}${cat}${bag}${face(246, 440, 1.5)}${rows.length ? line(246, 610, big, 320, 104, "Chewy", { at: "middle" }) : ""}
+        ${items.length ? items.map((name, i) => { const extra = more && i === items.length - 1, x = left + Math.floor(i / per) * each, y = ((i % per) + 0.5) * high; return `${extra ? stroke(`M${x + 12} ${y}h36M${x + 30} ${y - 18}v36`, 10) : `<rect x="${x}" y="${y - 28}" width="56" height="56" rx="17" ${w}/>`}${block(x + 78, y - high / 2 + 4, name, each - 100, high - 8, size, F, { min: 46, lead: 1.04, align: "middle" })}`; }).join("") : `${block(left, 150, big, W - left - 24, 260, 190, "Chewy", { align: "middle", lead: 1 })}${line(left, 500, sub, W - left - 24, 90, F)}`}`;
+    },
+  },
+};
+// The first rows, leaving the last place for how many more there are.
+const listed = (rows, total, room) => { const shown = rows.length > room ? rows.slice(0, room - 1) : rows; return { shown, more: (+total || rows.length) - shown.length }; };
+</script>

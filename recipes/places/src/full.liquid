@@ -7,10 +7,68 @@
   {% assign src = site.artwork.landscape | default: site.artwork.wide | prepend: 'https://raw.githubusercontent.com/michaelkurath/TRMNL-BUILT/main/' %}
   {% assign what = site.name %}{% assign where = site.location %}
 {% endif %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="places">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="places" data-where="{{ where | escape }}" data-year="{% if where %}{{ site.year }}{% endif %}">
   <img data-src="{{ src | escape }}" data-photo>
   <div class="cap">
     <h1 class="ttl">{{ what | escape }}</h1>
     <p class="sub">{% if where %}{{ where | escape }}{% if site.year %}, {{ site.year }}{% endif %}{% endif %}</p>
   </div>
 </main>
+<script>
+window.designs = {
+  // Somewhere else today, over or beside a black panel.
+  somewhere: {
+    fonts: "Archivo+Black&family=Archivo:wght@800&family=Anton",
+    draw: ({ photo, title, where = "" }, { W, photo: print, line, block, width }) => {
+      if (!photo) return;
+      // Above or beside the black panel, whichever shows more; edges trim only to fill the space.
+      const a = photo.width / photo.height, place = (w, h) => (Math.max((a * h) / w, w / h / a) < 1.18 ? [w, h] : [Math.min(w, h * a), Math.min(h, w / a)]);
+      const white = { fill: "#fff" }, name = title, fact = where, widest = (s, font) => Math.max(...s.split(" ").map((word) => width(word, font, 48) + 58));
+      const tight = (s, font) => Math.min(widest(s, font), widest(s, "Anton")), panel = Math.max(300, tight(name, "Archivo Black"), tight(fact, "800 Archivo"));
+      const above = place(W, 580), beside = place(W - panel, 702), side = beside[0] * beside[1] > above[0] * above[1], [w, h] = side ? beside : above;
+      // Long words take the narrow face.
+      const T = (side ? widest(name, "Archivo Black") > W - w : width(name, "Archivo Black", 58) > W - 60) ? "Anton" : "Archivo Black", S = side && widest(fact, "800 Archivo") > W - w ? "Anton" : "800 Archivo";
+      const shot = `<rect width="${W}" height="702"/>${print(photo, side ? 0 : (W - w) / 2, side ? (702 - h) / 2 : 0, w, h)}`, room = W - w - 56, size = Math.min(84, Math.max(50, (100 * room) / (width(fact, S) || 1)));
+      if (side) return `${shot}${block(w + 28, 34, name, room, 420, 130, T, { ...white, lead: 1.02 })}${block(w + 28, 466, fact, room + 1, 202, size, S, { ...white, lead: 1.06, align: "bottom" })}`;
+      if (h < 460) return `${shot}${block(30, h + 24, name, W - 60, 550 - h, 150, T, { ...white, lead: 1.02, align: "middle" })}${line(30, 668, fact, W - 60, 72, S, white)}`;
+      const mid = (702 + h) / 2, z = Math.min(100, (100 * (W - (fact ? 100 : 60))) / (width(name, T) + width(fact, S) * 0.85));
+      if (!fact || z >= 58) return `${shot}${line(30, mid + z * 0.35, name, W - 60, z, T, white)}${line(W - 30, mid + z * 0.35, fact, W, z * 0.85, S, { at: "end", ...white })}`;
+      return `${shot}${line(30, mid - 4, name, W - 60, 60, T, white)}${line(30, mid + 48, fact, W - 60, 46, S, white)}`;
+    },
+  },
+  // A plate from an old atlas: the picture on the globe, inside the map's ruled border.
+  "old-atlas": {
+    fonts: "DM+Serif+Display&family=Literata:wght@600",
+    draw: ({ photo, title, where = "", year }, { W, grey, photo: print, line, block, width }) => {
+      if (!photo) return;
+      const T = "DM Serif Display", S = "600 Literata", a = Math.max(0.8, Math.min(1.75, photo.width / photo.height)), fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; };
+      const need = Math.max(...`${title} ${where.split(", ").at(-1)}`.split(/\s+/).map((word) => width(word, T, 50)));
+      const under = fit(W - 110, 474), beside = fit(W - Math.max(400, need + 142), 612), side = beside[0] * beside[1] > under[0] * under[1], [w, h] = side ? beside : under, cx = side ? 52 + w / 2 : W / 2, cy = side ? 351 : 48 + h / 2, rx = w / 2, ry = h / 2;
+      const grid = [-0.66, -0.33, 0, 0.33, 0.66].map((v) => `M${cx - rx * Math.sqrt(1 - v * v)} ${cy + ry * v}H${cx + rx * Math.sqrt(1 - v * v)}`).join("");
+      const ticks = (along) => [...Array(Math.round(along / 58))].map((_, i, all) => (i % 2 ? "" : [i * (along / all.length), along / all.length]));
+      const border = `<rect x="9" y="9" width="${W - 18}" height="684" fill="${grey(0.8)}" stroke="#000" stroke-width="4"/>${ticks(W - 18).map((t) => (t ? `<path d="M${9 + t[0]} 16h${t[1]}M${9 + t[0]} 686h${t[1]}"/>` : "")).join("")}${ticks(684).map((t) => (t ? `<path d="M16 ${9 + t[0]}v${t[1]}M${W - 16} ${9 + t[0]}v${t[1]}"/>` : "")).join("")}<rect x="24" y="24" width="${W - 48}" height="654" fill="none" stroke-width="4"/>`;
+      const globe = `<clipPath id="globe"><ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/></clipPath><g clip-path="url(#globe)">${print(photo, cx - rx, cy - ry, w, h)}</g><path d="${grid}" stroke="#fff" stroke-width="2.5"/>${[0.33, 0.68, 0].map((k) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx * k}" ry="${ry}" fill="none" stroke="#fff" stroke-width="2.5"/>`).join("")}<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="none" stroke="#000" stroke-width="12"/><ellipse cx="${cx}" cy="${cy}" rx="${rx + 13}" ry="${ry + 13}" fill="none" stroke="#000" stroke-width="3"/>`;
+      const rose = (x, y, z) => `<g transform="translate(${x} ${y}) scale(${z / 50})"><circle r="30" fill="none" stroke="#000" stroke-width="3"/><path d="M0 -50L9 -9L50 0L9 9L0 50L-9 9L-50 0L-9 -9z" fill="#fff" stroke="#000" stroke-width="3"/><path d="M0 -50V0L9 -9zM50 0H0L9 9zM0 50V0L-9 9zM-50 0H0L-9 -9z"/></g>`;
+      const facts = [side ? where.split(", ").at(-1) : where, year].filter(Boolean).join(side ? "\n" : ", "), page = `<g stroke="#000" stroke-width="14">${border}</g>${globe}`;
+      if (side) { const left = cx + rx + 44, room = W - left - 44; return `${page}${rose(W - 100, 100, 54)}${block(left, 168, title, room, 270, 110, T, { lead: 1.02, align: "middle" })}${block(left, 456, facts, room, 200, 60, S, { align: "bottom" })}`; }
+      return `${page}${W / 2 - rx > 100 ? rose(88, 440, 46) : ""}${line(W / 2, facts ? 606 : 634, title, W - 90, facts ? 78 : 96, T, { at: "middle" })}${line(W / 2, 664, facts, W - 120, 50, S, { at: "middle" })}`;
+    },
+  },
+  // Wish you were here.
+  postcard: {
+    fonts: "Caveat:wght@700&family=Literata:wght@600&family=Barlow+Condensed:wght@700",
+    draw: ({ photo, title, where = "", year }, { W, grey, photo: print, drawing, line, block, width }) => {
+      if (!photo) return;
+      const T = "700 Caveat", S = "600 Literata", B = "700 Barlow Condensed", a = photo.width / photo.height, fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; };
+      const need = Math.max(...title.split(/\s+/).map((word) => width(word, S, 48)));
+      const under = fit(W - 316, 462), beside = fit(W - Math.max(400, need + 108), 630), side = beside[0] * beside[1] > under[0] * under[1], [w, h] = side ? beside : under, x = 36, y = side ? (702 - h) / 2 : 36, left = x + w + 34, room = W - left - 36, sx = W - 272, country = where.split(", ").at(-1);
+      const stamp = `<rect x="${sx}" y="44" width="228" height="262" fill="#fff" stroke="#000" stroke-width="11" stroke-dasharray="0 18.8" stroke-linecap="round"/><rect x="${sx + 16}" y="60" width="196" height="230"/>${drawing("planes", sx + 54, 60, 120, { stroke: "#fff", fill: grey(0.5), weight: 9 })}${block(sx + 114, 180, country || "Post", 184, 104, 74, B, { at: "middle", fill: "#fff", lead: 0.94, align: "middle" })}`;
+      const mark = year ? `<g transform="translate(${sx + 8} 330) rotate(-12)"><circle r="66" fill="#fff" stroke="#000" stroke-width="6"/><circle r="52" fill="none" stroke="#000" stroke-width="3"/>${line(0, 17, year, 84, 50, B, { at: "middle" })}</g><path d="M${sx + 84} 314q20 -14 40 0t40 0t40 0M${sx + 84} 340q20 -14 40 0t40 0t40 0" fill="none" stroke="#000" stroke-width="6"/>` : "";
+      const card = `<rect x="8" y="8" width="${W - 16}" height="686" rx="22" fill="#fff" stroke="#000" stroke-width="8"/>${print(photo, x, y, w, h)}<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#000" stroke-width="5"/>${stamp}${mark}`;
+      if (side) return `${card}${block(left, 404, "Wish you were here!", room, 136, 100, T, { lead: 0.9 })}${block(left, 546, title, room, 122, 60, S, { align: "bottom", lead: 1.05 })}`;
+      const top = y + h + 10;
+      return `${card}${line(44, top + (686 - top) * 0.45, "Wish you were here!", W - 100, 104, T)}${line(44, 662, title, W - 88, 68, S)}`;
+    },
+  },
+};
+</script>

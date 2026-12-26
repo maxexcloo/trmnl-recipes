@@ -1,4 +1,4 @@
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="planes">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="planes"{% if planes.size > 0 %}{% for p in planes limit: 2 %}{% assign at = 'data-' %}{% unless forloop.first %}{% assign at = 'data-next-' %}{% endunless %} {{ at }}call="{{ p.call | escape }}" {{ at }}km="{{ p.km }}" {{ at }}feet="{% if p.feet %}{{ p.feet | number_with_delimiter }}{% endif %}" {{ at }}way="{{ p.way }}" {{ at }}city="{{ p.city | escape }}" {{ at }}code="{{ p.code | escape }}" {{ at }}airline="{{ p.airline | escape }}" {{ at }}heading="{{ p.heading }}" {{ at }}trend="{{ p.trend }}" {{ at }}from="{{ p.from }}" {{ at }}to="{{ p.to }}" {{ at }}from-city="{{ p.from_city | escape }}" {{ at }}to-city="{{ p.to_city | escape }}"{% endfor %}{% endif %}>
   {% if planes.size > 0 %}{% assign plane = planes[0] %}<p class="kick">{% if plane.city %}{{ plane.way }} {{ plane.city | escape }}{% else %}Overhead{% endif %}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{{ plane.code | default: plane.call | escape }}</h1>
   <p class="sub">{{ plane.km }} km away</p>
@@ -15,3 +15,159 @@
   <h1 class="big">No Data</h1>
   <p class="sub">Try again later</p>{% endif %}
 </main>
+<script>
+window.designs = {
+  // A luggage tag for wherever the plane is from.
+  "luggage-tag": {
+    fonts: "Anton&family=Archivo+Black&family=Barlow+Condensed:wght@700",
+    draw: (plane, { W, random, hash, line, width }) => {
+      const { late, call, km } = overhead(plane), B = "700 Barlow Condensed", x = 200, end = W - 56, mid = (x + end) / 2, big = plane.big.toUpperCase(), next = random((hash(call || "clear") % 9999) + 1);
+      const z = Math.min(330, ((end - x) * 100) / width(big, "Anton")), bars = [];
+      for (let at = x; at < end - 8; ) { const w = 4 + Math.floor(next() * 3) * 4; bars.push(`M${at} 596h${Math.min(w, end - at)}v56h${-Math.min(w, end - at)}z`); at += w + 4 + Math.floor(next() * 2) * 4; }
+      const left = (plane.way || plane.kick.split(", ")[0]).toUpperCase(), right = plane.code ? call : "", band = (plane.city || plane.airline || (km ? "" : plane.sub)).toUpperCase(), far = late ? late.replace("updated", "at").toUpperCase() : km.toUpperCase(), side = Math.min((end - x) * 0.42, width(far, B, 88));
+      return `<rect width="${W}" height="702"/><path d="M152 34H${W - 56}a28 28 0 0 1 28 28V640a28 28 0 0 1 -28 28H152L34 504V198z" fill="#fff"/><circle cx="116" cy="351" r="36"/><circle cx="116" cy="351" r="47" fill="none" stroke="#000" stroke-width="6"/><path d="M-10 60C20 190 40 300 116 351" fill="none" stroke="#000" stroke-width="26"/><path d="M-10 60C20 190 40 300 116 351" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+        ${line(x, 138, left, (end - x) * 0.46, 100, B)}${line(end, 138, right, (end - x) * 0.5, 100, B, { at: "end" })}${line(mid, 312 + z * 0.43, big, end - x, z, "Anton", { at: "middle" })}
+        <rect x="${x - 14}" y="470" width="${end - x + 28}" height="104"/>${line(band ? x + 8 : mid, 552, band || far, band ? end - x - 40 - (far ? side : 0) : end - x, 84, "Archivo Black", { fill: "#fff", at: band ? "start" : "middle" })}${band ? line(end - 8, 553, far, side + 1, 88, B, { fill: "#fff", at: "end" }) : ""}<path d="${bars.join("")}"/>`;
+    },
+  },
+  // One plane and where it is from.
+  glance: {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: (plane, { W, grey, line, block, width }) => {
+      const { late, call, km, next } = overhead(plane), k = Math.min(1.18, W / 936), x = Math.round(560 * k), w = W - 30 - x, end = { at: "end" }, white = { fill: "#fff" };
+      if (!call) return `${jet(W * 0.3, 240, 0.78, 62, `fill="none" stroke="${grey(0.57)}" stroke-width="9" stroke-dasharray="26 20"`)}<rect y="484" width="${W}" height="218"/>${block(W - 30, 40, plane.big, W * 0.46, 400, 220, "Anton", { ...end, align: "middle", lead: 1.1 })}${line(30, 626, plane.sub, W - 60, 100, "Archivo Black", white)}`;
+      return `<clipPath id="sky"><rect width="${W}" height="484"/></clipPath><g clip-path="url(#sky)">${jet(258 * k, 250, 0.84 * Math.min(1.08, k), 62)}</g>${line(W - 30, 88, plane.way || "Overhead", w, 78, "800 Archivo", end)}${line(W - 30, plane.city ? 340 : 330, plane.big, w, 262, "Anton", end)}${block(W - 30, 356, plane.city || plane.airline, w, 118, 92, "Archivo Black", { ...end, lead: 1, align: "middle", min: 50 })}
+        <rect y="484" width="${W}" height="218"/>${line(30, 588, km, W * 0.44, 106, "Archivo Black", white)}${line(W - 30, 588, plane.code ? call : plane.feet && `${plane.feet} ft`, W * 0.44, 94, "800 Archivo", { ...white, ...end })}${line(30, 680, late || next || (plane.airline ?? ""), W - 60, 74, "800 Archivo", white)}`;
+    },
+  },
+  // Its shadow crossing a contour map, flying the way it really is.
+  "contour-map": {
+    fonts: "Abril+Fatface&family=Literata:wght@600",
+    draw: (plane, { W, grey, line, block, shade }) => {
+      const { late, call, km } = overhead(plane), cx = W * 0.31, L = "600 Literata", card = Math.round(W * 0.37), x = W - 30 - card, mid = x + card / 2, turn = +(plane.heading || 52);
+      const height = (a, i) => (34 + i * 42) * (1 + 0.22 * Math.sin(a * 3 + 1) + 0.12 * Math.sin(a * 5) + 0.05 * Math.sin(a * 2 + i / 3));
+      const rings = Array.from({ length: 24 }, (_, i) => `<path d="M${Array.from({ length: 90 }, (_, k) => { const a = (k * Math.PI) / 45, r = height(a, i); return `${(cx + r * Math.cos(a)).toFixed(1)} ${(276 + 0.84 * r * Math.sin(a)).toFixed(1)}`; }).join("L")}z" fill="none" stroke="${grey(i % 4 ? 0.57 : 0.29)}" stroke-width="${i % 4 ? 3 : 7}"/>`).join("");
+      return `${shade(0, 0, W, 562, (px, py) => { const r = Math.hypot(px - cx, (py - 276) / 0.84) / (1 + 0.22 * Math.sin(Math.atan2((py - 276) / 0.84, px - cx) * 3 + 1)); return 0.98 - 0.32 * Math.exp(-((r / 260) ** 2)); })}${rings}
+        ${call ? `${jet(cx + 84, 356, 0.6, turn, `fill="${grey(0.43)}"`)}${jet(cx, 262, 0.76, turn, 'stroke="#fff" stroke-width="22" paint-order="stroke" stroke-linejoin="round"')}` : ""}
+        <rect x="${x}" y="30" width="${card}" height="424" fill="#fff" stroke="#000" stroke-width="6"/>${line(mid, 212, plane.big, card - 44, 190, "Abril Fatface", { at: "middle" })}${plane.city ? `${block(mid, 234, plane.city, card - 40, 118, 86, L, { at: "middle", align: "middle", lead: 1, min: 48 })}${line(mid, 424, call, card - 40, 78, L, { at: "middle", fill: grey(0.33) })}` : block(mid, 240, call ? plane.airline || "Overhead" : plane.sub, card - 40, 190, 80, L, { at: "middle", align: "middle", lead: 1.05, min: 48 })}
+        <rect y="562" width="${W}" height="140"/>${line(30, 664, call ? plane.sub : plane.kick, W * 0.56, 102, L, { fill: "#fff" })}${line(W - 30, 664, late || (plane.feet ? `${plane.feet} ft` : ""), W * 0.34, 80, L, { fill: grey(0.86), at: "end" })}`;
+    },
+  },
+  // Pixel art: a jet over the rooftops.
+  "above-the-rooftops": {
+    fonts: "VT323",
+    draw: (plane, { W, line, width, sprite }) => {
+      const { late, call, km } = overhead(plane), F = "VT323", east = +plane.heading > 0 && +plane.heading < 180;
+      const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const cloudy = (x, y) => noise(x / 60, y / 20, 7) * 0.5 + noise(x / 26, y / 9, 8) * 0.28 + noise(x / 11, y / 4, 9) * 0.14 + noise(x / 5, y / 2, 10) * 0.08;
+      const scene = pixels(W, sprite, (w, h) => (x, y) => {
+        const n = cloudy(x, y), t = 0.36 + 0.42 * ss(0, h * 0.85, y), cover = ss(h * 0.36, h * 0.6, y) * 0.3;
+        return n > 0.72 - cover ? Math.min(1, 0.66 + 4 * (n - cloudy(x + 1, y - 5)) + 0.1) : t;
+      }, (ctx, w, h) => {
+        const puff = (x, y, s) => {
+          const lobes = [[0.1, -0.62, 0.42], [-0.36, -0.42, 0.42], [0.5, -0.4, 0.4], [-0.8, -0.12, 0.38], [0.94, -0.1, 0.36], [-1.24, 0.16, 0.28], [1.36, 0.18, 0.26], [0, -0.1, 0.6], [-0.5, 0.06, 0.42], [0.56, 0.08, 0.42]];
+          for (const [tone, wider, shift] of [["#000", 1, 0], ["#b4b4b4", 0, 0], ["#fff", 0, -0.09]]) for (const [dx, dy, r] of lobes) { ctx.fillStyle = tone; ctx.beginPath(); ctx.arc(x + (dx + shift) * s, y + (dy + shift) * s, r * s * (shift ? 0.92 : 1) + wider, 0, 7); ctx.fill(); }
+          const base = ctx.createLinearGradient(0, y, 0, y + s * 0.5); base.addColorStop(0, "rgba(120,120,120,0)"); base.addColorStop(1, "rgba(120,120,120,.6)"); ctx.fillStyle = base; ctx.fillRect(x - 1.5 * s, y, 3.1 * s, s * 0.46);
+        };
+        puff(w * 0.08, h * 0.72, h * 0.14); puff(w * 0.84, h * 0.74, h * 0.21);
+        for (let x = -6, i = 0; x < w; x += 26, i++) {
+          const top = h - [17, 24, 14, 20, 26][i % 5], shape = (tone, ...points) => { ctx.fillStyle = tone; ctx.beginPath(); points.forEach(([a, b]) => ctx.lineTo(a, b)); ctx.closePath(); ctx.fill(); };
+          ctx.fillStyle = "#fff"; ctx.fillRect(x + 2, top, 24, 40); shape("#fff", [x - 2, top + 1], [x + 14, top - 14], [x + 30, top + 1]);
+          ctx.fillStyle = "#000"; ctx.fillRect(x + 3, top, 22, 40); shape("#000", [x, top], [x + 14, top - 12], [x + 28, top]); shape("#666", [x + 4, top - 2], [x + 14, top - 10], [x + 24, top - 2]);
+          ctx.fillStyle = "#fff"; ctx.fillRect(x + 8, top + 5, 4, 5); ctx.fillRect(x + 16, top + 5, 4, 5);
+        }
+        const fly = (x, y, s, right) => {
+          ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(right ? -s : s, s);
+          const poly = (tone, points) => { ctx.beginPath(); for (let i = 0; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]); ctx.closePath(); ctx.fillStyle = tone; ctx.fill(); ctx.strokeStyle = "#000"; ctx.lineWidth = 1.2 / s; ctx.stroke(); };
+          poly("#4c4c4c", [34, -4, 46, -20, 52, -20, 47, -3]); poly("#8c8c8c", [4, -3, 20, -18, 25, -18, 16, -3]);
+          poly("#fff", [-46, 1, -42, -4, -34, -7, 40, -7, 52, -5, 40, 4, -34, 6, -42, 5]); ctx.fillStyle = "#777"; ctx.fillRect(-36, 3, 72, 1.6);
+          poly("#333", [-2, 2, 22, 18, 29, 18, 18, 2]); poly("#fff", [-4, 8, 8, 8, 8, 13, -4, 13]);
+          ctx.fillStyle = "#000"; ctx.beginPath(); ctx.moveTo(-42, -3); ctx.lineTo(-36, -6); ctx.lineTo(-32, -6); ctx.lineTo(-32, -3); ctx.fill();
+          ctx.restore(); ctx.fillStyle = "#000";
+          for (let i = 0; i < 12; i++) ctx.fillRect(Math.round(x + (right ? -1 : 1) * (i * 5 - 27) * s), Math.round(y - 4 * s), Math.ceil(1.2 * s), Math.ceil(1.4 * s));
+        };
+        const k = h / 234;
+        if (call) fly(w * 0.27, 60 * k, Math.min(1.7, w / 190) * k, east);
+        if (call && plane.nextCall) fly(w * 0.79, 128 * k, 0.75 * k, +plane.nextHeading > 0 && +plane.nextHeading < 180);
+        if (!call) for (const [a, b, s] of [[0.24, 0.3, 9], [0.36, 0.2, 7], [0.13, 0.17, 6], [0.62, 0.46, 6]]) { for (const [tone, lw] of [["#fff", 5], ["#000", 2]]) { ctx.strokeStyle = tone; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(w * a - s, h * b - s * 0.5); ctx.quadraticCurveTo(w * a - s * 0.3, h * b - s * 0.8, w * a, h * b); ctx.quadraticCurveTo(w * a + s * 0.3, h * b - s * 0.8, w * a + s, h * b - s * 0.5); ctx.stroke(); } }
+      });
+      const box = (x, y, w, h) => `<rect x="${x + 9}" y="${y + 9}" width="${w}" height="${h}"/><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" fill="#fff" stroke="#000" stroke-width="6"/>`, w = Math.round(W * 0.42), x = W - w - 24, route = (a, b, or) => (a && b ? `${a}-${b}` : or);
+      if (!call) return `${scene}${box(x, 24, w, 214)}${line(x + 26, 130, plane.big, w - 52, 130, F)}${line(x + 26, 206, plane.sub, w - 52, 64, F)}`;
+      const top = route(plane.from, plane.to, call), below = plane.nextCall && route(plane.nextFrom, plane.nextTo, plane.nextCall), nw = Math.round(W * 0.45);
+      return `${scene}${box(x, 24, w, late || plane.airline && top !== call ? 262 : 210)}${line(x + 24, 72, top === call ? plane.airline || "Overhead" : call, w - 48, 58, F)}${line(x + 24, 168, top, w - 48, 124, F)}${line(x + 24, 216, [km, late ? "" : plane.feet && `${plane.feet} ft`].filter(Boolean).join("  "), w - 48, 58, F)}${line(x + 24, 268, late || (top === call ? "" : plane.airline), w - 48, 58, F)}
+        ${below ? `${box(24, 392, nw, 150)}${line(48, 440, below === plane.nextCall ? "Next" : plane.nextCall, nw * 0.46, 58, F)}${line(24 + nw - 24, 440, `${plane.nextKm} km`, nw * 0.42, 58, F, { at: "end" })}${line(48, 526, below, nw - 48, 104, F)}` : ""}`;
+    },
+  },
+  // A huge white silhouette against black.
+  silhouette: {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: (plane, { W, grey, line, block, width }) => {
+      const { late, call, km, next } = overhead(plane), k = W / 936, cx = Math.min(330 * k, 440), P = Math.round(Math.max(360, W * 0.36)), x = W - P, end = { at: "end", fill: "#fff" }, A = "800 Archivo";
+      const codes = plane.from && plane.to ? [plane.from, plane.to] : [plane.big], down = call && plane.trend === "down";
+      const facts = call ? [km, plane.feet && `${plane.feet} ft`].filter(Boolean) : [];
+      return `<rect width="${W}" height="702"/>${call ? jet(cx, 360, 1.28, 38, 'fill="#fff"') : `${jet(cx, 360, 1, 38, `fill="none" stroke="${grey(0.57)}" stroke-width="10" stroke-dasharray="30 22"`)}`}${call && plane.nextCall ? jet(W - 112, 104, 0.3, -60, 'fill="#fff"') : ""}
+        ${call ? `<g transform="translate(${cx} 360) rotate(-52)">${line(20, 18, plane.code ? call : plane.airline || "Overhead", 330, 52, "Archivo Black", { at: "middle" })}</g>` : ""}
+        <path d="M${x} 702V${call ? 214 : 0}H${W}V702z"/>${codes.map((code, i) => line(W - 30, codes.length > 1 ? 338 + i * 138 : 420, code, P - 50, codes.length > 1 ? 150 : 210, "Anton", end)).join("")}
+        ${call ? facts.map((fact, i) => line(W - 30, 544 + i * 58, fact, P - 50, 58, A, end)).join("") : block(W - 30, 460, plane.sub, P - 50, 150, 68, A, { ...end, lead: 1.05 })}${call && (late || next) ? `<path d="M${x + 20} 624H${W - 30}" stroke="#fff" stroke-width="6"/>${line(W - 30, 680, late.replace("updated", "at") || next.replace("Next: ", "+ ").replace(/, .*/, ""), P - 50, 54, A, end)}` : ""}`;
+    },
+  },
+  // Boarding passes for the two nearest planes.
+  "boarding-passes": {
+    fonts: "Barlow+Condensed:wght@500;700",
+    draw: (plane, { W, grey, random, hash, line, block, width }) => {
+      const { late, call, km } = overhead(plane), B = "700 Barlow Condensed", M = "500 Barlow Condensed", white = { fill: "#fff" }, tear = W - 266, r = W - 34;
+      const icon = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-34 -4L-6 -5L-20 -30H-10L12 -5L30 -4Q38 0 30 4L12 5L-10 30H-20L-6 5L-34 4L-42 14H-48L-43 0L-48 -14H-42z"/>`, arrow = (x, y, up) => `<path transform="translate(${x} ${y}) scale(1 ${up ? -1 : 1})" d="M0 -20V18M-13 5L0 18L13 5" fill="none" stroke="#000" stroke-width="7"/>`;
+      const pass = (y, title, p) => {
+        const next = random((hash(p.call || title) % 9999) + 1), bars = []; let at = tear + 32;
+        while (at < r - 40) { const w = 3 + Math.floor(next() * 3) * 3; bars.push(`M${at} ${y + 176}h${w}v116h${-w}z`); at += w + 3 + Math.floor(next() * 2) * 3; }
+        const edge = `H${tear - 20}a20 20 0 0 0 40 0H${r - 16}a16 16 0 0 1 16 16V`, mid = (58 + tear - 24) / 2, half = tear - 82, feet = p.feet ? `${p.feet} ft` : "", side = width(feet, B, 62);
+        const route = p.from && p.to ? `${line(58, y + 118, p.fromCity, half * 0.47, 50, M)}${line(tear - 26, y + 118, p.toCity, half * 0.47, 50, M, { at: "end" })}${line(56, y + 236, p.from, half * 0.36, 146, B)}${line(tear - 26, y + 236, p.to, half * 0.36, 146, B, { at: "end" })}${icon(mid + 4, y + 180, Math.min(1.9, W / 560))}` : `${line(mid, y + (p.call ? 222 : 214), p.big, half, 170, B, { at: "middle" })}`;
+        return `<path d="M50 ${y}${edge}${y + 300}a16 16 0 0 1 -16 16H${tear + 20}a20 20 0 0 0 -40 0H50a16 16 0 0 1 -16 -16V${y + 16}a16 16 0 0 1 16 -16z" fill="#fff" stroke="#000" stroke-width="6"/><path d="M34 ${y + 68}V${y + 16}a16 16 0 0 1 16 -16${edge}${y + 68}z"/>${line(58, y + 52, title, half, 54, B, white)}${line(r - 22, y + 52, p.from ? p.call : "", 214, 54, B, { ...white, at: "end" })}<path d="M${tear} ${y + 80}V${y + 288}" stroke="#000" stroke-width="6" stroke-dasharray="1 15" stroke-linecap="round"/>
+          ${route}<path d="M58 ${y + 246}H${tear - 26}" stroke="${grey(0.57)}" stroke-width="3"/>${line(58, y + 299, p.sub, half * 0.55, 58, B)}${feet && p.trend ? arrow(tear - 40, y + 280, p.trend === "up") : ""}${line(tear - (p.trend ? 66 : 26), y + 299, feet, half * 0.4, 58, B, { at: "end" })}${block(tear + 32, y + 74, p.airline, 184, 98, 56, B, { lead: 0.95, align: "middle" })}<path d="${bars.join("")}"/>`;
+      };
+      const second = plane.nextCall && { call: plane.nextCall, big: plane.nextCall, from: plane.nextFrom, to: plane.nextTo, fromCity: plane.nextFromCity, toCity: plane.nextToCity, sub: `${plane.nextKm} km`, feet: plane.nextFeet, trend: plane.nextTrend, airline: plane.nextAirline };
+      const title = late ? late.toUpperCase() : call ? "NOW OVERHEAD" : "OVERHEAD";
+      return `<rect width="${W}" height="702" fill="${grey(0.71)}"/>${pass(second ? 22 : 193, title, { ...plane, call, sub: call ? km : plane.sub })}${second ? pass(364, "ALSO OVERHEAD", second) : ""}`;
+    },
+  },
+  // A friendly jet with a bird along for the ride.
+  animals: {
+    fonts: "Fredoka:wght@700&family=Chewy",
+    draw: (plane, { W, line, block, grey }) => {
+      const { late, call, km } = overhead(plane), F = "700 Fredoka", w = Math.round(W * (W > 1000 ? 0.6 : 0.665)), dx = (W - 936) * 0.45, ink = 'stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"';
+      const [hello, name] = plane.city ? [plane.way === "To" ? "I'm off to" : "Hello from", `${plane.city}!`] : call ? ["Hello, I'm", `${call}!`] : [plane.big === "Clear" ? "All clear!" : `${plane.big}!`, plane.sub];
+      const cloud = (x, y, z) => `<path transform="translate(${x} ${y}) scale(${z})" d="M-90 40a34 34 0 0 1 4 -68a46 46 0 0 1 86 -22a40 40 0 0 1 74 18a36 36 0 0 1 12 72z" fill="#fff" stroke="#000" stroke-width="${9 / z}"/>`;
+      const bird = (x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})"><path d="M-14 46v18M12 46v18" ${ink}/><path d="M44 10L86 -10L78 26z" ${ink}/><ellipse rx="52" ry="48" fill="#fff" ${ink}/><path d="M6 6q26 -14 40 10q-20 24 -42 10z" ${ink}/><circle cx="-24" cy="-10" r="7"/><path d="M-50 -4L-78 6L-48 16z" ${ink} fill="${grey(0.57)}"/><path d="M-6 -48q-6 -20 8 -26M4 -47q4 -14 18 -16" fill="none" ${ink}/><ellipse cx="-14" cy="12" rx="9" ry="5" fill="${grey(0.71)}"/></g>`;
+      const bubble = `<path d="M62 28H${w - 36}a36 36 0 0 1 36 36V236a36 36 0 0 1 -36 36H262L190 338L196 272H62a36 36 0 0 1 -36 -36V64a36 36 0 0 1 36 -36z" fill="#fff" ${ink}/>${line(w / 2 + 13, 116, hello, w - 90, 84, F, { at: "middle" })}${block(w / 2 + 13, 128, name, w - 80, 136, 136, "Chewy", { at: "middle", align: "middle", lead: 1, min: 56 })}`;
+      const side = [plane.city ? call : "", late ? late.replace("updated", "at") : km].filter(Boolean).map((fact, i) => line(W - 28, 104 + i * 88, fact, W - w - 56, 80, F, { at: "end" })).join("");
+      if (!call) return `${bubble}${cloud(W * 0.42, 560, 2.2)}${cloud(W * 0.84, 330, 1.1)}${bird(W * 0.31, 418, 1.15)}${bird(W * 0.5, 382, 0.8)}<path d="M20 672H${W - 20}" ${ink} stroke-dasharray="120 60"/>`;
+      return `${cloud(W * 0.87, 636, 0.9)}<g transform="translate(${dx} 0)"><path d="M80 520C40 440 110 380 240 376H640C720 376 800 330 850 300L880 312L826 470C800 540 720 556 620 556H180C130 556 96 548 80 520z" ${ink}/><path d="M330 470H520L600 640H540z" fill="#fff" ${ink}/><path d="M380 376L470 300H530L500 376z" ${ink}/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="8"><path d="M133 472q14 -18 28 0M211 472q14 -18 28 0"/><path d="M118 488l-9 12M133 488l-9 12M250 488l-9 12M265 488l-9 12" stroke-width="5"/></g><path d="M167 484H205Q203 509 186 509T167 484z" fill="#fff"/>${[0, 1, 2, 3, 4, 5].map((i) => `<circle cx="${340 + i * 62}" cy="428" r="17" fill="#fff"/>`).join("")}${bird(694, 306, 0.72)}</g>${bubble}${side}<path d="M30 640H190M80 678H290M${W * 0.62} 680H${W * 0.72}" ${ink}/>`;
+    },
+  },
+};
+// The nearest plane's figures; blank ones when the sky is clear.
+function overhead({ kick, call = "", km, nextCall, nextCity, nextKm }) {
+  return { late: /updated \S+$/.exec(kick)?.[0] || "", call, km: km ? `${km} km` : "", next: nextCall ? `Next: ${nextCity || nextCall}, ${nextKm} km` : "" };
+}
+// A jet from above, nose up before it turns.
+function jet(x, y, size, turn, look = "") {
+  return `<path transform="translate(${x} ${y}) rotate(${turn}) scale(${size})" d="M0 -300C22 -290 30 -240 30 -190V-80L300 90V140L30 60V190L104 250V288L0 262L-104 288V250L-30 190V60L-300 140V90L-30 -80V-190C-30 -240 -22 -290 0 -300z" ${look}/>`;
+}
+// Smooth random hills between 0 and 1.
+function noise(x, y, seed) {
+  const at = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const i = Math.floor(x), j = Math.floor(y), u = (x - i) ** 2 * (3 - 2 * (x - i)), v = (y - j) ** 2 * (3 - 2 * (y - j));
+  return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+}
+// Chunky 1-bit pixels, a whole number of panel pixels each: a backdrop tone(x, y) from 0 to 1, then drawing over it.
+function pixels(W, sprite, backdrop, over) {
+  const z = (Math.max(1, Math.round((3 * innerHeight) / 702)) * 702) / innerHeight, w = Math.ceil(W / z), h = Math.ceil(702 / z), canvas = Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const ctx = canvas.getContext("2d", { willReadFrequently: true }), image = ctx.createImageData(w, h), tone = backdrop(w, h), order = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const each = (value) => { for (let i = 0; i < w * h; i++) { const v = value(i % w, (i / w) | 0, i); image.data.set([v, v, v, 255], i * 4); } ctx.putImageData(image, 0, 0); };
+  each((x, y) => 255 * tone(x, y));
+  ctx.save(); over(ctx, w, h); ctx.restore();
+  const { data } = ctx.getImageData(0, 0, w, h);
+  each((x, y, i) => (data[i * 4] > (order[(y % 4) * 4 + (x % 4)] + 0.5) * 16 ? 255 : 0));
+  return sprite(canvas.toDataURL(), 0, 0, w * z, h * z);
+}
+</script>

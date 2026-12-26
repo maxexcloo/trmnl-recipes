@@ -16,17 +16,257 @@
   {% elsif start >= tomorrow and start < next_day and upcoming == nil %}{% assign upcoming = line %}{% endif %}{% endfor %}
 {% assign hero_line = timed | default: all_day | default: upcoming %}{% assign later = false %}{% if hero_line and hero_line == upcoming %}{% assign later = true %}{% endif %}
 {% if hero_line %}{% assign hero = hero_line | split: '~' %}{% endif %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="calendar">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="calendar" data-day="{% if later %}1{% else %}0{% endif %}" data-next="{{ tomorrow | date: '%A %-d' }}"{% if hero %}{% assign midnight = today %}{% if later %}{% assign midnight = tomorrow %}{% endif %} data-from="{{ hero[0] | minus: midnight | divided_by: 60 }}" data-to="{{ hero[3] | minus: midnight | divided_by: 60 }}" data-who="{{ hero[2] | escape }}"{% endif %}>
   <p class="kick">{{ 'now' | date: '%A %-d' }}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   {% if hero %}<h1 class="big">{{ hero[1] | escape }}</h1>
   <p class="sub">{% if later %}Tomorrow, {% endif %}{% assign start = hero[0] | plus: 0 %}{% if hero[4] == 'day' or start < today %}{% if later %}all day{% else %}All day{% endif %}{% else %}{{ start | date: '%H:%M' }}{% endif %}{% if hero[2] != blank %}, {{ hero[2] | escape }}{% endif %}</p>
   {% else %}<h1 class="big">Nothing On</h1>
   <p class="sub">Today or tomorrow</p>{% endif %}
   <div class="rows" data-count>
-    {% for day in (0..1) %}{% assign headed = false %}{% for line in events %}{% assign f = line | split: '~' %}{% assign start = f[0] | plus: 0 %}{% assign end = f[3] | plus: 0 %}
+    {% for day in (0..1) %}{% assign headed = false %}{% assign midnight = today %}{% if day == 1 %}{% assign midnight = tomorrow %}{% endif %}{% for line in events %}{% assign f = line | split: '~' %}{% assign start = f[0] | plus: 0 %}{% assign end = f[3] | plus: 0 %}
       {% if line != hero_line and day == 0 and start < tomorrow and end > now or line != hero_line and day == 1 and start >= tomorrow and start < next_day %}
         {% if day == 1 and later != true and headed == false %}{% assign headed = true %}<p class="row head"><b>Tomorrow</b></p>{% endif %}
-        <p class="row"><b>{{ f[1] | escape }}</b><i>{% if f[4] == 'day' or start < today %}All Day{% else %}{{ start | date: '%H:%M' }}{% endif %}</i></p>{% endif %}
+        <p class="row" data-day="{{ day }}" data-from="{{ start | minus: midnight | divided_by: 60 }}" data-to="{{ end | minus: midnight | divided_by: 60 }}" data-who="{{ f[2] | escape }}"><b>{{ f[1] | escape }}</b><i>{% if f[4] == 'day' or start < today %}All Day{% else %}{{ start | date: '%H:%M' }}{% endif %}</i></p>{% endif %}
     {% endfor %}{% endfor %}
   </div>
 </main>
+<script>
+window.designs = {
+  // The next event, then the first one after it.
+  glance: {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: ({ kick, big, sub, rows }, { W, line, block }) => {
+      const after = rows.find((row) => !row.head), [time, ...who] = sub.split(", ");
+      if (!after) return `<rect width="${W}" height="170"/>${line(30, 118, kick, W - 60, 96, "Archivo Black", { fill: "#fff" })}${block(30, 200, big, W - 60, 340, 210, "Archivo Black", { lead: 1, align: "middle" })}${line(30, 652, sub, W - 60, 84, "800 Archivo")}`;
+      return `${line(30, 222, time, W * 0.5, 210, "Anton")}${line(W - 30, 118, who.join(", ") || kick, W * 0.4, 84, "Archivo Black", { at: "end" })}
+        ${block(30, 248, big, W - 60, 214, 190, "Archivo Black", { lead: 1, align: "middle", min: 60 })}
+        <rect y="484" width="${W}" height="218"/>${line(30, 572, after.day === "1" ? "Tomorrow" : "Then", W * 0.5, 76, "800 Archivo", { fill: "#fff" })}
+        ${line(W - 30, 576, after.value, W * 0.36, 92, "Anton", { at: "end", fill: "#fff" })}${line(30, 670, after.name, W - 60, 84, "Archivo Black", { fill: "#fff" })}`;
+    },
+  },
+  // Today in black on white, tomorrow in white on black, under giant dates.
+  "black-white-days": {
+    fonts: "Anton&family=Archivo:wght@800",
+    draw: (c, { W, line, block, width }) => {
+      const { name, date, nextName, nextDate, today, tomorrow } = plans(c), S = "800 Archivo";
+      const half = (x, fill, day, number, list) => {
+        const w = W / 2 - 56, n = Math.min(list.some((plan) => width(plan.name, S, 46) > w) ? 2 : 3, list.length) || 1, high = 356 / n, time = [list[0]?.value === "All Day" ? 96 : 130, 76, 62][n - 1], size = Math.min(330, (33000 * (w - 130)) / 330 / width(number, "Anton")), left = w - width(number, "Anton", size) - 10, label = width(day, S, 60) > left ? day.slice(0, 3) : day;
+        return `${line(x + 20, 300, number, w, size, "Anton", { fill })}${line(x + 28 + w, 66, label, left, 72, S, { at: "end", fill })}${list.length > n ? line(x + 28 + w, 296, `+${list.length - n}`, left, 60, S, { at: "end", fill }) : ""}<rect x="${x + 28}" y="326" width="${w}" height="8" fill="${fill}"/>
+          ${list.length ? list.slice(0, n).map((plan, i) => { const y = 340 + i * high; return `${line(x + 28, y + time * 0.94, plan.value, w, time, "Anton", { fill })}${line(x + 28 + w, y + time * 0.88, plan.who, w - width(plan.value, "Anton", time) - 24, 50, S, { at: "end", fill })}${block(x + 28, y + time * 1.03, plan.name, w, high - time * 1.03 - 6, [130, 66, 54][n - 1], S, { min: 44, lead: 1.02, fill })}`; }).join("") : block(x + 28, 350, "Nothing On", w, 320, 150, S, { fill, lead: 1 })}`;
+      };
+      return `<rect x="${W / 2}" width="${W / 2}" height="702"/>${half(0, "#000", name, date, today)}${half(W / 2, "#fff", nextName, nextDate, tomorrow)}`;
+    },
+  },
+  // The day told as the opening of a chapter, with a drop capital.
+  "page-of-a-novel": {
+    fonts: "Literata:wght@600&family=Abril+Fatface",
+    draw: (c, { W, line, width, grey }) => {
+      const { date, today, tomorrow } = plans(c), T = "600 Literata", w = W - 72, ink = [grey(0), grey(0), grey(0.29)];
+      const at = (plan) => (plan.value === "All Day" ? "all day" : `at ${inWords(plan.from)}`), upper = (s) => s[0].toUpperCase() + s.slice(1), who = (plan) => (plan.who ? ` for ${plan.who}` : "");
+      const lines = [today.map((plan, i) => (i && plan.value === "All Day" ? `${plan.name} all day.` : `${upper(at(plan))}, ${plan.name}${i ? "" : who(plan)}.`)), tomorrow.map((plan, i) => (i ? `Then ${plan.name} ${at(plan)}.` : `Tomorrow ${at(plan)}, ${plan.name}${today.length ? "" : who(plan)}.`))];
+      if (!today.length) lines[0].push(tomorrow.length ? "Nothing at all was planned for today." : "Nothing at all was planned, today or tomorrow.");
+      const told = [[lines[0][0], ...lines[0].slice(1, 3)], lines[1].slice(0, 2)];
+      // Set every paragraph at one size, the first two lines beside the capital.
+      const set = (z) => {
+        const out = [], cap = z * 2.1;
+        told.forEach((part, p) => { if (!part.length) return; let row = ""; const room = () => (p || out.length > 1 ? w : w - cap), end = () => { out.push({ s: row, x: p || out.length > 1 ? 0 : cap, p }); row = ""; };
+          (p ? part.join(" ") : part.join(" ").slice(1)).split(/\s+/).forEach((word) => { if (row && width(`${row} ${word}`, T, z) > room()) end(); row += (row ? " " : "") + word; }); end(); if (!p && out.length < 2) out.push({ s: "", x: 0, p }); });
+        return { out, z, high: out.length * z * 1.16 + (told[1].length ? z * 0.6 : 0) };
+      };
+      const best = () => { let page = set(104); while (page.high > 530 && page.z > 56) page = set(page.z - 2); return page; };
+      let page = best();
+      while (page.high > 530 && told.flat().length > 1) { (told[0].length > 1 ? told[0] : told[1]).pop(); page = best(); }
+      const { out, z } = page, top = 112 + (530 - page.high) / 2;
+      return `<rect width="${W}" height="702" fill="${grey(0.93)}"/>${line(W / 2, 82, `Chapter ${number(+date).split("-").map(upper).join("-")}`, w, 62, T, { at: "middle", fill: grey(0.43) })}
+        ${line(32, top + z * 2.02, lines[0][0][0], z * 2.2, z * 2.62, "Abril Fatface")}${out.map((row, i) => line(36 + row.x, top + z * (0.86 + i * 1.16) + (row.p ? z * 0.6 : 0), row.s, w - row.x + 2, z, T, { min: z, fill: ink[row.p + 1] })).join("")}
+        ${told[1].length ? `<rect x="${W / 2 - 70}" y="${top + z * (out.filter((row) => !row.p).length * 1.16 + 0.3)}" width="140" height="5" fill="${grey(0.43)}"/>` : ""}<rect x="36" y="664" width="${w}" height="10" fill="${grey(0.71)}"/><rect x="36" y="664" width="${(w * date) / 31}" height="10"/>`;
+    },
+  },
+  // Every plan a book, thicker the longer it lasts.
+  bookshelf: {
+    fonts: "Playfair+Display:wght@800&family=Anton&family=Archivo+Black&family=Alfa+Slab+One&family=Josefin+Sans:wght@700&family=Barlow+Condensed:wght@700",
+    draw: (c, { W, line, block, hash }) => {
+      const { today, tomorrow } = plans(c), room = W > 1200 ? 7 : W > 1000 ? 6 : 5, faces = ["800 Playfair Display", "Anton", "Archivo Black", "Alfa Slab One", "700 Josefin Sans"], line8 = `stroke="#000" stroke-width="8" stroke-linejoin="round"`;
+      const now = today.slice(0, room - Math.min(2, tomorrow.length)), then = tomorrow.slice(0, room - now.length), books = [...now, ...then], gap = now.length && then.length ? 46 : 0;
+      const plant = (x, z) => `<g transform="translate(${x} 640) scale(${z})">${[-62, -34, -8, 20, 48, 74].map((turn, i) => `<path transform="rotate(${turn} 0 -120)" d="M0 -110C-44 -190 -30 -${270 + (i % 3) * 30} 0 -${330 + (i % 3) * 34}C30 -${270 + (i % 3) * 30} 44 -190 0 -110z" fill="${i % 2 ? "#000" : "#fff"}" ${line8}/><path transform="rotate(${turn} 0 -120)" d="M0 -120V-${290 + (i % 3) * 34}" stroke="${i % 2 ? "#fff" : "#000"}" stroke-width="5"/>`).join("")}<path d="M-84 -130H84L62 -4H-62z" fill="#fff" ${line8}/><path d="M-92 -146H92V-104H-92z" ${line8}/></g>`;
+      const shelf = `<rect y="640" width="${W}" height="62"/>`;
+      if (!books.length) return `${shelf}<rect x="40" y="484" width="${W * 0.62}" height="152" fill="#fff" ${line8}/><path d="M76 484V636M96 484V636" ${line8}/>${line(126, 594, c.sub, W * 0.62 - 110, 100, faces[4])}<rect x="70" y="292" width="${W * 0.54}" height="188" ${line8}/><path d="M108 292V480M128 292V480" stroke="#fff" stroke-width="8"/>${line(160, 436, c.big, W * 0.54 - 120, 150, faces[0], { fill: "#fff" })}${plant(W * 0.84, 0.98)}`;
+      const weight = books.map((plan) => 1 + Math.min(0.5, plan.value === "All Day" ? 0.25 : (plan.to - plan.from) / 480)), unit = Math.min(210, (W - 48 - gap) / weight.reduce((a, b) => a + b));
+      let x = 24, out = "", mark = 0;
+      books.forEach((plan, i) => {
+        if (i === now.length) { x += gap; mark = x; }
+        const w = weight[i] * unit - 8, h = 540 + (hash(plan.name) % 4) * 26, dark = i % 2 === 0, fill = dark ? "#fff" : "#000", band = `fill="${fill}"`, all = plan.value === "All Day";
+        out += `<g transform="translate(${x + 4} 636)"><rect y="${-h}" width="${w}" height="${h}" fill="${dark ? "#000" : "#fff"}" ${line8}/><rect y="${-h + 24}" width="${w}" height="10" ${band}/><rect y="-44" width="${w}" height="10" ${band}/>${all ? line(w / 2, -h + 88, "All", w - 16, 58, "700 Barlow Condensed", { at: "middle", fill }) + line(w / 2, -h + 136, "Day", w - 16, 58, "700 Barlow Condensed", { at: "middle", fill }) : line(w / 2, -h + 98, plan.value, w - 12, 72, "700 Barlow Condensed", { at: "middle", fill })}
+          <g transform="translate(${w / 2} -64) rotate(-90)">${block(0, -(w - 26) / 2, plan.name, h - (all ? 226 : 190), w - 26, Math.min(132, Math.floor(w * 0.34) * 2), faces[i % 5], { min: 44, lead: 1, align: "middle", fill })}</g></g>`;
+        x += w + 8;
+      });
+      return `${shelf}${out}${W - x > 170 ? plant((x + W) / 2 + 4, Math.min(1.05, (W - x) / 690)) : ""}${now.length ? line(30, 688, "Today", (mark || W) - 50, 54, "Archivo Black", { fill: "#fff" }) : ""}${then.length ? line(now.length ? mark : 30, 688, "Tomorrow", W - 40 - mark, 54, "Archivo Black", { fill: "#fff" }) : ""}`;
+    },
+  },
+  // Today's features in lights, tomorrow's on the awning.
+  "cinema-marquee": {
+    fonts: "Limelight&family=Anton",
+    draw: (c, { W, line, block, width }) => {
+      const { name, date, nextName, nextDate, today, tomorrow } = plans(c), D = "Limelight", T = "Anton", on = today.length > 0, list = on ? today : tomorrow, below = on ? tomorrow.slice(0, 2) : [];
+      const across = Math.round((W - 72) / 38), step = (W - 72) / across, bulb = (x, y) => `<circle cx="${x}" cy="${y}" r="11.5" fill="#fff"/>`, bulbs = [...Array(across + 1)].map((_, i) => bulb(36 + i * step, 36) + bulb(36 + i * step, 508)).join("") + [...Array(11)].map((_, i) => bulb(36, 75.3 + i * 39.3) + bulb(W - 36, 75.3 + i * 39.3)).join("");
+      const shown = list.slice(0, list.length > 3 ? 2 : 3), high = 322 / Math.max(1, shown.length + (list.length > 3)), z = Math.min(shown.length > 1 ? 108 : 160, high * 0.7), col = Math.max(...shown.map((plan) => width(plan.value.toUpperCase(), T, z)), 0) + 34;
+      const more = list.length > 3 ? [...shown, { value: `+${list.length - 2}`, name: "more" }] : shown;
+      return `<rect width="${W}" height="702"/>${bulbs}<rect x="62" y="62" width="${W - 124}" height="420" fill="#fff"/>
+        ${line(W / 2, 122, list.length ? (on ? `Now Showing · ${name} ${date}` : `Coming Soon · ${nextName} ${nextDate}`) : `${name} ${date}`, W - 170, 56, D, { at: "middle" })}<rect x="76" y="140" width="${W - 152}" height="8"/>
+        ${more.length ? more.map((plan, i) => { const y = 154 + i * high; return `${i ? `<rect x="76" y="${y - 2}" width="${W - 152}" height="4"/>` : ""}${line(92, y + high / 2 + z * 0.37, plan.value.toUpperCase(), col, z, T)}${block(92 + col, y + 2, plan.name.toUpperCase(), W - 184 - col, high - 4, 2 * Math.floor(z / 2), T, { min: 46, lead: 1.06, align: "middle" })}`; }).join("") : line(W / 2, 372, c.big.toUpperCase(), W - 180, 210, T, { at: "middle" })}
+        <path d="M0 540H${W}L${W - 56} 584H56z" fill="#fff"/>${below.length ? below.map((plan, i) => { const words = below.map((p) => `${p.value} ${p.name}`.toUpperCase()), [a, b = 0] = words.map((s) => width(s, T, 66)), full = W - 80 - (b ? 44 : 0), w = b ? Math.max(full * 0.38, Math.min(full * 0.62, (full * a) / (a + b))) : full; return line(i ? W - 40 : 40, 668, words[i], i ? full - w : w, 66, T, { fill: "#fff", at: i ? "end" : "start" }); }).join("") : line(W / 2, 664, on ? "Closed Tomorrow" : list.length ? "Closed Today" : c.sub, W - 80, 64, D, { at: "middle", fill: "#fff" })}`;
+    },
+  },
+  // Flags along the day, from sunrise to moonrise.
+  "dawn-to-dusk": {
+    fonts: "Jersey+15",
+    draw: (c, { W, line, sprite, width }) => {
+      const { name, date, today, tomorrow } = plans(c), T = "Jersey 15", S = T, scale = innerHeight / 702, u = Math.floor(3 * scale) / scale, X = (hour) => W / 2 + (hour - 13.5) * 18.6 * u;
+      const box = (x, y, w, h) => `<rect x="${x + u * 2}" y="${y + u * 2}" width="${w}" height="${h}"/><rect x="${x + u / 2}" y="${y + u / 2}" width="${w - u}" height="${h - u}" fill="#fff" stroke="#000" stroke-width="${u}"/>`;
+      const timed = today.filter((plan) => plan.value !== "All Day"), all = today.filter((plan) => plan.value === "All Day"), flags = timed.slice(0, 3), tops = [[230], [140, 292], [106, 216, 326]][flags.length - 1];
+      const list = [...all.slice(0, 1).map((plan) => ["All Day", "", plan.name]), ...timed.slice(3, 4).map((plan) => ["Later", plan.value, plan.name]), ...tomorrow.map((plan, i) => [i ? "" : "Tomorrow", plan.value, plan.name])].slice(0, 3), high = 186 / Math.max(1, list.length);
+      return `<g shape-rendering="crispEdges">${sprite("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAAC6AQAAAABezaMdAAAKTklEQVR42u2aX2wc1RXGv3t31pmYEG9QnACiy2RKUbQFYamkoGLCABtUCVW1WjuEh0QmIaHlBdI/eEEEbgwibgtSkHgoqEXWYiJrkxJXVfNANvEkDUpEU8mRaGrRZDRxQxvFUXZM03SIr2f6MLO7M7Nz1xMHClXZJ+947pz53XPOd869d8l5BD6LIPi4VhmAEblKesLfB9SYoY5ZACpcj14npZDhvMAy3w3AZgYASFxkmSoDjUMLBsBHLf/bwo9rgy+fWWz5s2YWz3YC5sDgK/BzJjmze+4Kmc9bV8B855E5MU/tBWBkrM81tj9/P2v6f4X5d/yLFNv/j/k8R2Y/Qf6HmKnzpZ+/ZP6iMDsUujZXZodC1zxmiUeZpceaMxNA1xqZvaZmNmaXMDARs7Qz9PWNT9fPzN0q9PNszFfmZ31//9xjW19J58zMGFwyV2YN7DkSYg4o4GzMJnmrINWYZ05Kl8NsjaydlmvMS9e+HHrt15szt5mp+/UBuFb5YcDow+LLyeeZFAZ7q8zEMTboif3sbn2mBWO3bWUe89YTOy/2NrE8+Zczwa/bH12AM60t6zxm8uxrlSZ+du8duiF44YIkwx7v8P186ic7F46JLfN3ZlIh5H9mwPP7fea0feSqDjFzpwzGQq7KgNf8/MrYru/I4nx+bQQKIoMpbJ95Hn61qgmzrsHKhCJMgUOrsf3Rk7vuHhTHdk6DLM7nq611ZwpCZncVwKUYyx7zr/XyrdcKmd1VgL2gwXKNmR2fFjO3UcChgQsHHQ3uH1ZW/bwBlwaFfnZ2AS5peO0qc3qMTTaP7ZjBtXz+pfQtsZ9pHjaTmYiZvH70mJh5vuzJlsDP5te6Ptku9DMdhmM20e21I48E/SwFJ2zRBYCqwficyQDOfbq6Y9QC1rN1kiJWkvdNmxlHAwp7gWfAP1juM6Mnd0Bvrtvu1jr09h/IsC8tBCplAMamRT8T63YJjlnIaYE+hgPW0ud6feZXDhdEtYpk8gC4ZAbALrVgrMN/aZtdt08W1meat5mB3JOBSylgrKOm24YsrlUkA8AlduCWyqvsziOoMjerVa2DjllArnC6LoJTysyhRPX51OJegI+u4ss21OZbX/bWM7TGDGFP4v4p2/uUCdz99N/qNnSNE9jPmUC50qw+T7cf0IAKFgGB+dZXUsB/6WjoBpjpMNtvFoDhD5dn4mIb5SbM6S5dAx+d6uZSYL69bmhW5ktd+h4TwPsTw8++HM7n2ZmnFAAV7Ou2MnUF9TvAWZlb34RZAJDrHzZvCt9l2MzXg/DgTfU/KdRNrpW+eQ2ykbtUvtECNhXEnX5AGFM81DInYI5tPf1+2w/O5h2g3K/ErRIEzGRvaAY00fJmrwWg0Hx1Q5VG1U7k5ybLqmTMA3TuzHmh5XIlCXPMEsNndq1mzCQjZvY2LiPBHWVWIWZuELHLYo4mdCJm0SIjMXOjo5IyO+MsTrg/TWYVzZhlW8zcJLSTMMtMwBxfrELM4nT2GrFocEeZ49JZ7GcXiT5JmOMlTFSsEjOPWo2OTsZsr0OciCVl9pqSz4xZHNpJmONlWyjcyZkbO6mIZYFsA8YzToyIBZmbuLkanGHoLwyzKhgaL9xB5nwzy3ut2SJMINuiYvXpMYskrMocDe7ElmO6igizQLaBp8w4EUti2cog9mQxCfPF3hwzbBaT0Aksc13S4pml1QDQehHIHc8dV01gOGoXaPV2e/XKHJgrJBMv3KQnt5rRl6DiuGwvN70p91yrAjBQYAwoeQUakUBJxOyuEvj5z4MTWVA4E8iaqqFgwqHDADA+KDNc7FVMAMjZjcxtU8mYsSiG+YHWESnciyowwfoVAAY8ozYDQHeMM+DjLaz+gNSWbU/PaplLXK+QbpQr6Qe1wOKYduNx0mdmJxwFFKbiUEOhpgKHygxrkDXVqnmoRglTmfovDGy5YwzXJmB2LfD3vrsLjkke8V2VXvPWEg0t5GT14eFOMHCkVfAeUAZw49ueuN4+8I/rAJrIz6h4DzHwPJseAek+oN1wGiCkz1ANZUIxHepQhzoKTFAHqqE6E4qpVFcGdf1qm8KCC8kjzILrhaUBFICz+gPVHpWchGLaMnWAwkBtKhnzN5hYQfYqjKd/tgzcaNY2YZLFtuUxr5MLkXymWWqAOqoBCmSpAQqHOoACaqDqCj5qAUT/dkQMSkliW+cPA87fo/dKBmwZoE7d24xV99NsyNWWsYIyZHRdtpLo3EvFwsIPXowwFxyYUEzV4UMaQLMUpuIMrncoYNBs9XXKrgUojlDDJtFe2zH5bXcwtuGn8pJ7t4Utk5MeZ9EZZzLzg9rfgfQCvMZMXNhy1PL0SA8A7AS8AuDuAtq1oJ8r1b45kkOkzwB0ulIZ1ICDWtakeDcP0KxJs9Qxq/vGfNSCxBH9SUipvQKO9IMjEgfpBjB5qFMHfOOTOkDu9yTXWYPICqVaqzzPyiywFJCZvXwNgAqAMoCOMbRcEp9XIf3ge3eN1P7Vjfrej83kJXo0KkgPyvVGhh/qPKTVt8fLeeidumfbzzLWaFnTNR3I6/7eitSp5/VOHcjz/eurG9ruQwA0vdnZTUM+XsigAnDd4+0YC7o6tNe7ZrhhsJmlAECKWss4gPHUnpDlGiFPfeV0Y1bcsw9A5eqrztxoApjJ/Ov5OjZ5h3sgEgf5/gg48lzXDnHvzFSTGOtkADIXuAGA9F2/fYkWy0yHVzeepkK/DcDUshIYA3EVMxCiQeY04mavBwC0A0ehqiAnW0uBEytvD9DjpkcMRA9BgDLgWq+yJ5hhgGDJ6kzQz3nuB7P2+94/nu6EDkhc4t4pMb2vPL68ujwCSN/jWktXLPPZNx9d3FBg4cICabNuH3hhxcYh7XnWNhXL3K5uORd1swJvoiCpClVUklPlzSzAXIOcyB5cGbQJQNf2pjsfq6QWVq45b7abBl0N6KHY9n/YNz7zxLHJfLkawJqe57rEIZ1QkC+DnEzd+tEty3SvrQsxT6fd39zxdt/8oZryubvIu2+cW+xax74upb55uLzqjnkrNg49dAZY+kMWzmd7gOF77u52twrNCjc8unmpUWRgjEnPwp7vfrL0hR2HbSZnXtLqlqdHsPhc+q4DPya/aF9v+FoILJlk3Qx7rUXS5Hy5AlyzecXGoXsA1GWwriRuzzlda99Zm4L59k9/nuc6IJ1QACcF89aPbjkFAC1djb3gB93o7gGQ9t7qOhesp1tDvl1bkAfIvQzwTqMy9SppD4DZMitsO368KI+VbGCghILM+glRc8DEJthn1697cYv8b9XXsNCpqG+5CwiWwRak0JUBQQZyi3R9mnqWCVMyMerpjPffzAIHdKtbhrzO2bzprz86v3vxCYAsO5X6sH9P76yVlUKC75NUB9BbYACZt8D+xva6GuSKpWIulyuWiv3FVrVUyhVzpVyuVFLVjgeKalGmKlXVCVUFiqr61eUWFrSx2ZuJlqePhi8wgFjiihE8LgK9e+YQAMYcajq+2pO+hOs/6eWhiJ65bqQH+Q+TvNzTwnRWfgAAAABJRU5ErkJggg==", W / 2 - 240 * u, 450 - 186 * u, 480 * u, 186 * u)}<rect y="450" width="${W}" height="54"/><rect y="450" width="${W}" height="3" fill="#fff"/><rect y="504" width="${W}" height="198" fill="#fff"/>
+        ${[6, 9, 12, 15, 18, 21].map((hour) => `<rect x="${X(hour) - 1.5}" y="450" width="${u}" height="10" fill="#fff"/>${line(Math.min(W - 26, Math.max(22, X(hour))), 497, String(hour), 60, 48, S, { at: "middle", fill: "#fff" })}`).join("")}
+        ${box(20, 18, width(`${name} ${date}`, T, 82) + 40, 82)}${line(38, 82, `${name} ${date}`, W - 40, 82, T)}
+        ${flags.map((plan, i) => { const y = tops[i], w = Math.min(W * 0.48, Math.max(width(plan.value, T, 66), width(plan.name, S, 58)) + 38), x = Math.max(16, Math.min(W - 20, X(plan.from / 60))), left = x + w + 14 > W ? x - w - u : x + u; return `<rect x="${x - u}" y="${y}" width="${u * 3}" height="${450 - y}"/><rect x="${x}" y="${y}" width="${u}" height="${450 - y}" fill="#fff"/>${box(left, y, w, 104)}${line(left + 18, y + 49, plan.value, w - 34, 66, T)}${line(left + 18, y + 90, plan.name, w - 32, 56, S)}`; }).join("")}
+        ${list.length ? list.map(([label, time, plan], i) => { const y = 510 + (i + 0.5) * high + 19, z = list.length > 2 ? 58 : 76, col = width("Tomorrow", S, z) + 34; return `${i && label ? `<rect x="24" y="${y - high / 2 - 21}" width="${W - 48}" height="${u}"/>` : ""}${line(28, y, label, col, z, S)}${time ? line(28 + col, y, time, 200, z, T) : ""}${line(28 + col + (time ? width("00:00", T, z) + 28 : 0), y, plan, W - 56 - col - (time ? width("00:00", T, z) + 28 : 0), z, S)}`; }).join("") : line(28, 626, today.length ? "Nothing on tomorrow" : `${c.big} ${c.sub.toLowerCase()}`, W - 56, 86, S)}</g>`;
+    },
+  },
+  // Three panels: the next plan, the one after it, then tomorrow.
+  "comic-strip": {
+    fonts: "Comic+Neue:wght@700&family=Bangers",
+    draw: (c, { W, line, block, width }) => {
+      const { today, tomorrow, all } = plans(c), hero = all.find((plan) => plan.hero && plan.day !== "1"), next = today.filter((plan) => plan !== hero && (!hero || plan.value === "All Day" || plan.from >= hero.from)).sort((a, b) => (a.value === "All Day") - (b.value === "All Day"))[0], cut = Math.round(W * 0.56), ink = `stroke="#000" stroke-width="5"`, white = `fill="#fff" ${ink}`;
+      const dots = (id, z, r) => `<pattern id="${id}" width="${z}" height="${z}" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="${z / 2}" cy="${z / 2}" r="${r}"/></pattern>`;
+      const caption = (x, y, s, w) => { const z = Math.min(w, width(s, "700 Comic Neue", 48) + 32); return `<rect x="${x}" y="${y}" width="${z}" height="62" ${white}/>${line(x + 16, y + 46, s, z - 30, 48, "700 Comic Neue")}`; };
+      const bubble = (x, y, rx, ry, tx, ty, s, size = 72) => `<path d="M${x - 28} ${y + ry * 0.7}L${tx} ${ty}L${x + 26} ${y + ry * 0.7}z" ${white}/><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" ${white}/><path d="M${x - 24} ${y + ry * 0.66}L${tx} ${ty}L${x + 22} ${y + ry * 0.66}z" fill="#fff"/>${block(x, y - ry * 0.68, s.toUpperCase(), rx * 1.56, ry * 1.4, size, "Bangers", { at: "middle", align: "middle", lead: 1, min: 44, extra: 'letter-spacing="1"' })}`;
+      const hair = ['<path d="M-46 0C-60 -70 50 -84 46 0C30 -10 20 -30 14 -34C-6 -14 -30 -14 -46 0z"/>', '<path d="M-44 -8C-50 -66 50 -66 44 -8L30 -26L14 -20L0 -30L-16 -20L-30 -26z"/>'];
+      const person = (x, y, z, i) => `<g transform="translate(${x} ${y}) scale(${z})"><path d="M-70 150C-66 70 -34 56 0 56S66 70 70 150z" ${ink}/><path d="M-20 40h40v26l-20 16l-20 -16z" ${white}/><ellipse rx="42" ry="50" ${white}/>${hair[i]}<circle cx="-15" cy="-2" r="5"/><circle cx="15" cy="-2" r="5"/><path d="M-15 22Q0 34 15 22" fill="none" ${ink}/></g>`;
+      const rays = [...Array(18)].map((_, i) => { const a = (i * Math.PI) / 9, b = a + Math.PI / 18; return `M0 0L${900 * Math.cos(a)} ${900 * Math.sin(a)}L${900 * Math.cos(b)} ${900 * Math.sin(b)}z`; }).join(""), wave = (y, x0) => `M${x0} ${y}` + "q60 -26 120 0t120 0".repeat(4);
+      const boat = (x) => `<rect width="${W}" height="352" fill="url(#fine)"/><circle cx="${W - 92}" cy="96" r="52" ${white}/><path d="${wave(256, x - 340)}V360H0z" ${ink}/><path d="${wave(292, x - 300)}${wave(326, x - 340)}" stroke="#fff" stroke-width="5" fill="none"/><path d="M${x - 50} 262L${x} 124L${x + 50} 262z" ${white}/><path d="M${x} 124V275M${x - 70} 266H${x + 70}L${x + 46} 300H${x - 44}z" ${white}/>`;
+      const talk = tomorrow.length > 1 ? [bubble(W * 0.335, 508, W * 0.165, 74, 206, 540, `${tomorrow[0].name} ${tomorrow[0].value.toLowerCase()}`, 60), bubble(W * 0.655, 590, W * 0.17, 80, W - 204, 548, `${tomorrow[1].name} ${tomorrow[1].value.toLowerCase()}`, 60)].join("") : bubble(W * 0.48, 540, W * 0.25, 108, 206, 548, tomorrow.length ? `${tomorrow[0].name} ${tomorrow[0].value.toLowerCase()}` : "Nothing on!", 92);
+      const one = `M18 18H${cut + 24}L${cut - 26} 338H18z`, two = `M${cut + 44} 18H${W - 18}V338H${cut - 6}z`, when = (plan) => `${plan.value}${plan.who ? `, ${plan.who}` : ""}`;
+      return `<defs>${dots("fine", 11, 2)}${dots("fat", 14, 5.4)}<clipPath id="one"><path d="${one}"/></clipPath><clipPath id="two"><path d="${two}"/></clipPath><clipPath id="three"><path d="M18 356H${W - 18}V684H18z"/></clipPath></defs><rect width="${W}" height="702" fill="#fff"/>
+        <g clip-path="url(#one)"><path transform="translate(${cut * 0.76} 214)" d="${rays}"/>${person(cut * 0.82, 250, 1.1, 0)}${bubble(cut * 0.37, 188, cut * 0.32, 98, cut * 0.71, 262, hero ? hero.name : "Nothing on today!", 88)}</g><path d="${one}" fill="none" stroke="#000" stroke-width="8"/>${hero ? caption(18, 18, when(hero), cut - 40) : ""}
+        <g clip-path="url(#two)">${next ? `<rect width="${W}" height="352" fill="url(#fine)"/>${person(W - 96, 262, 1, 1)}${bubble((cut + W) / 2 - 42, 178, (W - cut) * 0.36, 84, W - 146, 272, next.name)}` : boat((cut + W) / 2 - 10)}</g><path d="${two}" fill="none" stroke="#000" stroke-width="8"/>${next ? caption(cut + 60, 18, next.value, W) : ""}
+        <g clip-path="url(#three)"><rect y="350" width="${W}" height="350" fill="url(#fat)"/><rect y="600" width="${W}" height="110" ${white}/>${person(118, 520, 1.12, 1)}${person(W - 118, 520, 1.12, 0)}${talk}</g><path d="M18 356H${W - 18}V684H18z" fill="none" stroke="#000" stroke-width="8"/>${caption(18, 356, "Meanwhile, tomorrow…", W)}`;
+    },
+  },
+  // Notes on a roll, as long as the plans they stand for.
+  "piano-roll": {
+    fonts: "Archivo+Black&family=Archivo:wght@800",
+    draw: (c, { W, line, width }) => {
+      const { name, date, nextName, nextDate, today, tomorrow } = plans(c), S = "800 Archivo", left = 196, unit = (W - left - 10) / 17, X = (hour) => left + 6 + (Math.max(6, Math.min(23, hour)) - 6) * unit;
+      const day = (y, title, list) => {
+        const n = Math.max(2, Math.min(3, list.length)), high = 228 / n, bar = Math.min(84, high - 14), z = n > 2 ? 48 : 64;
+        return `${line(26, y - 18, title, W * 0.6, 56, "Archivo Black")}${list.length > 3 ? line(W - 26, y - 18, `+${list.length - 3} more`, W * 0.3, 50, S, { at: "end" }) : ""}<rect x="26" y="${y - 3}" width="${W}" height="6"/>${[...Array(18)].map((_, i) => `<path d="M${X(6 + i)} ${y + 6}V${y + 228}" stroke="#000" stroke-width="3" stroke-dasharray="3 11"/>`).join("")}
+          ${[...Array(n)].map((_, i) => { const plan = list[i], low = y + (i + 1) * high, mid = low - high / 2, rule = `<rect x="26" y="${low - 1.5}" width="${W}" height="3"/>`; if (!plan) return rule + (list.length || i ? "" : line(left + 6, mid + 24, "Nothing On", W - left - 30, 64, S, { extra: 'stroke="#fff" stroke-width="16" paint-order="stroke"' }));
+            const all = plan.value === "All Day", a = all ? left + 6 : X(plan.from / 60), b = all ? W + 60 : Math.max(a + bar * 0.9, X(plan.to / 60)), long = width(plan.name, S, z), within = b - a - 48 > Math.min(long, W * 0.55) , after = W - b - 36 > a - left - 30, room = within ? Math.min(b, W) - a - 44 : after ? W - b - 36 : a - left - 26;
+            return `${rule}${line(26, mid + 18, plan.value, left - 36, 50, S)}<rect x="${a}" y="${mid - bar / 2}" width="${b - a}" height="${bar}" rx="${bar / 2}"/>${line(within ? a + 28 : after ? b + 16 : a - 16, mid + z * 0.35, plan.name, room, z, S, within ? { fill: "#fff" } : { at: after ? "start" : "end", extra: 'stroke="#fff" stroke-width="14" paint-order="stroke" stroke-linejoin="round"' })}`; }).join("")}`;
+      };
+      return `${day(74, `${name} ${date}`, today)}${[8, 12, 16, 20].map((hour) => line(X(hour), 350, `${String(hour).padStart(2, "0")}:00`, 160, 46, S, { at: "middle" })).join("")}${day(436, `${nextName} ${nextDate}`, tomorrow)}`;
+    },
+  },
+  // A planner page in felt pen, with tomorrow on a sticky note.
+  "ring-bound-planner": {
+    fonts: "Sedgwick+Ave&family=IBM+Plex+Mono:wght@700",
+    draw: (c, { W, line, block, width, grey }) => {
+      const { name, date, today, tomorrow } = plans(c), P = "Sedgwick Ave", S = "700 IBM Plex Mono", n = Math.round((W - 40) / 42), high = 66, todo = tomorrow.slice(0, 3).map((plan) => `${plan.value} ${plan.name}`), Y = (i) => 112 + i * high, note = Math.min(480, W * 0.4), slots = {};
+      while (todo.length > 1 && todo.reduce((sum, s) => sum + Math.ceil(width(s, P, 48) / (note - 130)), 0) > 4) todo.pop();
+      today.forEach((plan) => { const slot = plan.value === "All Day" ? 0 : Math.max(1, Math.min(8, Math.floor(plan.from / 120) - 2)); (slots[slot] ||= []).push(plan); });
+      const entry = ([slot, list]) => {
+        const y = Y(+slot) + 52, hero = list.find((plan) => plan.hero) || list[0], rest = list.filter((plan) => plan !== hero), late = plan => (+slot && (plan.from / 60) !== +slot * 2 + 4 ? `${plan.value} ` : "") + plan.name, w = (y > 330 ? W - note - 60 : W - 30) - 196;
+        const words = [late(hero), ...rest.map(late)].join(", "), z = Math.min(56, Math.max(44, (56 * (w - (hero.hero ? 40 : 0))) / width(words, P, 56))), ring = hero.hero && !rest.length ? Math.min(w - 40, width(words, P, z)) : 0;
+        return `${line(196, y, words, ring || w, z, P)}${ring ? `<path d="M172 ${y - 28}C200 ${y - 66} ${186 + ring} ${y - 66} ${212 + ring} ${y - 26}C${226 + ring} ${y + 24} 190 ${y + 28} 168 ${y - 2}C160 ${y - 30} 190 ${y - 52} 240 ${y - 55}" fill="none" stroke="#000" stroke-width="5" stroke-linecap="round"/>${ring < w - 170 ? line(238 + ring, y, "next!", 140, 50, P) : ""}` : ""}`;
+      };
+      return `<rect width="${W}" height="702" fill="#fff"/>${[...Array(n)].map((_, i) => { const x = 28 + i * ((W - 60) / (n - 1)); return `<circle cx="${x}" cy="30" r="8"/><path d="M${x} 28C${x - 15} 10 ${x - 8} -6 ${x + 2} -6" fill="none" stroke="${grey(0.29)}" stroke-width="6"/>`; }).join("")}
+        ${[...Array(9)].map((_, i) => `<rect y="${Y(i + 1)}" width="${W}" height="3" fill="${grey(0.71)}"/>${line(146, Y(i) + 50, i ? String(i * 2 + 4).padStart(2, "0") : "All", 130, 46, S, { at: "end" })}`).join("")}<path d="M164 50V702M174 50V702" stroke="${grey(0.57)}" stroke-width="3"/>${line(196, 98, `${name} ${date}`.toUpperCase(), W - 230, 52, S)}
+        ${Object.entries(slots).map(entry).join("")}${today.length ? "" : line(196, Y(2) + 50, "nothing on today", W - 230, 76, P)}
+        <g transform="translate(${W - note - 26} 356) rotate(2.4)"><rect x="8" y="9" width="${note}" height="312" fill="${grey(0.57)}"/><rect width="${note}" height="312" fill="${grey(0.8)}"/><rect x="${note / 2 - 62}" y="-20" width="124" height="42" fill="#fff" stroke="${grey(0.57)}" stroke-width="3"/><path d="M${[...Array(11)].map((_, i) => `${note / 2 - 52 + i * 10.5} -20v42`).join("M")}" stroke="${grey(0.57)}" stroke-width="2"/>${line(24, 72, "TOMORROW", note - 40, 48, S)}${block(24, 88, todo.length ? todo.join("\n") : "nothing on, sleep in!", note - 44, 212, 60, P, { min: 46, lead: 1.08 })}</g>`;
+    },
+  },
+  // A paper diary: taped headings, ruled lines and handwriting.
+  diary: {
+    fonts: "Sedgwick+Ave&family=JetBrains+Mono:wght@700",
+    draw: (c, { W, line, width, grey }) => {
+      const { name, date, nextName, nextDate, today, tomorrow, all } = plans(c), P = "Sedgwick Ave", S = "700 JetBrains Mono", col = 244, n = Math.floor((W - 40) / 40), room = [today.length, tomorrow.length].map((count, i, [a, b]) => Math.max(1, Math.min(count, 6 - Math.min(3, Math.max(1, i ? a : b)))));
+      while (room[0] + room[1] < 6) room[room[0] <= room[1] ? 0 : 1]++;
+      const tape = (y, s) => { const w = Math.min(W * 0.68, width(s, S, 46) + 32); return `<g transform="rotate(-1.2 0 ${y})"><rect x="-12" y="${y}" width="${w + 88}" height="64" fill="url(#tape)"/><rect x="32" y="${y + 5}" width="${w}" height="54" fill="#fff"/>${line(48, y + 49, s, w - 28, 46, S)}</g>`; };
+      const rows = (y, list, count) => [...Array(count)].map((_, i) => { const plan = list[i], low = y + (i + 1) * 74, left = list.length - count + 1, who = plan && !(left > 1 && i === count - 1) ? Math.min(W * 0.24, width(plan.who || "", S, 44)) : 0;
+        return `<rect x="32" y="${low}" width="${W - 64}" height="3" fill="${grey(0.71)}"/>${!plan ? (i || list.length ? "" : line(col + 24, low - 18, "nothing on", W, 64, P)) : left > 1 && i === count - 1 ? line(col + 24, low - 18, `and ${left} more`, W, 64, P) : `${line(32, low - 20, plan.value, col - 40, 46, S)}${line(col + 24, low - 18, plan.name, W - col - 80 - who, 64, P)}${who ? line(W - 34, low - 20, plan.who, who + 2, 44, S, { at: "end", fill: grey(0.29) }) : ""}`}`; }).join("") + `<rect x="${col}" y="${y - 4}" width="3" height="${count * 74 + 4}" fill="${grey(0.57)}"/>`;
+      const second = 130 + room[0] * 74, stamp = `${all.length} ${all.length === 1 ? "Plan" : "Plans"}`, w = width(stamp, S, 48) + 44;
+      return `<defs><pattern id="tape" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${grey(0.8)}"/><path d="M0 1H10M1 0V10" stroke="${grey(0.57)}" stroke-width="2"/></pattern></defs><rect width="${W}" height="702" fill="#fff"/>
+        ${[...Array(n)].map((_, i) => { const x = 40 + i * ((W - 80) / (n - 1)); return `<path d="M${x} 0V26" stroke="${grey(0.29)}" stroke-width="5"/><circle cx="${x}" cy="28" r="6"/>`; }).join("")}
+        ${rows(116, today, room[0])}${tape(54, `Today · ${name} ${date}`)}${rows(second + 74, tomorrow, room[1])}${tape(second + 12, `Tomorrow · ${nextName} ${nextDate}`)}
+        ${all.length ? `<g transform="translate(${W - w - 34} 36) rotate(3)"><rect width="${w}" height="72" fill="#fff" stroke="#000" stroke-width="5"/><rect x="9" y="9" width="${w - 18}" height="54" fill="none" stroke="#000" stroke-width="3"/>${line(w / 2, 53, stamp, w - 30, 46, S, { at: "middle" })}</g>` : ""}`;
+    },
+  },
+  // Station platform signs, with the dates on split flaps.
+  "station-signs": {
+    fonts: "Inter+Tight:wght@700",
+    draw: (c, { W, line, width, grey }) => {
+      const { date, nextDate, today, tomorrow } = plans(c), S = "700 Inter Tight", flap = 268, x = flap + 58, w = W - x - 26;
+      const day = (y, label, number, list) => {
+        const many = list.length > 3, shown = list.slice(0, many ? 2 : 3), count = shown.length + many, high = count < 2 ? 150 : 318 / count, z = [92, 80, 62][Math.max(1, count) - 1], col = Math.max(...shown.map((plan) => width(plan.value, S, z)), 0) + 28;
+        return `<rect x="26" y="${y}" width="${flap}" height="318" rx="10"/><rect x="33" y="${y + 20}" width="${flap - 14}" height="68" fill="#fff"/>${line(26 + flap / 2, y + 74, label, flap - 30, 56, S, { at: "middle" })}${line(26 + flap / 2, y + 286, number, flap - 20, 250, S, { at: "middle", fill: "#fff" })}<rect x="26" y="${y + 198}" width="${flap}" height="5" fill="#fff"/>
+          ${shown.map((plan, i) => { const top = y + i * high, pill = plan.who ? Math.min(250, width(plan.who, S, 44) + 44) : 0, tag = pill && w - col - pill - 24 >= Math.min(width(plan.name, S, z), w * 0.42) ? pill : 0; return `<rect x="${x}" y="${top}" width="${w}" height="5" fill="${grey(0.57)}"/>${line(x, top + high / 2 + z * 0.37, plan.value, col, z, S)}${line(x + col, top + high / 2 + z * 0.37, plan.name, w - col - (tag ? tag + 20 : 0), z, S)}${tag ? `<rect x="${x + w - tag}" y="${top + high / 2 - 31}" width="${tag - 3}" height="64" rx="32" fill="none" stroke="#000" stroke-width="5"/>${line(x + w - tag / 2, top + high / 2 + 16, plan.who, tag - 36, 44, S, { at: "middle" })}` : ""}`; }).join("")}
+          ${many ? `<rect x="${x}" y="${y + 2 * high}" width="${w}" height="5" fill="${grey(0.57)}"/>${line(x, y + 2.5 * high + z * 0.37, `+${list.length - 2} more`, w, z, S, { fill: grey(0.29) })}` : ""}${list.length ? "" : `<rect x="${x}" y="${y}" width="${w}" height="5" fill="${grey(0.57)}"/>${line(x, y + 110, "Nothing On", w, 92, S)}`}`;
+      };
+      return `<rect width="${W}" height="702" fill="#fff"/>${day(24, "Today", date, today)}${day(362, "Tomorrow", nextDate, tomorrow)}`;
+    },
+  },
+  // Signposts along two pixel streets, today's above tomorrow's.
+  "pixel-scene": {
+    fonts: "Jersey+15",
+    draw: (c, { W, line, width, grey }) => {
+      const { name, date, today, tomorrow } = plans(c), T = "Jersey 15", pale = grey(0.71), dim = grey(0.29);
+      const px = (rows, x, y, z) => pixels(rows, x, y, z, { "#": "#000", o: grey(0.57), l: grey(0.86), w: "#fff" });
+      const sign = (x, y, w, ground, plan) => `<rect x="${x + 36}" y="${y}" width="10" height="${ground - y}"/><rect x="${x + 8}" y="${y + 8}" width="${w}" height="124"/><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="118" fill="#fff" stroke="#000" stroke-width="6"/>${line(x + 22, y + 54, plan.value + (plan.who && width(`${plan.value} · ${plan.who}`, T, 54) < w - 30 ? ` · ${plan.who}` : ""), w - 40, 54, T, { fill: dim })}${line(x + 22, y + 108, plan.name, w - 40, 66, T)}`;
+      // Signs keep the order of the day and spread out as far as their times allow.
+      const street = (list, ground, tops, from, to) => { const n = list.length, sizes = list.map((plan) => Math.min((to - from) / n - 24, Math.max(210, width(plan.name, T, 66) + 46, width(`${plan.value} · ${plan.who}`, T, 54) + 46))); let x = from; if (n === 1) { const z = Math.min(ground < 400 ? 1.45 : 1.15, (to - from) / sizes[0]), w = sizes[0]; return `<g transform="translate(${from + (to - from - w * z) / 2} ${ground}) scale(${z})">${sign(0, -168, w, 0, list[0])}</g>`; }
+        return list.map((plan, i) => { const rest = sizes.slice(i).reduce((a, b) => a + b + 24, 0), want = from + ((plan.from / 60 - 6) / 16) * (to - from) - 40; const at = Math.max(x, Math.min(want, to - rest)); x = at + sizes[i] + 24; return sign(at, tops[i % tops.length], sizes[i], ground, plan); }).join(""); };
+      const all = today.filter((plan) => plan.value === "All Day")[0], timed = today.filter((plan) => plan !== all), title = `${name} ${date}`, w = width(title, T, 76) + 28;
+      const dog = ["..........#..#..", "..........####..", "#.........#w##..", ".#........######", ".##############.", "..############..", "..###########...", "..##.##..##.##..", "..#...#..#...#.."], sun = ["....#....", ".#.....#.", "...###...", "..#lll#..", "#.#lll#.#", "..#lll#..", "...###...", ".#.....#.", "....#...."], tree = ["..###..", ".#ooo#.", "#ooooo#", "#ooooo#", ".#ooo#.", "..###..", "...#...", "...#..."], moon = ["...###..", ".###....", "###.....", "###.....", "###.....", "###....#", ".###..##", "..#####."], cat = ["#.#....", "###....", "#w#...#", "####..#", ".#####.", ".####..", ".#.##.."];
+      return `<defs><pattern id="air" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="${pale}"/></pattern></defs><rect width="${W}" height="702" fill="#fff"/><g shape-rendering="crispEdges"><rect width="${W}" height="156" fill="url(#air)"/><rect y="372" width="${W}" height="84" fill="url(#air)"/>
+        <rect x="20" y="18" width="${w}" height="74" fill="#fff"/>${line(32, 76, title, w, 76, T)}${all ? `<rect x="${w + 44}" y="24" width="${Math.min(W - w - 210, width(`${all.name} All Day`, T, 60) + 24)}" height="64" fill="#fff"/>${line(w + 56, 74, `${all.name} All Day`, W - w - 230, 60, T)}` : ""}${px(sun, W - 118, 14, 11)}
+        ${px(dog, timed.length > 1 ? W - 262 : 70, 288, 9)}${px(tree, W - 90, 297, 9)}${timed.length ? street(timed.slice(0, 2), 369, [212, 136], timed.length > 1 ? 24 : 230, W - 110) : all ? "" : street([{ value: "Today", name: "Nothing On" }], 369, [], 230, W - 110)}<rect y="369" width="${W}" height="9"/>
+        <rect y="378" width="${W}" height="14" fill="${dim}"/><rect x="20" y="404" width="${width("Tomorrow", T, 68) + 28}" height="66" fill="#fff"/>${line(32, 456, "Tomorrow", W, 68, T)}${px(moon, W - 100, 400, 9)}${px(tree, 24, 596, 9)}${px(cat, W - 88, 606, 9)}
+        ${tomorrow.length ? street(tomorrow.slice(0, 2), 668, [510], tomorrow.length > 1 ? 108 : 300, W - 100) : street([{ value: "All day", name: "Nothing On" }], 668, [], 300, W - 100)}<rect y="668" width="${W}" height="9"/><rect y="677" width="${W}" height="25" fill="${dim}"/></g>`;
+    },
+  },
+  // A cat asleep along the top of the page.
+  animals: {
+    fonts: "Fredoka:wght@700&family=Chewy",
+    draw: (c, { W, line, block, width }) => {
+      const { name, date, all } = plans(c), T = "700 Fredoka", hero = all.find((plan) => plan.hero), next = all.find((plan) => plan !== hero && (plan.day !== hero.day || plan.value === "All Day" || plan.from >= hero.from)), x = W - 936, round = `stroke="#000" stroke-linecap="round" stroke-linejoin="round"`, title = `${name} ${date}`, room = 350 + x;
+      const time = hero && (hero.day === "1" && hero.value !== "All Day" ? `Tomorrow ${hero.value}` : hero.value), side = hero && width(hero.name, T, 118) + width(time, T, 118) < W - 190;
+      return `<rect width="${W}" height="702" fill="#fff"/><rect x="24" y="250" width="${W - 48}" height="428" rx="34" fill="none" ${round} stroke-width="9"/>
+        <g transform="translate(${x} 0)"><path d="M150 250C150 150 260 128 420 134C560 138 640 160 650 250z"/><circle cx="716" cy="168" r="96"/><path d="M632 128L640 36L712 84zM800 128L792 36L720 84z"/><path d="M560 238h70a26 26 0 0 1 0 56h-70zM440 238h60a26 26 0 0 1 0 56h-60z"/><path d="M176 226C90 240 50 200 74 158C92 130 126 150 112 176" fill="none" ${round} stroke-width="30"/><path d="M612 270v20M632 266v20" stroke="#fff" stroke-width="4" stroke-linecap="round"/><g transform="translate(716 176) scale(1.05)" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M-46 -4q12 14 24 0M22 -4q12 14 24 0M-14 14q7 12 14 0q7 12 14 0" stroke-width="6"/><path d="M-62 14l-8 10M-50 14l-8 10M50 14l-8 10M62 14l-8 10" stroke-width="4"/></g><g data-decor transform="translate(836 96) rotate(12)" style="font:700 44px Fredoka"><text>z</text><text x="26" y="-28" style="font-size:58px">z</text></g></g>
+        ${x > 200 ? line(30, 200, title, x + 6, 130, "Chewy") : line(40, 100, width(title, "Chewy", 60) > room ? `${name.slice(0, 3)} ${date}` : title, room + 40, 110, "Chewy")}
+        ${!hero ? `${line(W / 2, 510, c.big, W - 120, 190, T, { at: "middle" })}${line(W / 2, 616, c.sub, W - 120, 80, T, { at: "middle" })}` : `${side ? `${line(64, 432, time, W, 124, T)}${line(W - 60, 432, hero.name, W, 124, T, { at: "end" })}` : `${line(64, 366, time, W * 0.5, 84, T)}${line(W - 60, 362, hero.who, W * 0.38, 62, T, { at: "end" })}${block(64, 378, hero.name, W - 128, 100, 100, T, { min: 48, lead: 1, align: "middle" })}`}
+        ${next ? `<path d="M60 494H${W - 56}" ${round} stroke-width="8" stroke-dasharray="1 21"/>${line(64, 572, next.day !== hero.day ? "Tomorrow" : next.value === "All Day" ? "Today" : "Then", W * 0.5, 72, T)}${line(W - 60, 572, next.value, W * 0.4, 84, T, { at: "end" })}${line(64, 654, next.name, W - 128, 88, T)}` : `<path d="M60 494H${W - 56}" ${round} stroke-width="8" stroke-dasharray="1 21"/>${line(W / 2, 610, "Then nothing on", W - 128, 88, T, { at: "middle" })}`}`}`;
+    },
+  },
+};
+// Every plan in order, all-day ones first, with the two dates. Minutes count from the plan's own midnight.
+function plans({ kick, big, sub, who, from, to, day, next, rows }) {
+  const list = from === undefined ? [] : [{ name: big, value: sub.match(/\d\d:\d\d/)?.[0] || "All Day", who, from, to, day, hero: true }, ...rows.filter((row) => !row.head)];
+  const all = list.map((plan) => ({ ...plan, from: Math.max(0, plan.from), to: Math.min(1440, plan.to) })).sort((a, b) => a.day - b.day || (b.value === "All Day") - (a.value === "All Day") || a.from - b.from);
+  const [name, date] = kick.split(/[ ,]+/), [nextName, nextDate] = next.split(" ");
+  return { all, name, date, nextName, nextDate, today: all.filter((plan) => plan.day === "0"), tomorrow: all.filter((plan) => plan.day === "1") };
+}
+function number(n) {
+  const small = " one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" "), ten = Math.floor(n / 10);
+  return n < 20 ? small[n] : ["twenty", "thirty"][ten - 2] + (n % 10 ? `-${small[n % 10]}` : "");
+}
+// 855 is "a quarter past two in the afternoon".
+function inWords(minutes) {
+  const hour = Math.floor(minutes / 60), past = minutes % 60, name = (h) => (h % 24 === 0 ? "midnight" : h === 12 ? "noon" : number(h % 12)), said = hour + (past === 45), part = said % 24 === 0 || said === 12 ? "" : said < 12 ? " in the morning" : said < 17 ? " in the afternoon" : said < 21 ? " in the evening" : " at night";
+  if (past % 15) return `${String(hour).padStart(2, "0")}:${String(past).padStart(2, "0")}`;
+  return ["", "a quarter past ", "half past ", "a quarter to "][past / 15] + name(said) + part;
+}
+// Square pixels from rows of letters, one path a colour.
+function pixels(rows, x, y, z, colours) {
+  return `<g transform="translate(${x} ${y}) scale(${z})">${Object.entries(colours).map(([letter, fill]) => `<path fill="${fill}" d="${rows.flatMap((row, j) => [...row.matchAll(new RegExp(`${letter}+`, "g"))].map((run) => `M${run.index} ${j}h${run[0].length}v1h-${run[0].length}z`)).join("")}"/>`).join("")}</g>`;
+}
+</script>

@@ -22,4 +22,13 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Misty Hills: misty-hills
+      - Paper Fan: paper-fan
+      - Black Sun: glance
+      - Sand Garden: sand-garden
+      - Bird & Sun: bird-and-sun
+      - Ink Scroll: ink-scroll
+      - Cute Animals: animals
     default: line

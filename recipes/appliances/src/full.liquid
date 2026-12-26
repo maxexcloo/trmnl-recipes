@@ -5,13 +5,13 @@
 {% assign vacuum = settings.vacuum | split: ',' %}{% assign id = vacuum[1] | strip %}{% assign vacuum_state = states[id].state | default: 'offline' | replace: 'unavailable', 'offline' | replace: 'unknown', 'offline' | replace: '_', ' ' | capitalize %}
 {% assign parts_due = false %}{% for part in parts %}{% assign id = part | split: ',' | last | strip %}{% assign hours = states[id].state | plus: 0 %}{% if hours < 0 %}{% assign parts_due = true %}{% endif %}{% endfor %}
 {% comment %} Over 10 W is running; otherwise show the last run, when the machine's counter last went up. {% endcomment %}
-{% assign running = '' %}{% capture idle %}{% for machine in machines %}{% assign f = machine | split: ',' %}{% assign name = f[0] | strip %}{% assign id = f[1] | strip %}{% assign counter = f[2] | strip %}{% assign watts = states[id].state | plus: 0 %}
-  {% if watts > 10 %}{% if running != '' %}{% assign running = running | append: ' & ' %}{% endif %}{% assign running = running | append: name %}
+{% assign running = '' %}{% assign on = '' %}{% capture idle %}{% for machine in machines %}{% assign f = machine | split: ',' %}{% assign name = f[0] | strip %}{% assign id = f[1] | strip %}{% assign counter = f[2] | strip %}{% assign watts = states[id].state | plus: 0 %}
+  {% if watts > 10 %}{% if running != '' %}{% assign running = running | append: ' & ' %}{% endif %}{% assign running = running | append: name %}{% assign on = on | append: '|' | append: name %}
   {% elsif states[id].state == nil or states[id].state == 'unavailable' or states[id].state == 'unknown' %}<p class="row on"><b>{{ name | escape }}</b><i>Offline</i></p>
   {% else %}{% assign at = 0 %}{% for series in history %}{% if series[0].entity_id == counter %}{% assign previous = -1 %}{% for x in series %}{% assign count = x.state | plus: 0 %}{% if previous >= 0 and count > previous %}{% assign at = x.last_changed | date: '%s' | plus: 0 %}{% endif %}{% assign previous = count %}{% endfor %}{% endif %}{% endfor %}
     {% assign day = at | date: '%Y%m%d' %}<p class="row"><b>{{ name | escape }}</b><i>{% if at == 0 %}Off{% elsif day == today %}Ran {{ at | date: '%H:%M' }}{% else %}Ran {{ at | date: '%a %-d' }}{% endif %}</i></p>{% endif %}
 {% endfor %}{% endcapture %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="appliances">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="appliances" data-machines="{% for machine in machines %}{{ machine | split: ',' | first | strip | escape }}|{% endfor %}" data-on="{{ on | escape }}" data-watts="{{ total | round }}" data-bill="{{ bill | round }}" data-vacuum="{{ vacuum[0] | strip | escape }}">
   <p class="kick">{% if running != blank %}Running{% else %}Appliances{% endif %}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{% if running != blank %}{{ running | escape }}{% else %}All Off{% endif %}</h1>
   <p class="sub">{{ total | round | number_with_delimiter }} W right now</p>
@@ -21,3 +21,106 @@
     {% if bill != 0 %}<p class="row"><b>Last 30 Days</b><i>${{ bill | round | number_with_delimiter }}</i></p>{% endif %}
   </div>
 </main>
+<script>
+window.designs = {
+  // Three drums; the busy ones are full of water.
+  glance: {
+    fonts: "Anton&family=Archivo+Black",
+    draw: (data, { W, line, width }) => {
+      const { list, vacuum } = machinesNow(data), n = list.length, w = W / n, r = Math.min(138, w / 2 - 22), AB = "Archivo Black", mid = { at: "middle" };
+      if (!n) return;
+      const size = Math.max(46, Math.min(84, ...list.map((m) => ((w - 24) * 100) / width(m.name, AB)))), y = vacuum ? 172 : 230;
+      return `${list.map((m, i) => { const x = (i + 0.5) * w, box = width(m.state, "Anton", 88) + 70; return `<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x}" cy="${y}" r="${r * 0.79}" fill="#fff"/>${m.on ? `<path transform="translate(${x} ${y}) scale(${r / 130})" d="M-102 10q26 -28 51 0t51 0t51 0t51 0a102 102 0 0 1 -204 0z"/><circle cx="${x - r * 0.2}" cy="${y - r * 0.34}" r="${r * 0.09}"/><circle cx="${x + r * 0.2}" cy="${y - r * 0.46}" r="${r * 0.13}"/>` : `<path transform="translate(${x} ${y}) scale(${r / 130})" d="M-62 -14a66 66 0 0 1 54 -52" fill="none" stroke="#000" stroke-width="13" stroke-linecap="round"/>`}
+        ${line(x, y + r + 86, m.name, w - 24, size, AB, mid)}${m.on ? `<rect x="${x - box / 2}" y="${y + r + 110}" width="${box}" height="104" rx="16"/>` : ""}${line(x, y + r + 194, m.state, w - 30, 88, "Anton", { ...mid, fill: m.on ? "#fff" : "#000" })}`; }).join("")}
+        ${vacuum ? `<rect y="554" width="${W}" height="148"/>${line(W / 2, 660, vacuum, W - 60, 92, AB, { ...mid, fill: "#fff" })}` : ""}`;
+    },
+  },
+  // The machines on an x-ray film.
+  "x-ray": {
+    fonts: "Archivo:wght@800&family=Archivo+Black",
+    draw: (data, { W, line, grey, shade, width }) => {
+      const { list, vacuum } = machinesNow(data), n = list.length, w = W / n, foot = vacuum ? 580 : 702, y = vacuum ? 34 : 70, A = "800 Archivo", mid = { at: "middle" };
+      if (!n) return;
+      const size = Math.max(46, Math.min(76, ...list.map((m) => ((w - 24) * 100) / width(m.name, A)))), hw = Math.min(150, w / 2 - 16), h = 366, cy = y + 214;
+      const clothes = [[-40, -30, 34, 0.5], [26, -44, 30, -0.4], [4, 6, 40, 0.2]];
+      // Dense edges glow; thin panels stay dark.
+      const film = (px, py) => {
+        const i = Math.min(n - 1, Math.floor(px / w)), dx = px - (i + 0.5) * w, dy = py - cy, on = list[i].on, r = Math.hypot(dx, dy), edge = Math.min(hw - Math.abs(dx), py - y, y + h - py);
+        let v = 0.12 * Math.max(0, 1 - ((py - 200) / 200) ** 2);
+        if (edge > 0) { v = 0.26 + 0.5 * Math.exp(-edge / 5) + 0.12 * Math.exp(-edge / 26); if (py < y + 62) v += 0.16; if (Math.hypot(dx - hw + 40, py - y - 31) < 15) v = 0.95; if (dx < -20 && dx > -hw + 24 && Math.abs(py - y - 31) < 9) v = 0.75; }
+        if (r < 116) { v = r > 104 ? 0.95 : 0.4 + 0.22 * (r / 104) ** 4; const a = (Math.atan2(dy, dx) / Math.PI) * 9; if (Math.abs(r - 88) < 7 && Math.abs(a - Math.round(a)) < 0.24) v = 0.08; if (r < 24) v = 0.85; if (r < 9) v = 0.2; }
+        if (on && r < 104) { const wave = 26 + 9 * Math.sin(dx / 15); for (const [cx, y0, s, t] of clothes) { const u = (dx - cx) * Math.cos(t) + (dy - y0) * Math.sin(t), q = -(dx - cx) * Math.sin(t) + (dy - y0) * Math.cos(t); if (Math.abs(u) < s && Math.abs(q) < s * 0.62) v = Math.min(0.95, v + 0.2 + (Math.abs(u) > s - 4 || Math.abs(q) > s * 0.62 - 4 ? 0.18 : 0)); } if (dy > wave) v = Math.min(1, v + 0.38); if (Math.abs(dy - wave) < 4) v = 1; }
+        return v;
+      };
+      return `<rect width="${W}" height="702"/>${shade(0, 0, W, 416, film)}
+        ${list.map((m, i) => `${line((i + 0.5) * w, y + h + 70, m.name, w - 24, size, A, { ...mid, fill: "#fff" })}${line((i + 0.5) * w, y + h + 152, m.state, w - 30, 78, "Archivo Black", { ...mid, fill: m.on ? "#fff" : grey(0.67) })}`).join("")}
+        ${vacuum ? `<rect y="${foot}" width="${W}" height="122" fill="${grey(0.93)}"/>${line(W / 2, foot + 88, vacuum, W - 60, 82, A, mid)}` : ""}`;
+    },
+  },
+  // Each machine is a shirt on the line, dark while it is wet.
+  "washing-line": {
+    fonts: "Barlow+Condensed:wght@700&family=Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: (data, { W, line, block }) => {
+      const { list, watts, bill } = machinesNow(data), { vacuum } = data, n = list.length, w = W / n, k = Math.min(0.98, (w - 6) / 300), white = { fill: "#fff" }, sag = (x) => 66 + 56 * (1 - ((x - W / 2) / (W / 2)) ** 2);
+      if (!n) return;
+      const peg = (x) => `<path d="M${x - 9} ${sag(x) - 26}h18v44l-6 14h-6l-6 -14z" fill="#fff" stroke="#000" stroke-width="6" stroke-linejoin="round"/>`, sock = (x, dark) => `<g transform="translate(${x} ${sag(x) + 8})"><path d="M-20 0H20V80Q20 96 36 102L52 108Q70 116 62 134Q56 146 40 146H8Q-20 144 -20 112z" fill="${dark ? "#000" : "#fff"}" stroke="#000" stroke-width="7" stroke-linejoin="round"/><path d="M-20 24H20" stroke="${dark ? "#fff" : "#000"}" stroke-width="7"/></g>${peg(x)}`;
+      const state = data.rows.find((row) => row.name === vacuum)?.value || "", facts = [`${watts.toLocaleString("en-AU")} W now`, bill && `$${bill.toLocaleString("en-AU")} this month`].filter(Boolean), gaps = w > 380 ? [...Array(n + 1)].map((_, i) => i * w) : [];
+      return `<path d="M0 66Q${W / 2} 178 ${W} 66" fill="none" stroke="#000" stroke-width="7"/>
+        ${gaps.map((x, i) => (x > 0 && x < W ? sock(x - 14, i % 2) : w < 460 ? "" : x ? sock(x - 90, false) : sock(60, true))).join("")}
+        ${list.map((m, i) => { const x = (i + 0.5) * w, y = sag(x), ink = m.on ? "#fff" : "#000"; return `<g transform="translate(${x} ${y + 118 * k}) rotate(${[-2.4, 1.6, 2.6][i % 3]}) scale(${k})"><path d="M-58 -112L-146 -66L-128 16L-98 0V${250}H98V0L128 16L146 -66L58 -112Q0 -70 -58 -112z" fill="${m.on ? "#000" : "#fff"}" stroke="#000" stroke-width="8" stroke-linejoin="round"/>${m.on ? `<path d="M-60 278q-14 22 0 30q14 -8 0 -30zM12 272q-14 22 0 30q14 -8 0 -30zM66 284q-14 22 0 30q14 -8 0 -30z"/>` : ""}${line(0, 64, m.name, 194, 72, "700 Barlow Condensed", { at: "middle", fill: ink, min: 44 / k })}${block(0, 80, m.state, 182, 154, 116, "Anton", { at: "middle", align: "middle", lead: 1.12, min: 50, fill: ink })}</g>${peg(x - 62 * k)}${peg(x + 62 * k)}`; }).join("")}
+        <rect y="524" width="${W}" height="178"/>${vacuum ? `${line(30, 604, vacuum, W * 0.5, 80, "Archivo Black", white)}${line(W - 30, 602, state, W * 0.4, 76, "800 Archivo", { ...white, at: "end" })}` : ""}${facts.length > 1 ? line(30, 680, facts[0], W * 0.42, 64, "800 Archivo", white) + line(W - 30, 680, facts[1], W * 0.5, 64, "800 Archivo", { ...white, at: "end" }) : line(30, 680, facts[0], W - 60, 64, "800 Archivo", white)}`;
+    },
+  },
+  // Wordless assembly instructions, nearly.
+  "flat-pack-manual": {
+    fonts: "Archivo+Black&family=Archivo+Narrow:wght@700",
+    draw: (data, { W, line, block, width }) => {
+      const { list, watts, bill } = machinesNow(data), { vacuum } = data, state = data.rows.find((row) => row.name === vacuum)?.value || "", AB = "Archivo Black", N = "700 Archivo Narrow", K = 'fill="#fff" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
+      if (!list.length) return;
+      const panels = [...list, ...(vacuum ? [{ name: vacuum, state, robot: true }] : [])], cols = panels.length > 1 ? 2 : 1, lines = Math.ceil(panels.length / cols), w = (W - 48 - (cols - 1) * 16) / cols, h = (586 - (lines - 1) * 16) / lines;
+      const machine = (x, y, s, on) => `<g transform="translate(${x} ${y}) scale(${s})" ${K}><path d="M0 30L40 0H200L160 30zM160 30L200 0V190L160 220z"/><path d="M0 30H160V220H0z"/><path d="M0 62H160"/><circle cx="80" cy="140" r="54"/><circle cx="80" cy="140" r="40"/><circle cx="24" cy="46" r="7"/><path d="M100 46h44"/>${on ? `<path d="M44 148q9 -11 18 0t18 0t18 0t18 0a40 40 0 0 1 -72 0z" fill="#000"/><path d="M58 122a26 26 0 0 1 44 0m2 -14v16h-16" fill="none"/><path d="M-16 80l-14 -8M-16 120h-18M-16 160l-14 8" fill="none" stroke-width="7"/>` : ""}</g>`;
+      const bad = /due|error|stuck|offline/i.test(state), robot = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})" ${K}><ellipse cx="96" cy="176" rx="92" ry="40"/><path d="M4 176V150A92 40 0 0 1 188 150V176"/><ellipse cx="96" cy="150" rx="92" ry="40"/><ellipse cx="96" cy="140" rx="32" ry="13"/><path d="M196 206V120Q198 92 224 92T252 120V206z"/><circle cx="224" cy="58" r="32"/><path d="${bad ? "M212 70Q224 58 236 70" : "M212 66Q224 80 236 66"}M213 50v3M235 50v3" fill="none"/><path d="M197 118L174 ${bad ? 150 : 84}M251 118L274 ${bad ? 150 : 84}" fill="none"/></g>`;
+      return `${line(28, 78, "VÄSHER", 330, 76, AB)}${line(W - 28, 72, [`${watts.toLocaleString("en-AU")} W`, bill && `$${bill.toLocaleString("en-AU")} a month`].filter(Boolean).join(" · "), W - 400, 58, N, { at: "end" })}
+        ${panels.map((m, i) => { const last = i === panels.length - 1 && panels.length % cols, pw = last ? W - 48 : w, x = 24 + (i % cols) * (w + 16), y = 98 + Math.floor(i / cols) * (h + 16), s = Math.min((h - 98) / 222, (pw * 0.5) / 250) * (m.robot ? 0.76 : 1), art = (m.robot ? 274 : 200) * s;
+          return `<rect x="${x}" y="${y}" width="${pw}" height="${h}" fill="none" stroke="#000" stroke-width="6"/>${line(x + 18, y + 68, String(i + 1), 60, 70, AB)}${line(x + 78, y + 66, m.name, pw - 96, 64, N)}
+            ${(m.robot ? robot : machine)(x + pw - art - (m.robot ? 14 : 24), y + 84 + (h - 98 - 222 * s) / 2, s, m.on)}${block(x + 20, y + 84, m.state, pw - art - 74, h - 98, 84, m.robot ? N : AB, { min: 46, lead: 1.05, align: "middle" })}`; }).join("")}`;
+    },
+  },
+  // Dials and lamps on a steel panel.
+  "control-panel": {
+    fonts: "Barlow+Condensed:wght@600;700",
+    draw: (data, { W, line, block, grey }) => {
+      const { list, watts, bill } = machinesNow(data), { vacuum } = data, state = data.rows.find((row) => row.name === vacuum)?.value || "", B = "700 Barlow Condensed", M = "600 Barlow Condensed", mid = { at: "middle" }, n = list.length, on = (deg, r) => [r * Math.cos((deg * Math.PI) / 180), r * Math.sin((deg * Math.PI) / 180)];
+      if (!n) return;
+      const gauge = (cx, value, text, label) => { const top = [100, 250, 500, 1000, 2500, 5000, 10000].find((v) => v >= value * 1.15) || value * 2, [x, y] = on(150 + (240 * value) / top, 94), r = 138, cy = 172; return `<g transform="translate(${cx} ${cy}) scale(${Math.min(1, gap / 316)})"><circle r="${r}" fill="#fff" stroke="#000" stroke-width="10"/>${[...Array(25)].map((_, i) => { const a = on(150 + i * 10, r - 14), b = on(150 + i * 10, r - (i % 4 ? 26 : 40)); return `<path d="M${a}L${b}" stroke="#000" stroke-width="${i % 4 ? 4 : 8}"/>`; }).join("")}<path d="M0 0L${x} ${y}" stroke="#000" stroke-width="9" stroke-linecap="round"/><circle r="15"/>${line(0, 76, text, 170, 64, B, mid)}${line(0, 118, label, 130, 48, M, mid)}</g>`; };
+      const dials = [[watts, watts.toLocaleString("en-AU"), "Watts"], ...(bill ? [[bill, `$${bill.toLocaleString("en-AU")}`, "Month"]] : [])], right = vacuum ? Math.max(276, W * 0.27) : 0, room = W - 60 - right, gap = room / dials.length, w = (W - 60 - (n - 1) * 20) / n;
+      return `<rect width="${W}" height="702" fill="${grey(0.86)}"/>${[[22, 22], [W - 22, 22], [22, 680], [W - 22, 680]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="12" fill="#fff" stroke="#000" stroke-width="4"/><path d="M${x - 8} ${y - 5}L${x + 8} ${y + 5}" stroke="#000" stroke-width="4"/>`).join("")}
+        ${dials.map(([value, text, label], i) => gauge(30 + (i + 0.5) * gap, value, text, label)).join("")}
+        ${right ? `<rect x="${W - 44 - right}" y="40" width="${right}" height="264" rx="14"/>${block(W - 20 - right, 54, vacuum, right - 48, 100, 58, M, { min: 46, lead: 1, align: "middle", fill: "#fff" })}<rect x="${W - 20 - right}" y="160" width="${right - 48}" height="5" fill="#fff"/>${block(W - 20 - right, 172, state, right - 48, 124, 92, B, { min: 50, lead: 1, align: "middle", fill: "#fff" })}` : ""}
+        ${list.map((m, i) => { const x = 30 + i * (w + 20), cx = x + w / 2, flat = w > 440, r = 88, dx = flat ? x + 130 : cx; return `<rect x="${x}" y="336" width="${w}" height="330" rx="18" fill="#fff" stroke="#000" stroke-width="8"/><rect x="${x}" y="404" width="${w}" height="7"/>${line(x + 18, 390, m.name, w - 72, 58, B)}<circle cx="${x + w - 30}" cy="371" r="14" fill="${m.on ? "#000" : "#fff"}" stroke="#000" stroke-width="6"/>
+          <g transform="translate(${dx} ${flat ? 538 : 500})"><circle r="${r - 6}" fill="${grey(0.86)}" stroke="#000" stroke-width="8"/><circle r="${r - 28}" fill="${grey(0.29)}"/>${m.on ? `<path d="M-59 6q15 -18 29.500 0t29.500 0t29.500 0t29.500 0a59 59 0 0 1 -118 0z" fill="#fff"/><circle cx="-14" cy="-24" r="6" fill="#fff"/><circle cx="16" cy="-32" r="9" fill="#fff"/>` : `<path d="M-40 -22q16 -20 38 -22" stroke="#fff" stroke-width="8" fill="none" stroke-linecap="round"/>`}</g>${flat ? line(x + 244, 566, m.state, w - 270, 110, B) : line(cx, 646, m.state, w - 30, 68, B, mid)}`; }).join("")}`;
+    },
+  },
+  // One busy, the others napping, with the ears to prove it.
+  animals: {
+    fonts: "Chewy&family=Fredoka:wght@700",
+    draw: (data, { W, line, width }) => {
+      const { list, vacuum } = machinesNow(data), n = list.length, w = W / n, F = "700 Fredoka", K = 'stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"', white = 'fill="#fff"', mid = { at: "middle" };
+      if (!n) return;
+      const size = Math.max(46, Math.min(80, ...list.map((m) => ((w - 28) * 100) / width(m.name, F)))), stroke = (d, z = 6, c = "#000") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${z}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      const ears = [`<path d="M-120 74L-94 8L-40 50zM120 74L94 8L40 50z" ${white} ${K}/><path d="M-94 48L-88 30L-70 46zM94 48L88 30L70 46z"/>`, `<circle cx="-92" cy="48" r="34" ${K}/><circle cx="92" cy="48" r="34" ${K}/><circle cx="-92" cy="46" r="15" ${white}/><circle cx="92" cy="46" r="15" ${white}/>`, `<ellipse cx="-62" cy="42" rx="22" ry="40" ${white} ${K}/><ellipse cx="62" cy="42" rx="22" ry="40" ${white} ${K}/><ellipse cx="-62" cy="44" rx="8" ry="24"/><ellipse cx="62" cy="44" rx="8" ry="24"/>`];
+      const blush = (c) => stroke("M-62 14l-8 10M-50 14l-8 10M50 14l-8 10M62 14l-8 10", 4, c), nap = stroke("M-46 -4q12 14 24 0M22 -4q12 14 24 0M-14 14q7 12 14 0q7 12 14 0") + blush("#000"), joy = stroke("M-46 2q12 -16 24 0M22 2q12 -16 24 0", 7, "#fff") + `<path d="M-16 12H16Q14 34 0 34T-16 12z" ${white}/>` + blush("#fff");
+      const says = { Off: "Napping", Offline: "Missing" };
+      return `${list.map((m, i) => `<g transform="translate(${(i + 0.5) * w} 8)">${ears[i % 3]}<rect x="-134" y="66" width="268" height="314" rx="36" ${white} ${K}/>${stroke("M-134 126H134", 8)}<circle cx="96" cy="96" r="13"/><rect x="-108" y="84" width="86" height="24" rx="12"/><circle cy="252" r="104" fill="${m.on ? "#000" : "#fff"}" ${K}/>
+        ${m.on ? `<circle cy="252" r="84" ${white}/><path d="M-84 258q21 -22 42 0t42 0t42 0t42 0a84 84 0 0 1 -168 0z"/><circle cx="-34" cy="206" r="10"/><circle cx="16" cy="192" r="15" ${white} stroke="#000" stroke-width="7"/><g transform="translate(0 292) scale(0.8)">${joy}</g>${stroke("M-150 160l-10 -14M-150 222h-12M150 160l10 -14M150 222h12", 7)}` : `<g transform="translate(0 256) scale(1.12)">${nap}</g>`}</g>${m.on ? "" : `${line((i + 0.5) * w + 153, 62, "z", 60, 74, "Chewy", { at: "end" })}`}
+        ${line((i + 0.5) * w, 460, m.name, w - 28, size, F, mid)}${line((i + 0.5) * w, 532, m.on ? "Splashing" : says[m.state] || m.state, w - 28, 62, F, mid)}`).join("")}
+        ${vacuum ? `<rect x="24" y="566" width="${W - 48}" height="116" rx="58"/><g transform="translate(108 630)"><path d="M-46 14A46 42 0 0 1 46 14z" ${white}/><path d="M-36 -16L-34 -46L-10 -30zM36 -16L34 -46L10 -30z" ${white}/><circle cx="-15" cy="-6" r="6"/><circle cx="15" cy="-6" r="6"/><rect x="-54" y="14" width="108" height="14" rx="7" ${white}/></g>${line((W + 130) / 2, 648, vacuum, W - 260, 76, F, { ...mid, fill: "#fff" })}` : ""}`;
+    },
+  },
+};
+// The machines in their own order with what each is doing, then the vacuum and the figures.
+const machinesNow = ({ machines = "", on = "", vacuum = "", watts, bill, rows }) => {
+  const state = (name) => rows.find((row) => row.name === name)?.value || "Off", busy = on.split("|");
+  return { list: machines.split("|").filter(Boolean).slice(0, 3).map((name) => ({ name, on: busy.includes(name), state: busy.includes(name) ? "On" : state(name) })), vacuum: vacuum && `${vacuum}: ${state(vacuum)}`, watts: +watts || 0, bill: +bill || 0 };
+};
+</script>

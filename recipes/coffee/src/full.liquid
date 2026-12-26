@@ -1,25 +1,25 @@
 {% comment %} One drink a day; layers bottom to top as name:ml. {% endcomment %}
 {% assign n = 'now' | date: '%j' | plus: 0 | modulo: 16 %}
 {% case n %}
-{% when 0 %}{% assign drink = 'Espresso' %}{% assign layers = 'Espresso:30' %}
-{% when 1 %}{% assign drink = 'Ristretto' %}{% assign layers = 'Espresso:20' %}
-{% when 2 %}{% assign drink = 'Lungo' %}{% assign layers = 'Espresso:60' %}
-{% when 3 %}{% assign drink = 'Macchiato' %}{% assign layers = 'Espresso:30,Foam:15' %}
-{% when 4 %}{% assign drink = 'Piccolo' %}{% assign layers = 'Espresso:20,Milk:70,Foam:10' %}
-{% when 5 %}{% assign drink = 'Cortado' %}{% assign layers = 'Espresso:30,Milk:30' %}
-{% when 6 %}{% assign drink = 'Flat White' %}{% assign layers = 'Espresso:60,Milk:100,Foam:10' %}
-{% when 7 %}{% assign drink = 'Cappuccino' %}{% assign layers = 'Espresso:30,Milk:60,Foam:60' %}
-{% when 8 %}{% assign drink = 'Latte' %}{% assign layers = 'Espresso:30,Milk:200,Foam:20' %}
-{% when 9 %}{% assign drink = 'Long Black' %}{% assign layers = 'Water:120,Espresso:60' %}
-{% when 10 %}{% assign drink = 'Americano' %}{% assign layers = 'Espresso:60,Water:120' %}
-{% when 11 %}{% assign drink = 'Mocha' %}{% assign layers = 'Chocolate:20,Espresso:30,Milk:150,Foam:20' %}
-{% when 12 %}{% assign drink = 'Affogato' %}{% assign layers = 'Ice Cream:60,Espresso:30' %}
-{% when 13 %}{% assign drink = 'Vienna' %}{% assign layers = 'Espresso:60,Cream:60' %}
-{% when 14 %}{% assign drink = 'Cold Brew' %}{% assign layers = 'Cold Brew:180,Ice:60' %}
-{% when 15 %}{% assign drink = 'Iced Latte' %}{% assign layers = 'Espresso:30,Milk:150,Ice:60' %}
+{% when 0 %}{% assign drink = 'Espresso' %}{% assign about = 'A short, concentrated shot with a layer of crema.' %}{% assign layers = 'Espresso:30' %}
+{% when 1 %}{% assign drink = 'Ristretto' %}{% assign about = 'A shorter, sweeter espresso pulled with less water.' %}{% assign layers = 'Espresso:20' %}
+{% when 2 %}{% assign drink = 'Lungo' %}{% assign about = 'A long-pulled espresso: more water through the same coffee.' %}{% assign layers = 'Espresso:60' %}
+{% when 3 %}{% assign drink = 'Macchiato' %}{% assign about = 'Espresso “stained” with a dollop of milk foam.' %}{% assign layers = 'Espresso:30,Foam:15' %}
+{% when 4 %}{% assign drink = 'Piccolo' %}{% assign about = 'A ristretto topped with warm milk in a small glass.' %}{% assign layers = 'Espresso:20,Milk:70,Foam:10' %}
+{% when 5 %}{% assign drink = 'Cortado' %}{% assign about = 'Equal parts espresso and warm milk, little foam.' %}{% assign layers = 'Espresso:30,Milk:30' %}
+{% when 6 %}{% assign drink = 'Flat White' %}{% assign about = 'A double shot with silky, thinly textured milk.' %}{% assign layers = 'Espresso:60,Milk:100,Foam:10' %}
+{% when 7 %}{% assign drink = 'Cappuccino' %}{% assign about = 'Espresso, steamed milk and a deep cap of foam.' %}{% assign layers = 'Espresso:30,Milk:60,Foam:60' %}
+{% when 8 %}{% assign drink = 'Latte' %}{% assign about = 'A milky, mellow coffee with a thin layer of foam.' %}{% assign layers = 'Espresso:30,Milk:200,Foam:20' %}
+{% when 9 %}{% assign drink = 'Long Black' %}{% assign about = 'Espresso poured over hot water to keep the crema.' %}{% assign layers = 'Water:120,Espresso:60' %}
+{% when 10 %}{% assign drink = 'Americano' %}{% assign about = 'Espresso lengthened with hot water poured on top.' %}{% assign layers = 'Espresso:60,Water:120' %}
+{% when 11 %}{% assign drink = 'Mocha' %}{% assign about = 'A latte with chocolate stirred through.' %}{% assign layers = 'Chocolate:20,Espresso:30,Milk:150,Foam:20' %}
+{% when 12 %}{% assign drink = 'Affogato' %}{% assign about = 'A scoop of vanilla ice cream drowned in espresso.' %}{% assign layers = 'Ice Cream:60,Espresso:30' %}
+{% when 13 %}{% assign drink = 'Vienna' %}{% assign about = 'A double shot crowned with whipped cream.' %}{% assign layers = 'Espresso:60,Cream:60' %}
+{% when 14 %}{% assign drink = 'Cold Brew' %}{% assign about = 'Coffee steeped cold for hours, served over ice.' %}{% assign layers = 'Cold Brew:180,Ice:60' %}
+{% when 15 %}{% assign drink = 'Iced Latte' %}{% assign about = 'Espresso and cold milk poured over ice.' %}{% assign layers = 'Espresso:30,Milk:150,Ice:60' %}
 {% endcase %}
 {% assign layers = layers | split: ',' %}{% assign total = 0 %}{% for layer in layers %}{% assign f = layer | split: ':' %}{% assign total = total | plus: f[1] %}{% endfor %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="coffee">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="coffee" data-about="{{ about | escape }}">
   <p class="kick">Today</p>
   <h1 class="big">{{ drink }}</h1>
   <p class="sub">{{ total }} ml</p>
@@ -28,3 +28,149 @@
     {% endfor %}
   </div>
 </main>
+<script>
+window.designs = {
+  // The layers of the drink as sheets of cut paper.
+  "cut-paper": {
+    fonts: "DM+Serif+Display",
+    draw: ({ big, sub, rows }, { W, line, shade }) => {
+      const F = "DM Serif Display", top = rows.length > 4 ? 134 : 178, pour = layers(rows, 702 - top, rows.length > 3 ? 0.86 : 0.66);
+      const edge = (i, x) => top + pour[i].y + (rows.length > 3 ? 13 : 25) * (Math.sin((x / W) * 6.6 + i * 1.9 + 2.4) + 0.4 * Math.sin((x / W) * 13 + i * 2.7));
+      const paper = shade(0, 0, W, 702, (x, y) => {
+        let i = pour.length - 1;
+        while (i >= 0 && edge(i, x) > y) i--;
+        const next = i + 1 < pour.length ? edge(i + 1, x) - y : 99, grain = 0.015 * Math.sin(x * 12.9898 + y * 78.233);
+        if (i < 0) return next < 3 ? 0.9 : 1;
+        const tone = pour[i].tone, fall = y - edge(i, x) + 3 * Math.sin(x / 40);
+        return (tone + (next < 3 ? 0.12 : 0) + grain) * (1 - 0.6 * Math.exp(-Math.max(0, fall) / 11));
+      });
+      return `${paper}${line(W / 2, top - (rows.length > 4 ? 44 : 64), big, W - 90, 124, F, { at: "middle" })}${pour.map((layer) => { const y = top + layer.y + layer.h / 2, z = Math.min(100, layer.h * 0.66), fill = layer.tone < 0.5 ? "#fff" : "#000"; return `${line(44, y + z * 0.42, layer.name, W * 0.6, z, F, { fill })}${line(W - 44, y + z * 0.42, `${layer.value} ml`, W * 0.3, z, F, { fill, at: "end" })}`; }).join("")}`;
+    },
+  },
+  // The recipe: a mug drawn to scale and the measures.
+  glance: {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: ({ big, sub, rows }, { W, line, block }) => {
+      const L = Math.round(W * 0.44), m = L * 0.42, x = m - 140, x2 = L + 34, w = W - 30 - x2, mug = `M${x} 176H${x + 280}V436a116 116 0 0 1 -116 116H${x + 116}a116 116 0 0 1 -116 -116z`, h = 510 / rows.length;
+      const top = 182 + 364 * (1 - brim(rows)), pour = layers(rows, 546 - top, 0.35), z = Math.min(rows.length < 3 && W > 1000 ? 210 : 140, h * 0.86);
+      return `${textures}<rect width="${L}" height="702"/><path d="M${x + 280} 236a74 74 0 0 1 0 148" fill="none" stroke="#fff" stroke-width="30"/><path d="${mug}" fill="#fff"/><clipPath id="mug"><path d="${mug}"/></clipPath><g clip-path="url(#mug)">${top > 200 ? `<rect x="${x}" y="170" width="280" height="${top - 170}"/>` : ""}${pour.map((layer) => `<rect x="${x}" y="${top + layer.y}" width="280" height="${layer.h + 1}" fill="${layer.look === "dots" ? "#fff" : `url(#${layer.look})`}"/><path d="M${x} ${top + layer.y}h280" stroke="#fff" stroke-width="6"/>`).join("")}</g><path d="${mug}" fill="none" stroke="#fff" stroke-width="13"/>
+        ${cold(big) ? "" : [-70, 0, 70].map((dx) => `<path d="M${m + dx} 142q-26 -28 0 -56t0 -56" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/>`).join("")}${line(L / 2, 662, sub, L - 50, 92, "Archivo Black", { at: "middle", fill: "#fff" })}
+        ${block(x2, 14, big, w, 150, 116, "Archivo Black", { align: "middle", lead: 1, min: 52 })}${rows.map((row, i) => { const y = 176 + i * h; return `<path d="M${x2} ${y}H${W - 30}" stroke="#000" stroke-width="7"/>${line(x2, y + h / 2 + 30, row.name, w * 0.62, Math.min(rows.length < 3 ? 110 : 80, h * 0.7), "800 Archivo")}${line(W - 30, y + h / 2 + 3 + z * 0.43, row.value, w * 0.36, z, "Anton", { at: "end" })}`; }).join("")}`;
+    },
+  },
+  // Circles, stripes and a lower-case alphabet.
+  bauhaus: {
+    fonts: "Josefin+Sans:wght@700",
+    draw: ({ big, rows }, { W, line, block, width }) => {
+      const F = "700 Josefin Sans", L = Math.round(W * 0.45), m = L / 2 - 22, cup = `M${m - 158} 290H${m + 158}V490A158 158 0 0 1 ${m - 158} 478z`, x = L + 36, w = W - 34 - x, name = big.toLowerCase(), half = Math.ceil(name.length / 2);
+      const split = name.includes(" ") || name.length < 8 ? name : `${name.slice(0, half)}\n${name.slice(half)}`, top = 296 + 346 * (1 - brim(rows)), pour = layers(rows, 648 - top, 0.35), h = 440 / rows.length, z = Math.min(W < 1000 ? 98 : rows.length < 3 ? 150 : 112, h * 0.72);
+      return `${textures}<rect width="${L}" height="702"/><path d="M${m - 164} 74H${m + 164}A164 164 0 0 1 ${m - 164} 74z" fill="#fff"/><path d="M${m + 158} 344a62 62 0 0 1 0 124" fill="none" stroke="#fff" stroke-width="28"/><clipPath id="cup"><path d="${cup}"/></clipPath><path d="${cup}"/><g clip-path="url(#cup)">${pour.map((layer) => `<rect x="${m - 158}" y="${top + layer.y}" width="316" height="${layer.h + 1}" fill="url(#${layer.look})"/><path d="M${m - 158} ${top + layer.y}h316" stroke="#fff" stroke-width="6"/>`).join("")}</g><path d="${cup}" fill="none" stroke="#fff" stroke-width="11"/>
+        ${block(x, 14, split, w - 90, 216, 124, F, { lead: 0.86, align: "middle", min: 50 })}<circle cx="${W - 70}" cy="184" r="36"/>
+        ${rows.map((row, i) => { const y = 258 + i * h, s = Math.min(W < 1000 ? 64 : 76, h * 0.66), v = x + s + 16, a = v + 1.02 * width(rows.reduce((l, r) => (width(r.value, F) > width(l, F) ? r.value : l), ""), F, z) + 14, look = layers(rows, 1, 0)[i].look; return `<path d="M${x} ${y}H${W - 34}" stroke="#000" stroke-width="7"/><rect x="${x + 3}" y="${y + (h - s) / 2 + 3}" width="${s - 6}" height="${s - 6}" fill="url(#${look})" stroke="#000" stroke-width="5"/>${line(v, y + h / 2 + z * 0.36, row.value, w * 0.5, z, F)}${line(a, y + h / 2 + z * 0.36, row.name.toLowerCase(), W - 34 - a, Math.max(44, Math.min(64, z * 0.66)), F)}`; }).join("")}`;
+    },
+  },
+  // The drink taken apart, layer by layer.
+  "pulled-apart": {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: ({ big, sub, rows }, { W, line }) => {
+      const rx = Math.min(210, W * 0.185), ry = rx * 0.27, cx = rx + 50, n = rows.length, gap = n > 3 ? 16 : 34, room = Math.min(640 - 2 * ry - gap * (n - 1) - (n - 1) * ry * 0.6, 110 * n), pour = layers(rows, Math.max(room, n * 24), 0.35), tall = pour.reduce((a, l) => a + l.h, 0) + (n - 1) * (gap + ry * 0.6) + 2 * ry;
+      const K = 'stroke="#000" stroke-width="8" stroke-linejoin="round"', x = cx + rx + 92, w = W - 30 - x, top = 124, h = Math.min(190, (n > 4 ? 578 : 488) / n);
+      let y = 351 - tall / 2 + ry; const discs = pour.map((layer) => { const at = y; y += layer.h + gap + ry * 0.6; return { ...layer, at }; });
+      const list = top + ((n > 4 ? 578 : 488) - h * n) / 2;
+      return `${textures}<path d="M${cx} 14V690" stroke="#000" stroke-width="6" stroke-dasharray="4 16"/>${discs.map((d) => `<path d="M${cx - rx} ${d.at}V${d.at + d.h}A${rx} ${ry} 0 0 0 ${cx + rx} ${d.at + d.h}V${d.at}z" fill="url(#${d.look})" ${K}/><ellipse cx="${cx}" cy="${d.at}" rx="${rx}" ry="${ry}" fill="${d.look === "solid" ? "#fff" : `url(#${d.look})`}" ${K}/>`).join("")}
+        ${discs.map((d, i) => { const c = list + h * (i + 0.5), z = Math.min(140, h * 0.88); return `<path d="M${cx + rx + 16} ${d.at + d.h / 2}L${x - 46} ${c}H${x - 14}" fill="none" ${K} stroke-linecap="round"/>${line(x, c + 28, d.name, w * 0.63, 82, "800 Archivo")}${line(W - 30, c + z * 0.43, d.value, w * 0.34, z, "Anton", { at: "end" })}`; }).join("")}
+        ${line(W - 30, 96, big, W - 30 - (cx + (discs[0].at - ry > 110 ? 30 : rx + 24)), 92, "Archivo Black", { at: "end" })}${n > 4 ? "" : line(W - 30, 676, sub, w, 70, "800 Archivo", { at: "end" })}`;
+    },
+  },
+  // Pixel art: a steaming glass in lamplight.
+  "still-life": {
+    fonts: "VT323",
+    draw: ({ big, about, sub, rows }, { W, line, block, width, sprite }) => {
+      const F = "VT323", white = { fill: "#fff" }, steam = !cold(big), hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
+      const glass = (w, h) => ({ cx: w * 0.24, t: h * 0.33, b: h * 0.84, r: h * 0.205, table: Math.round(h * 0.77) });
+      let marks = [];
+      const scene = pixels(W, sprite, (w, h) => {
+        const { cx, t, b, r, table } = glass(w, h), half = (y) => r - (r * 0.32 * (y - t)) / (b - t), brimY = t + (b - t) * (0.06 + 0.94 * (1 - brim(rows))), pour = layers(rows, b - brimY, 0.3);
+        marks = pour.map((layer) => [layer, ((brimY + layer.y + layer.h / 2) * 702) / h, ((cx + half(brimY + layer.y + layer.h / 2) + 3) * W) / w]);
+        const plumes = [-0.5, 0, 0.5].map((k, i) => (y) => cx + k * r + 6 * Math.sin((y / h) * 26 + i * 1.7));
+        return (x, y) => {
+          const u = (x - cx) / half(y), sag = 0.09 * r * Math.sqrt(Math.max(0, 1 - u * u)), rim = Math.hypot((x - cx) / r, (y - t) / (r * 0.17));
+          if (rim <= 1.06 && rim > 0.93) return 1;
+          if (Math.abs(u) <= 1.045 && y >= t && y <= b + sag * 1.6) {
+            if (Math.abs(u) > 0.965 || y > b + sag * 0.9) return 1;
+            if (y - sag < brimY) return u > -0.8 && u < -0.7 ? 0.8 : rim < 1 ? 0.14 : 0.06;
+            const layer = pour.findLast((l) => y - sag >= brimY + l.y) || pour[0], edge = y - sag - brimY - layer.y, light = Math.max(0, Math.min(1, 0.5 + 0.75 * Math.cos((u + 0.42) * 2.1)));
+            if (edge < 1.1 && layer !== pour[0]) return 0;
+            if (u > -0.8 && u < -0.69 && y > t + 14 && y < b - 8) return 1;
+            if (layer.look === "dots") return hash(x >> 1, y >> 1) > 0.88 ? 0.4 : 0.72 + 0.4 * light;
+            if (layer.look === "stripes") return 0.3 + 0.55 * light;
+            if (layer.look === "waves") return hash(Math.floor((x + (y >> 4) * 5) / 11), y >> 3) > 0.5 ? 0.35 + 0.4 * light : 0.12 + 0.3 * light;
+            return 0.02 + 0.2 * light * light;
+          }
+          if (steam && y < t - h * 0.03 && y > h * 0.03) for (const [i, plume] of plumes.entries()) if (Math.abs(x - plume(y)) < 1 + 2 * Math.sin((Math.PI * y) / t) && y > h * 0.03 * (1 + (i % 2) * 2)) return 0.25 + 0.75 * Math.sin((Math.PI * (y - h * 0.02)) / (t - h * 0.03));
+          if (y === table) return 1;
+          if (y > table) return Math.max(0, 0.62 * (1 - Math.abs(x - cx) / (w * 0.6))) * (y > b + 3 && Math.abs(x - cx) < r * 0.9 && y < b + 7 ? 0.3 : 1);
+          return 0.5 * Math.max(0, 1 - Math.hypot((x - cx) * 0.8, y - h * 0.3) / (h * 0.33));
+        };
+      }, () => {});
+      const x = Math.round(W * 0.48), w = W - 30 - x, n = rows.length, h = Math.min(116, 354 / n), top = 178 + (354 - h * n) / 2;
+      const at = rows.map((_, i) => top + h * i + h / 2);
+      return `${scene}${block(x, 16, big, w, 144, 120, F, { ...white, lead: 0.8, align: "middle", min: 64 })}<path d="M${x} 166H${W - 30}" stroke="#fff" stroke-width="5"/>${marks.map(([row, y, from], i) => `<path d="M${from.toFixed(1)} ${y.toFixed(1)}H${x - 62}L${x - 34} ${at[i]}H${x - 10}" fill="none" stroke="#fff" stroke-width="5" stroke-dasharray="6 8"/>${line(x, at[i] + 20, row.name, w * 0.58, 70, F, { ...white, extra: 'stroke="#000" stroke-width="12" paint-order="stroke"' })}${line(W - 30, at[i] + 28, `${row.value} ml`, w * 0.4, 100, F, { ...white, at: "end" })}`).join("")}
+        <rect y="604" width="${W}" height="98"/><path d="M0 604H${W}" stroke="#fff" stroke-width="5"/>${width(about, F, 47) < W - 40 ? line(W / 2, 670, about, W - 40, 62, F, { ...white, at: "middle" }) : block(W / 2, 606, about, W - 50, 94, 54, F, { ...white, at: "middle", align: "middle", lead: 0.86, min: 50 })}`;
+    },
+  },
+  // Today's special on the café blackboard.
+  chalkboard: {
+    fonts: "Cabin+Sketch:wght@700&family=Patrick+Hand",
+    draw: ({ big, about, rows }, { W, grey, line, block, width }) => {
+      const P = "Patrick Hand", white = { fill: "#fff" }, g = W * 0.24, chalk = 'fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"';
+      const base = 554, top = 268, half = (y) => 126 - ((y - top) / (base - top)) * 28, fill = top + 22 + (base - top - 22) * (1 - brim(rows)), pour = layers(rows, base - fill, 0.3), x = Math.round(W * 0.475), w = W - 64 - x, n = rows.length, h = 356 / Math.max(n, 3);
+      const scribble = (l) => {
+        const y = fill + l.y, a = half(y) - 8, wide = Math.floor((a * 2) / 9), dots = Math.round((Math.max(8, l.h - 14) * a) / 260);
+        if (l.look === "dots") return Array.from({ length: dots * 2 }, (_, i) => `<circle cx="${(g - a + 14 + ((i * 0.7549) % 1) * (a * 2 - 30)).toFixed(1)}" cy="${(y + 14 + ((i * 0.5698) % 1) * Math.max(4, l.h - 26)).toFixed(1)}" r="4" fill="#fff"/>`).join("");
+        if (l.look === "stripes") return "";
+        if (l.look === "waves") return Array.from({ length: Math.max(1, Math.floor(l.h / 34)) }, (_, i) => `<rect x="${g - a * 0.6 + (i % 2) * a * 0.6}" y="${y + 9 + i * 32}" width="26" height="${Math.min(24, l.h - 14)}" rx="4" transform="rotate(${i % 2 ? 10 : -12} ${g} ${y + 20})" ${chalk} style="stroke-width:5"/>`).join("");
+        return Array.from({ length: wide }, (_, i) => `<path d="M${g - a + 10 + i * 9} ${y + l.h - 6}L${g - a + 15 + i * 9} ${y + 9}" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`).join("");
+      };
+      const size = Math.min(130, ((W - 200) * 100) / width(big, "700 Cabin Sketch")), under = Math.min(W - 160, width(big, "700 Cabin Sketch", size) + 60), q = under / 4;
+      return `<rect width="${W}" height="702" fill="${grey(0.57)}"/><rect x="24" y="24" width="${W - 48}" height="654" stroke="#000" stroke-width="8"/>${line(W / 2, 136, big, W - 140, size, "700 Cabin Sketch", { ...white, at: "middle" })}<path d="M${(W - under) / 2} 168q${q} 18 ${q * 2} 0t${q * 2} 0" ${chalk} style="stroke-width:5"/>
+        <path d="M${g - 126} ${top}L${g - 98} ${base - 4}Q${g - 96} ${base + 12} ${g - 78} ${base + 12}H${g + 78}Q${g + 96} ${base + 12} ${g + 98} ${base - 4}L${g + 126} ${top}zM${g + 122} ${top + 48}c74 -16 88 118 -14 136" ${chalk}/>${pour.map((l, i) => { const y = fill + l.y, a = half(y), s = (a * 2) / 4; return `<path d="M${g - a} ${y}q${s / 2} ${i ? 0 : -14} ${s} 0t${s} 0t${s} 0t${s} 0" ${chalk} style="stroke-width:6"/>${scribble(l)}`; }).join("")}
+        ${cold(big) ? "" : [-58, 0, 58].map((dx) => `<path d="M${g + dx} 252c-24 -20 22 -30 0 -56" ${chalk} style="stroke-width:6"/>`).join("")}
+        ${rows.map((row, i) => { const y = 192 + h * (i + 0.5) + (n < 3 ? (3 - n) * h * 0.5 : 0) + 22, z = Math.min(W < 1000 ? 68 : 76, h * 0.86), value = `${row.value} ml`, a = x + Math.min(w * 0.64, width(row.name, P, z)) + 20, b = W - 64 - width(value, P, z) - 16; return `${line(x, y, row.name, w * 0.64, z, P, white)}${b - a > 30 ? `<path d="M${a} ${y - 6}H${b}" stroke="#fff" stroke-width="6" stroke-dasharray="1 16" stroke-linecap="round"/>` : ""}${line(W - 64, y, value, w * 0.34, z, P, { ...white, at: "end" })}`; }).join("")}
+        ${width(about, P, 47) < W - 100 ? line(W / 2, 642, about, W - 100, 58, P, { ...white, at: "middle" }) : block(W / 2, 576, about, W - 130, 98, 56, P, { ...white, at: "middle", align: "middle", lead: 1, min: 46 })}`;
+    },
+  },
+  // A cat in the cup.
+  animals: {
+    fonts: "Chewy&family=Fredoka:wght@700",
+    draw: ({ big, sub, rows }, { W, grey, line, block }) => {
+      const F = "700 Fredoka", K = 'stroke="#000" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"', dx = W * 0.27 - 265, x = Math.round(W * (W > 1000 ? 0.53 : 0.585)), w = W - 34 - x, h = 500 / rows.length, z = Math.min(W < 1000 ? 104 : rows.length < 3 ? 170 : 118, h * 0.8);
+      const paw = (a) => `<path d="M${a} 300a36 36 0 0 1 72 0v58a36 36 0 0 1 -72 0z" stroke="#fff" stroke-width="8"/><path d="M${a + 25} 362v20M${a + 47} 362v20" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`;
+      return `<g transform="translate(${dx.toFixed(1)} 0)"><path d="M128 230L136 66Q138 54 150 62L240 140H290L380 62Q392 54 394 66L402 230z" ${K}/><path d="M158 100L152 170L198 142zM372 100L378 170L332 142z" fill="${grey(0.71)}"/><ellipse cx="265" cy="250" rx="156" ry="136"/><g fill="none" stroke="#fff" stroke-linecap="round" stroke-width="10"><path d="M194 226q18 -24 36 0M300 226q18 -24 36 0"/><path d="M118 214l-52 -12M116 238l-54 4M412 214l52 -12M414 238l54 4" stroke="#000" stroke-width="6"/><path d="M172 252l-10 14M188 252l-10 14M342 252l10 14M358 252l10 14" stroke-width="6"/></g><path d="M241 244H289Q286 280 265 280T241 244z" fill="#fff"/><path d="M256 230h18l-9 10z" fill="#fff"/>
+        <path d="M460 390h16a52 52 0 0 1 0 104h-22" fill="none" stroke="#000" stroke-width="28" stroke-linecap="round"/><path d="M66 320H464V472C464 586 392 652 265 652S66 586 66 472z" fill="#fff" ${K}/>${paw(146)}${paw(312)}${line(265, 536, sub, 330, 104, "Chewy", { at: "middle" })}<path d="M30 660H500L468 692H62z"/></g>
+        ${block(W - 34, 20, big, w, 150, 118, "Chewy", { at: "end", align: "middle", lead: 1, min: 56 })}${rows.map((row, i) => { const y = 184 + i * h; return `<path d="M${x + 6} ${y}H${W - 38}" stroke="#000" stroke-width="9" stroke-dasharray="1 20" stroke-linecap="round"/>${line(x, y + h / 2 + 24, row.name, w * 0.63, Math.min(rows.length < 3 ? 96 : 74, h * 0.7), F)}${line(W - 34, y + h / 2 + 4 + z * 0.35, row.value, w * 0.34, z, F, { at: "end" })}`; }).join("")}`;
+    },
+  },
+};
+// Each layer from the top down with its share of a height (never less than "least" of an even share), a tone and a texture.
+function layers(rows, height, least) {
+  const kinds = [[/foam|cream/i, 0.93, "dots"], [/milk/i, 0.76, "stripes"], [/water|ice|vanilla/i, 0.6, "waves"], [/caramel|choc/i, 0.33, "solid"], [/./, 0.08, "solid"]];
+  const total = rows.reduce((sum, row) => sum + (+row.value || 0), 0) || 1, floor = (height / rows.length) * least, spare = height - floor * rows.length; let y = 0;
+  return rows.map((row) => { const [, tone, look] = kinds.find(([name]) => name.test(row.name)), h = floor + (spare * (+row.value || 0)) / total, layer = { ...row, tone, look, y, h }; y += h; return layer; });
+}
+// How full the cup is: a ristretto is not a latte.
+function brim(rows) { return Math.min(1, 0.42 + rows.reduce((sum, row) => sum + (+row.value || 0), 0) / 260); }
+function cold(name) { return /iced|cold|affogato/i.test(name); }
+const textures = `<defs><pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#fff"/><circle cx="6" cy="6" r="4.6"/><circle cx="18" cy="18" r="4.6"/></pattern><pattern id="stripes" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="#fff"/><rect width="20" height="9"/></pattern><pattern id="waves" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#fff"/><path d="M-4 32L32 -4M-18 18L18 -18M10 46L46 10" stroke="#000" stroke-width="7"/></pattern><pattern id="solid" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9"/></pattern></defs>`;
+// Chunky 1-bit pixels, a whole number of panel pixels each: a backdrop tone(x, y) from 0 to 1, then drawing over it.
+function pixels(W, sprite, backdrop, over) {
+  const z = (Math.max(1, Math.round((3 * innerHeight) / 702)) * 702) / innerHeight, w = Math.ceil(W / z), h = Math.ceil(702 / z), canvas = Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const ctx = canvas.getContext("2d", { willReadFrequently: true }), image = ctx.createImageData(w, h), tone = backdrop(w, h), order = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const each = (value) => { for (let i = 0; i < w * h; i++) { const v = value(i % w, (i / w) | 0, i); image.data.set([v, v, v, 255], i * 4); } ctx.putImageData(image, 0, 0); };
+  each((x, y) => 255 * tone(x, y));
+  ctx.save(); over(ctx, w, h); ctx.restore();
+  const { data } = ctx.getImageData(0, 0, w, h);
+  each((x, y, i) => (data[i * 4] > (order[(y % 4) * 4 + (x % 4)] + 0.5) * 16 ? 255 : 0));
+  return sprite(canvas.toDataURL(), 0, 0, w * z, h * z);
+}
+</script>

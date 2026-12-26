@@ -22,4 +22,14 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - 365 Greys: 365-greys
+      - Days Left: glance
+      - Pencil Stub: pencil-stub
+      - The Climb: the-climb
+      - Barcode: barcode
+      - Tree Rings: tree-rings
+      - Sampler: sampler
+      - Cute Animals: animals
     default: dot

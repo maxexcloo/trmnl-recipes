@@ -23,4 +23,9 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Film Strip: film-strip
+      - Full Frame: full-frame
+      - Storybook: storybook
     default: grain

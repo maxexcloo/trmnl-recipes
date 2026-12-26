@@ -24,4 +24,9 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Blackboard: blackboard
+      - Just the Comic: just-the-comic
+      - The Daily Funnies: the-daily-funnies
     default: quiet

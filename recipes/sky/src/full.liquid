@@ -8,7 +8,7 @@
     {% assign at = t[i] | plus: 0 %}{% assign at = off | times: 3600 | round | plus: at %}
     {% assign marks = marks | append: at | append: '|' | append: kind | append: ';' %}{% endif %}
 {% endfor %}{% assign tides = marks | split: ';' %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="moon" data-phase="{{ r.moon_phase_value }}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="moon" data-phase="{{ r.moon_phase_value }}"{% if r.sunset %}{% assign hours = r.day_length | split: ':' %} data-lit="{{ r.moon_illumination | round }}" data-rise="{{ r.sunrise | slice: 0, 5 }}" data-set="{{ r.sunset | slice: 0, 5 }}" data-moonrise="{{ r.moonrise | default: '' | slice: 0, 5 }}" data-length="{{ hours[0] | plus: 0 }} h {{ hours[1] | plus: 0 }} min" data-now="{{ 'now' | date: '%H:%M' }}" data-date="{{ 'now' | date: '%a %-d' }}"{% endif %}>
   <p class="kick">Tonight{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{{ r.moon_phase | default: 'No Data' | escape }}</h1>
   <p class="sub">{% if r.moon_phase %}{{ r.moon_illumination | round }}% lit{% else %}Try again later{% endif %}</p>
@@ -18,3 +18,196 @@
     {% assign shown = 0 %}{% for tide in tides %}{% assign f = tide | split: '|' %}{% assign at = f[0] | plus: 0 %}{% if at > now and shown < 2 %}{% assign shown = shown | plus: 1 %}<p class="row"><b>{{ f[1] }} Tide</b><i>{{ at | date: '%H:%M' }}</i></p>{% endif %}{% endfor %}
   </div>
 </main>
+<script>
+window.designs = {
+  // The moon in thousands of dots.
+  "dotted-moon": {
+    fonts: "Playfair+Display:wght@800&family=Literata:wght@600",
+    draw: (sky, { W, grey, line, block }) => {
+      const { facts } = tonight(sky), R = W > 1000 ? 288 : 270, cx = Math.max(R + 22, Math.round(W * 0.29)), cy = 306, P = "800 Playfair Display", L = "600 Literata";
+      if (!sky.rise) return;
+      const dots = { black: "", white: "" }, spot = (x, y, r) => `M${(x - r).toFixed(1)} ${y.toFixed(1)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
+      for (let i = 0; i < 5200; i++) {
+        const a = i * 2.39996, r = Math.sqrt(i / 5200) * (R - 7), x = r * Math.cos(a), y = r * Math.sin(a);
+        const sea = 0.5 + 0.28 * Math.sin((x + 300) / 38 + Math.sin((y + 310) / 50) * 2) + 0.22 * Math.sin((y + 310) / 29 + (x + 300) / 77);
+        if (isLit(sky.phase, x / R, y / R)) dots.black += spot(cx + x, cy + y, +(0.5 + 2.7 * Math.max(0, sea - 0.35) + 1.5 * (r / R) ** 5).toFixed(1));
+        else if (i % 3 === 0) dots.white += spot(cx + x, cy + y, +(0.9 + 1.3 * Math.max(0, 0.7 - sea)).toFixed(1));
+      }
+      const x = cx + R + 36, w = W - 30 - x, end = { at: "end" };
+      return `<rect width="${W}" height="702" fill="${grey(0.14)}"/><circle cx="${cx}" cy="${cy}" r="${R}" stroke="${grey(0.43)}" stroke-width="3"/><path d="${litPath(sky.phase, cx, cy, R)}" fill="#fff"/><path d="${dots.black}"/><path d="${dots.white}" fill="#fff"/>
+        ${block(W - 30, 24, sky.big, w, 300, 158, P, { ...end, fill: "#fff", lead: 0.98 })}${[sky.sub, sky.moonrise ? `Up ${sky.moonrise}` : `Sunset ${sky.set}`, `Sunrise ${sky.rise}`].map((fact, i) => line(W - 30, 408 + i * 78, fact, w, 68, L, { ...end, fill: grey(0.86) })).join("")}
+        <rect y="612" width="${W}" height="90" fill="${grey(0.33)}"/>${line(W / 2, 680, facts[2].join(" "), W - 60, 72, L, { at: "middle", fill: "#fff" })}`;
+    },
+  },
+  // Tonight's moon and three times.
+  glance: {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: (sky, { W, grey, line, block }) => {
+      const { facts } = tonight(sky), cx = Math.round(W * 0.255), cy = 242, R = 214, w = W * 0.33;
+      if (!sky.rise) return;
+      return `<rect width="${W}" height="484"/><clipPath id="lit"><path d="${litPath(sky.phase, cx, cy, R)}"/></clipPath><circle cx="${cx}" cy="${cy}" r="${R}" fill="${grey(0.14)}" stroke="#fff" stroke-width="5"/><path d="${litPath(sky.phase, cx, cy, R)}" fill="#fff"/>
+        <g clip-path="url(#lit)"><circle cx="${cx - 76}" cy="${cy - 68}" r="31" fill="none" stroke="#000" stroke-width="13"/><circle cx="${cx + 64}" cy="${cy + 58}" r="52"/><circle cx="${cx - 46}" cy="${cy + 110}" r="23"/><circle cx="${cx + 70}" cy="${cy - 110}" r="21"/><circle cx="${cx - 146}" cy="${cy + 34}" r="15"/></g>
+        ${block(W - 30, 24, sky.big, W - cx - R - 70, 436, 184, "Archivo Black", { at: "end", fill: "#fff", lead: 1.02, align: "middle" })}
+        ${facts.map(([label, value], i) => { const x = [30, W / 2, W - 30][i], at = ["start", "middle", "end"][i]; return `${line(x, 556, label, w - 36, 62, "800 Archivo", { at })}${line(x, 684, value, w - 36, 124, "Anton", { at })}`; }).join("")}`;
+    },
+  },
+  // A travel poster: rocket, mountains and a ringed moon.
+  "visit-the-moon": {
+    fonts: "Limelight&family=Josefin+Sans:wght@700",
+    draw: (sky, { W, grey, line, block }) => {
+      const { late } = tonight(sky), cx = Math.round(W * 0.7), cy = 232, R = 168, k = W / 936, white = { fill: "#fff" }, end = { at: "end" };
+      if (!sky.rise) return;
+      const ring = (sweep) => `<path d="M-268 0A268 52 0 0 ${sweep} 268 0" fill="none" stroke="#fff" stroke-width="10" transform="translate(${cx} ${cy}) rotate(-18)"/>`;
+      const stars = [[0.42, 74], [0.5, 210], [0.94, 80], [0.37, 300], [0.06, 330], [0.9, 372], [0.47, 330], [0.24, 262]].map(([x, y], i) => `<circle cx="${x * W}" cy="${y}" r="${i % 3 ? 4 : 6}" fill="#fff"/>`).join("");
+      return `<rect width="${W}" height="702"/><rect x="20" y="20" width="${W - 40}" height="662" fill="#fff"/><rect x="32" y="32" width="${W - 64}" height="638"/>${stars}${ring(1)}
+        <clipPath id="lit"><path d="${litPath(sky.phase, cx, cy, R)}"/></clipPath><circle cx="${cx}" cy="${cy}" r="${R}" fill="${grey(0.14)}" stroke="#fff" stroke-width="4"/><path d="${litPath(sky.phase, cx, cy, R)}" fill="#fff"/><g clip-path="url(#lit)"><circle cx="${cx - 62}" cy="${cy - 52}" r="32"/><circle cx="${cx + 58}" cy="${cy + 42}" r="42"/><circle cx="${cx + 28}" cy="${cy - 92}" r="18"/><circle cx="${cx - 88}" cy="${cy + 52}" r="16"/></g>
+        <clipPath id="front"><path transform="translate(${cx} ${cy}) rotate(-18)" d="M-290 0H290V90H-290z"/></clipPath><g clip-path="url(#front)"><path d="M-268 0A268 52 0 0 0 268 0" fill="none" stroke="#000" stroke-width="26" transform="translate(${cx} ${cy}) rotate(-18)"/>${ring(0)}</g>
+        <path d="M32 500L${210 * k} 402L${330 * k} 474L${480 * k} 384L${640 * k} 484L${770 * k} 420L${W - 32} 492V670H32z" fill="#fff"/><path d="M${210 * k} 402l-38 62l28 -10l14 26l22 -34l26 12zM${480 * k} 384l-44 72l34 -12l14 30l24 -38l34 18z"/>
+        <g transform="translate(${196 * k} 340) rotate(24) scale(.92)"><path d="M0 -130C44 -80 50 0 36 64H-36C-50 0 -44 -80 0 -130zM-36 14L-76 72L-34 60zM36 14L76 72L34 60zM-20 74L0 130L20 74z" fill="#fff" stroke="#000" stroke-width="12" paint-order="stroke"/><circle cy="-32" r="19"/></g>
+        ${line(60, 118, "VISIT THE", W * 0.34, 86, "Limelight", white)}${line(60, 208, "MOON", W * 0.34, 106, "Limelight", white)}${block(60, 500, sky.big, W * 0.46, 160, 104, "Limelight", { align: "middle", lead: 1, min: 60 })}
+        ${line(W - 56, 566, late || (sky.moonrise ? `Up ${sky.moonrise}` : sky.sub), W * 0.4, 72, "700 Josefin Sans", end)}${line(W - 56, 648, `Sunset ${sky.set}`, W * 0.4, 72, "700 Josefin Sans", end)}`;
+    },
+  },
+  // Pixel art: the moon over the sea, watched by an owl.
+  moonrise: {
+    fonts: "VT323",
+    draw: (sky, { W, line, block, sprite }) => {
+      const { late } = tonight(sky), shown = sky.rows.slice(0, 4), glow = 0.35 + 0.65 * (sky.lit / 100), F = "VT323", white = { fill: "#fff" };
+      if (!sky.rise) return;
+      const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+      const scene = pixels(W, sprite, (w, h) => {
+        const r = h * 0.245, cx = w - r * 1.62, cy = h * 0.33, sea = Math.round(h * 0.65);
+        const pits = [[0.3, -0.25, 0.16], [-0.35, 0.3, 0.2], [0.1, 0.5, 0.12], [-0.2, -0.45, 0.1], [0.52, 0.25, 0.1]];
+        return (x, y) => {
+          const d = Math.hypot(x - cx, y - cy) / r;
+          if (y > sea) {
+            const n = noise(x / (5 + (22 * (y - sea)) / (h - sea)), y / 1.6, 9), path = Math.abs(x - cx) < 10 + (y - sea) * 0.6;
+            return y === sea + 1 ? 0.6 : path && noise(x / 9, y / 1.5, 4) > 0.75 - 0.33 * glow ? 1 : n > 0.8 ? 0.7 : 0.26 * n;
+          }
+          let tone = 0.34 * ss(h * 0.15, h * 0.72, y);
+          if (d <= 1) {
+            const n = noise(x / (r * 0.42), y / (r * 0.42), 12) * 0.65 + noise(x / (r * 0.2), y / (r * 0.2), 13) * 0.35;
+            let moon = 1 - 0.55 * ss(0.5, 0.7, n) - 0.25 * ss(0.75, 1, d);
+            for (const [a, b, q] of pits) { const e = Math.hypot(x - cx - a * r, y - cy - b * r) / (q * r); if (e < 1) moon *= 0.6; else if (e < 1.22 && y > cy + b * r) moon = 1; }
+            tone = isLit(sky.phase, (x - cx) / r, (y - cy) / r) ? moon : d > 0.965 ? 0.55 : 0.1 + 0.1 * moon;
+          } else {
+            tone = Math.max(tone, (0.62 - (d - 1) * 0.62) * glow);
+            if (d > 1.7 && noise(x * 7.3, y * 5.7, 21) > 0.988 && y < h * 0.6) return 1;
+          }
+          const cloud = noise(x / 34, y / 5, 33) * 0.7 + noise(x / 13, y / 2.5, 34) * 0.3;
+          return cloud > 0.62 && y > h * 0.44 && y < h * 0.63 ? 0.75 * ss(0.62, 0.78, cloud) + 0.1 : tone;
+        };
+      }, (ctx, w, h) => {
+        const k = h / 234, fill = (tone, ...points) => { ctx.fillStyle = tone; ctx.beginPath(); points.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.fill(); }, oval = (tone, x, y, a, b) => { ctx.fillStyle = tone; ctx.beginPath(); ctx.ellipse(x, y, a, b, 0, 0, 7); ctx.fill(); };
+        ctx.translate(w - 312 * k, 0); ctx.scale(k, k);
+        ctx.lineCap = "round";
+        for (const [tone, wide, up] of [["#fff", 8, 0], ["#000", 6, 0]]) { ctx.strokeStyle = tone; ctx.lineWidth = wide; ctx.beginPath(); ctx.moveTo(316, 200); ctx.quadraticCurveTo(262, 192, 236, 200); ctx.lineTo(196, 190); ctx.stroke(); }
+        for (const [tone, o] of [["#fff", 1.4], ["#000", 0]]) {
+          oval(tone, 258, 184, 14 + o, 20 + o); oval(tone, 258, 160, 14 + o, 12 + o);
+          fill(tone, [245 - o, 156], [244 - o, 142 - o * 2], [256 + o, 151]); fill(tone, [271 + o, 156], [272 + o, 142 - o * 2], [260 - o, 151]);
+        }
+        for (const x of [252, 264]) { oval("#fff", x, 159, 5, 5); oval("#000", x, 159, 2.2, 2.2); }
+        fill("#fff", [255.5, 164], [260.5, 164], [258, 169]);
+        ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.1;
+        for (let j = 0; j < 4; j++) for (let i = -2; i < 2 + (j % 2); i++) { const x = 258 + i * 6 + (j % 2 ? 0 : 3), y = 176 + j * 6; ctx.beginPath(); ctx.moveTo(x - 2, y); ctx.lineTo(x, y + 2.4); ctx.lineTo(x + 2, y); ctx.stroke(); }
+      });
+      const halo = { fill: "#fff", extra: 'stroke="#000" stroke-width="14" stroke-linejoin="round" paint-order="stroke"' }, w = Math.min(280, W * 0.29);
+      return `${scene}${block(30, 12, sky.big, W * 0.44, 210, 150, F, { ...halo, lead: 0.78 })}${line(30, sky.big.length > 9 || W < 1100 ? 276 : 200, late || sky.sub, W * 0.4, 68, F, halo)}
+        ${shown.map((row, i) => { const x = 24 + (i % 2) * (w + 18), y = shown.length > 2 ? 402 + (i >> 1) * 144 : 546; return `<rect x="${x}" y="${y}" width="${w}" height="132" stroke="#fff" stroke-width="5"/>${line(x + 20, y + 42, row.name, w - 40, 50, F, white)}${line(x + 20, y + 118, row.value, w - 40, 96, F, white)}`; }).join("")}`;
+    },
+  },
+  // A tarot card of the moon, its times beside it.
+  "tarot-card": {
+    fonts: "Cinzel+Decorative:wght@700&family=Cinzel:wght@700",
+    draw: (sky, { W, line, block }) => {
+      const { facts } = tonight(sky), cx = 246, cy = 222, R = 118, F = "700 Cinzel", white = { fill: "#fff" };
+      if (!sky.rise) return;
+      const face = (tone) => `<g fill="none" stroke="${tone}" stroke-width="6" stroke-linecap="round"><path d="M${cx - 62} ${cy - 24}q20 16 40 0M${cx + 22} ${cy - 24}q20 16 40 0M${cx - 66} ${cy - 48}q22 -18 46 -4M${cx + 20} ${cy - 52}q24 -14 46 4M${cx - 2} ${cy - 14}q-16 38 -6 40q8 4 14 0M${cx - 34} ${cy + 52}q34 24 68 0"/></g><circle cx="${cx - 68}" cy="${cy + 24}" r="11" fill="${tone}"/><circle cx="${cx + 68}" cy="${cy + 24}" r="11" fill="${tone}"/>`;
+      const x = 516, w = W - 36 - x, wide = w > 520, wave = `M46 0q25 -14 50 0${"t50 0".repeat(7)}`;
+      const list = [["Illuminated", `${sky.lit}%`], ...facts];
+      return `<rect width="${W}" height="702"/><rect x="24" y="16" width="444" height="670" rx="20" fill="#fff"/><rect x="40" y="32" width="412" height="638" rx="8" fill="none" stroke="#000" stroke-width="6"/><clipPath id="card"><rect x="43" y="35" width="406" height="522"/></clipPath><clipPath id="lit"><path d="${litPath(sky.phase, cx, cy, R)}"/></clipPath>
+        <g clip-path="url(#card)"><g transform="translate(${cx} ${cy})">${Array.from({ length: 32 }, (_, i) => `<path transform="rotate(${i * 11.25})" d="M-8 -134L0 -${i % 2 ? 180 : 212}L8 -134z"/>`).join("")}</g>${[[86, 82], [406, 82], [84, 366], [408, 366]].map(([a, b]) => `<path d="M${a} ${b - 22}l6 16l16 6l-16 6l-6 16l-6 -16l-16 -6l16 -6z"/>`).join("")}
+          <circle cx="${cx}" cy="${cy}" r="${R}" stroke="#000" stroke-width="7"/><path d="${litPath(sky.phase, cx, cy, R)}" fill="#fff"/>${face("#fff")}<g clip-path="url(#lit)"><rect x="${cx - R}" y="${cy - R}" width="${2 * R}" height="${2 * R}" fill="#fff"/>${face("#000")}</g><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#000" stroke-width="7"/>
+          <g transform="translate(0 -20)"><path d="M43 474C120 444 170 456 246 474S372 454 449 474V584H43z"/>${[500, 532, 564].map((y) => `<path transform="translate(0 ${y})" d="${wave}" stroke="#fff" stroke-width="6" fill="none"/>`).join("")}<path d="M90 470l5 -58h-9v-22h12v10h10v-10h12v10h10v-10h12v22h-9l5 58zM354 470l5 -58h-9v-22h12v10h10v-10h12v10h10v-10h12v22h-9l5 58z"/></g></g><path d="M40 558H452" stroke="#000" stroke-width="6"/>${block(cx, 562, sky.big.toUpperCase(), 384, 104, 60, "700 Cinzel Decorative", { at: "middle", align: "middle", lead: 1.02 })}
+        ${list.map(([label, value], i) => { const y = 16 + i * 168; return `${i ? `<path d="M${x} ${y}H${W - 36}" stroke="#fff" stroke-width="4"/>` : ""}${line(x, wide ? y + 106 : y + 52, label, wide ? w * 0.52 : w, wide ? 58 : 50, F, white)}${line(W - 36, wide ? y + 122 : y + 146, value, wide ? w * 0.46 : w, wide ? 118 : 108, F, { ...white, at: "end" })}`; }).join("")}`;
+    },
+  },
+  // Midnight below, noon above, and a hand for now.
+  "day-night-dial": {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: (sky, { W, line, block }) => {
+      const { facts } = tonight(sky), cx = 334, cy = 351, R = 316, hour = (time) => +time.slice(0, 2) + time.slice(3, 5) / 60;
+      if (!sky.rise) return;
+      const angle = (h) => ((90 + h * 15) * Math.PI) / 180, pol = (r, h) => `${(cx + r * Math.cos(angle(h))).toFixed(1)} ${(cy + r * Math.sin(angle(h))).toFixed(1)}`, rise = hour(sky.rise), set = hour(sky.set), night = (h) => h < rise || h > set;
+      const ticks = Array.from({ length: 24 }, (_, h) => { const [x, y] = pol(R - 74, h).split(" "); return `<path d="M${pol(h % 3 ? R - 24 : R - 34, h)}L${pol(R - 4, h)}" stroke="${night(h) ? "#fff" : "#000"}" stroke-width="${h % 3 ? 5 : 11}"/>${h % 3 ? "" : line(x, +y + 17, String(h).padStart(2, "0"), 80, 48, "Archivo Black", { at: "middle", fill: night(h) ? "#fff" : "#000" })}`; }).join("");
+      const x = cx + R + 40, w = W - 30 - x, wide = w > 420, end = { at: "end" };
+      return `<circle cx="${cx}" cy="${cy}" r="${R}"/><path d="M${cx} ${cy}L${pol(R, rise)}A${R} ${R} 0 ${set - rise > 12 ? 1 : 0} 1 ${pol(R, set)}z" fill="#fff"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#000" stroke-width="10"/>${ticks}
+        ${Array.from({ length: 12 }, (_, i) => `<path transform="translate(${cx} ${cy - 108}) rotate(${i * 30})" d="M0 -68V-92" stroke="#000" stroke-width="10"/>`).join("")}<circle cx="${cx}" cy="${cy - 108}" r="52"/>
+        <circle cx="${cx}" cy="${cy + 122}" r="66" stroke="#fff" stroke-width="4"/><path d="${litPath(sky.phase, cx, cy + 122, 66)}" fill="#fff"/>${[[-110, 124], [112, 150], [-84, 188], [100, 84], [84, 196]].map(([a, b]) => `<circle cx="${cx + a}" cy="${cy + b}" r="5" fill="#fff"/>`).join("")}
+        <path d="M${cx} ${cy}L${pol(R - 14, hour(sky.now))}" stroke="#fff" stroke-width="24"/><path d="M${cx} ${cy}L${pol(R - 14, hour(sky.now))}" stroke="#000" stroke-width="12"/><circle cx="${cx}" cy="${cy}" r="24" stroke="#fff" stroke-width="7"/>
+        ${block(W - 30, 18, sky.big, w, 150, wide ? 110 : 72, wide ? "Archivo Black" : "800 Archivo", { ...end, lead: 1.04, align: "middle" })}${facts.map(([label, value], i) => { const y = 184 + i * 172; return `<path d="M${x} ${y}H${W - 30}" stroke="#000" stroke-width="6"/>${wide ? line(x, y + 108, label, w * 0.5, 64, "800 Archivo") : line(W - 30, y + 54, label, w, 52, "800 Archivo", end)}${line(W - 30, wide ? y + 138 : y + 160, value, wide ? w * 0.46 : w, wide ? 132 : 108, "Anton", end)}`; }).join("")}`;
+    },
+  },
+  // An engraved chart of the southern sky with the moon on it.
+  "star-chart": {
+    fonts: "Old+Standard+TT:ital,wght@0,700;1,400",
+    draw: (sky, { W, grey, random, line }) => {
+      const { facts } = tonight(sky), k = W > 1000 ? 1 : 0.9, cx = 351, cy = 351, next = random(7), I = "italic Old Standard TT", dim = grey(0.57);
+      if (!sky.rise) return;
+      const mx = 440, my = 218, R = 96, stars = Array.from({ length: 150 }, () => { const a = next() * 6.283, r = Math.sqrt(next()) * 290, x = cx + r * Math.cos(a), y = cy + r * Math.sin(a), z = 1.6 + next() ** 2 * 4; return Math.hypot(x - mx, y - my) < R + 14 ? "" : `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${z.toFixed(1)}"/>`; }).join("");
+      const figure = (points, links) => `<path d="${links.map(([a, b]) => `M${points[a]}L${points[b]}`).join("")}" fill="none" stroke="#fff" stroke-width="3"/>${points.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="8"/>`).join("")}`;
+      const x = 702 * k + 28, w = W - 30 - x, wide = w > 420, z = wide ? 104 : 76;
+      return `<g transform="translate(0 ${351 - 351 * k}) scale(${k})"><circle cx="${cx}" cy="${cy}" r="342"/><circle cx="${cx}" cy="${cy}" r="332" fill="none" stroke="#fff" stroke-width="3"/>${Array.from({ length: 72 }, (_, i) => `<path transform="rotate(${i * 5} ${cx} ${cy})" d="M${cx} ${cy - 332}v${i % 6 ? 12 : 24}" stroke="#fff" stroke-width="3"/>`).join("")}<g fill="none" stroke="${dim}" stroke-width="2.5"><circle cx="${cx}" cy="${cy}" r="302"/><path d="M${cx - 302} ${cy}h604M${cx} ${cy - 302}v604" stroke-dasharray="6 9"/><circle cx="${cx}" cy="${cy}" r="190" stroke-dasharray="6 9"/></g>
+        <g fill="#fff">${stars}${figure([[186, 236], [168, 372], [116, 298], [232, 306], [196, 330]], [[0, 1], [2, 3]])}${figure([[398, 460], [500, 452], [436, 520], [458, 514], [480, 508], [420, 598], [520, 580]], [[0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [0, 1], [5, 6]])}${figure([[176, 470], [232, 508], [212, 566], [280, 590]], [[0, 1], [1, 2], [2, 3]])}</g>
+        <circle cx="${mx}" cy="${my}" r="${R + 8}"/><circle cx="${mx}" cy="${my}" r="${R}" stroke="${dim}" stroke-width="3"/><path d="${litPath(sky.phase, mx, my, R)}" fill="#fff"/><clipPath id="lit"><path d="${litPath(sky.phase, mx, my, R)}"/></clipPath><g clip-path="url(#lit)" fill="${grey(0.8)}"><circle cx="${mx - 32}" cy="${my - 26}" r="23"/><circle cx="${mx + 30}" cy="${my + 18}" r="30"/><circle cx="${mx - 18}" cy="${my + 46}" r="15"/><circle cx="${mx + 28}" cy="${my - 44}" r="13"/></g>
+        ${line(cx, 390, sky.big, 470, 66, I, { at: "middle", fill: "#fff", extra: 'stroke="#000" stroke-width="16" stroke-linejoin="round" paint-order="stroke"' })}</g>
+        ${line(x, 68, sky.date, w, 58, I)}<path d="M${x} 94H${W - 30}" stroke="#000" stroke-width="4"/>${facts.map(([label, value], i) => { const y = 100 + i * 168; return `${line(x, wide ? y + 108 : y + 62, label, wide ? w * 0.5 : w, wide ? 66 : 54, I)}${line(wide ? W - 30 : x, wide ? y + 118 : y + 142, value, wide ? w * 0.48 : w, z, "700 Old Standard TT", { at: wide ? "end" : "start" })}`; }).join("")}<path d="M${x} 652q${w / 8} -52 ${w / 4} 0t${w / 4} 0t${w / 4} 0t${w / 4} 0" fill="none" stroke="#000" stroke-width="6"/>`;
+    },
+  },
+  // Two owls on a branch in front of the moon.
+  animals: {
+    fonts: "Chewy&family=Fredoka:wght@700",
+    draw: (sky, { W, grey, line, block }) => {
+      const { facts } = tonight(sky), cx = Math.round(W * 0.32), cy = 236, R = 222, F = "700 Fredoka";
+      if (!sky.rise) return;
+      const owl = (x, y, s, asleep) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-70 -84L-44 -66Q0 -80 44 -66L70 -84Q92 20 60 92Q0 130 -60 92Q-92 20 -70 -84z"/><circle cx="-30" cy="-26" r="28" fill="#fff"/><circle cx="30" cy="-26" r="28" fill="#fff"/>${asleep ? '<path d="M-44 -24q14 14 28 0M16 -24q14 14 28 0" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>' : '<circle cx="-26" cy="-26" r="14"/><circle cx="26" cy="-26" r="14"/><circle cx="-21" cy="-31" r="5" fill="#fff"/><circle cx="31" cy="-31" r="5" fill="#fff"/>'}<path d="M-9 -4h18l-9 18z" fill="#fff"/><path d="M-26 44q9 10 18 0M8 44q9 10 18 0M-9 66q9 10 18 0" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M-30 100v14M-16 103v14M16 103v14M30 100v14" stroke="#fff" stroke-width="7" stroke-linecap="round"/></g>`;
+      const star = ([x, y], i) => `<path transform="translate(${x * W} ${y}) scale(${i % 2 ? 0.75 : 1.1})" d="M0 -26L6 -6L26 0L6 6L0 26L-6 6L-26 0L-6 -6z" fill="#fff"/>`, x = cx + R + 40;
+      return `<rect width="${W}" height="702"/><circle cx="${cx}" cy="${cy}" r="${R}" fill="${grey(0.43)}"/><path d="${litPath(sky.phase, cx, cy, R)}" fill="#fff"/>${owl(cx - 70, 256, 1.08, false)}${owl(cx + 96, 292, 0.8, true)}
+        <path d="M0 366C180 350 ${cx + 100} 384 ${cx + 300} 356L${cx + 310} 374C${cx + 110} 404 180 386 0 398z" fill="#fff"/><path d="M${cx + 180} 366q20 -50 66 -46q-6 44 -66 46zM${cx - 220} 382q14 44 60 44q0 -40 -60 -44z" fill="#fff"/>${[[0.06, 70], [0.05, 250], [0.545, 40], [0.7, 432]].map(star).join("")}
+        ${block(W - 40, 40, sky.big, W - 40 - x, 300, 158, "Chewy", { at: "end", fill: "#fff", align: "middle", lead: 1 })}${line(W - 70, 414, sky.sub, W - 110 - x, 62, F, { at: "end", fill: "#fff" })}
+        <rect y="470" width="${W}" height="232" fill="#fff"/>${facts.map(([label, value], i) => { const at = ((i + 0.5) * W) / 3; return `${line(at, 550, label, W / 3 - 28, 66, F, { at: "middle" })}${line(at, 668, value, W / 3 - 28, 118, F, { at: "middle" })}`; }).join("")}`;
+    },
+  },
+};
+// Three facts that suit most designs; the time of stale data takes the last place.
+function tonight({ kick, rise, set, length, rows }) {
+  const tide = rows.find((row) => row.name.includes("Tide")), late = kick.split(", ")[1] || "";
+  return { late, facts: [["Sunrise", rise], ["Sunset", set], late ? ["Updated", late.split(" ").at(-1)] : tide ? [tide.name, tide.value] : ["Daylight", length]] };
+}
+// The lit part of the moon from the southern hemisphere: it fills from the left. x and y run from -1 to 1.
+function isLit(phase, x, y) {
+  const edge = Math.cos(2 * Math.PI * phase) * Math.sqrt(Math.max(0, 1 - y * y));
+  return phase < 0.5 ? x < -edge : x > edge;
+}
+function litPath(phase, x, y, r) {
+  const waxing = phase < 0.5, edge = r * Math.cos(2 * Math.PI * phase);
+  return `M${x} ${y - r}A${r} ${r} 0 0 ${waxing ? 0 : 1} ${x} ${y + r}A${Math.abs(edge).toFixed(2)} ${r} 0 0 ${edge > 0 === waxing ? 1 : 0} ${x} ${y - r}z`;
+}
+// Smooth random hills between 0 and 1.
+function noise(x, y, seed) {
+  const at = (i, j) => { const v = Math.sin(i * 127.1 + j * 311.7 + seed * 74.7) * 43758.5453; return v - Math.floor(v); };
+  const i = Math.floor(x), j = Math.floor(y), u = (x - i) ** 2 * (3 - 2 * (x - i)), v = (y - j) ** 2 * (3 - 2 * (y - j));
+  return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+}
+// Chunky 1-bit pixels, a whole number of panel pixels each: a backdrop tone(x, y) from 0 to 1, then drawing over it.
+function pixels(W, sprite, backdrop, over) {
+  const z = (Math.max(1, Math.round((3 * innerHeight) / 702)) * 702) / innerHeight, w = Math.ceil(W / z), h = Math.ceil(702 / z), canvas = Object.assign(document.createElement("canvas"), { width: w, height: h });
+  const ctx = canvas.getContext("2d", { willReadFrequently: true }), image = ctx.createImageData(w, h), tone = backdrop(w, h), order = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const each = (value) => { for (let i = 0; i < w * h; i++) { const v = value(i % w, (i / w) | 0, i); image.data.set([v, v, v, 255], i * 4); } ctx.putImageData(image, 0, 0); };
+  each((x, y) => 255 * tone(x, y));
+  ctx.save(); over(ctx, w, h); ctx.restore();
+  const { data } = ctx.getImageData(0, 0, w, h);
+  each((x, y, i) => (data[i * 4] > (order[(y % 4) * 4 + (x % 4)] + 0.5) * 16 ? 255 : 0));
+  return sprite(canvas.toDataURL(), 0, 0, w * z, h * z);
+}
+</script>

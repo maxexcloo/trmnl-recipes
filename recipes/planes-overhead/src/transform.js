@@ -11,6 +11,8 @@ async function run(input) {
       call: (s[1]?.trim() || s[0]).toUpperCase(),
       km: Math.round(km(s[6], s[5]) * 10) / 10,
       feet: s[7] == null ? null : Math.round(s[7] * 0.3281) * 10,
+      heading: s[10] == null ? null : Math.round(s[10]),
+      trend: s[11] > 1 ? "up" : s[11] < -1 ? "down" : null,
     }))
     .sort((a, b) => a.km - b.km);
   // The sandbox runs fetches one at a time (~1 s each) within a 5 s limit.
@@ -30,6 +32,10 @@ async function run(input) {
         city: airport.municipality,
         code: airport.iata_code,
         airline: route.airline?.name,
+        from: route.origin.iata_code,
+        to: route.destination.iata_code,
+        from_city: route.origin.municipality,
+        to_city: route.destination.municipality,
       });
     } catch (e) {
       /* unknown callsign: show the flight without a route */

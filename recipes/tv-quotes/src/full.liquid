@@ -5,11 +5,48 @@
   {% assign cast = '' %}{% for c in IDX_0.results %}{% if c.phrases.size > 0 %}{% assign cast = cast | append: forloop.index0 | append: ',' %}{% endif %}{% endfor %}
   {% assign pick = cast | split: ',' | sample | plus: 0 %}{% assign who = IDX_0.results[pick] %}
   {% assign name = who.name %}{% assign line = who.phrases | sample %}{% assign show = 'The Simpsons' %}
+  {% if who.portrait_path %}{% assign src = 'https://cdn.thesimpsonsapi.com/500' | append: who.portrait_path %}{% endif %}
 {% else %}
-  {% assign name = IDX_1.character %}{% assign line = IDX_1.quote %}{% assign show = 'The Office' %}
+  {% assign name = IDX_1.character %}{% assign line = IDX_1.quote %}{% assign show = 'The Office' %}{% assign src = IDX_1.character_avatar_url %}
 {% endif %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="tv">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="tv" data-picture="{{ src | escape }}">
   <p class="kick">{{ name | escape }}</p>
   <div class="body"><div>{{ line | escape }}</div></div>
   <p class="by">{{ show }}</p>
 </main>
+<script>
+window.designs = {
+  // Whoever said it, beside what they said.
+  "quote-first": {
+    fonts: "Archivo+Black&family=Archivo+Narrow:wght@700",
+    draw: async ({ kick, big, body, sub, picture }, { W, line, block, photo, fetchPhoto }) => {
+      const S = "Archivo Black", face = picture && (await fetchPhoto(picture)), quote = body ? `“${body}”` : big;
+      if (!face) return `${block(36, 30, quote, W - 72, 480, 210, S, { lead: 1.04, align: "middle" })}<rect y="540" width="${W}" height="162"/>${line(36, 658, kick, W * 0.9, 116, S, { fill: "#fff" })}`;
+      // A landscape still fills the side; a cut-out portrait stands whole on the bottom edge.
+      const wide = face.width > face.height * 1.15, w = W * (wide ? 0.42 : 0.46), k = wide ? 0 : Math.min(w / face.width, 682 / face.height), x = w + 30;
+      return `${wide ? photo(face, 0, 0, w, 702) : photo(face, 0, 702 - face.height * k, face.width * k, face.height * k)}${block(W - 30, 24, quote, W - x - 30, 490, /\s/.test(quote) ? W * 0.112 : 190, quote.length > 110 ? "700 Archivo Narrow" : S, { at: "end", lead: 1.04, align: "middle" })}
+        <rect x="${x - 14}" y="540" width="${W - x + 14}" height="162"/>${line(W - 30, 654, kick, W - x - 40, 116, S, { at: "end", fill: "#fff" })}`;
+    },
+  },
+  // A title card between scenes.
+  "silent-film": {
+    fonts: "Limelight&family=Literata:wght@600",
+    draw: ({ kick, big, body }, { W, grey, line, block }) => {
+      const pale = grey(0.86), corner = ([x, y, turn]) => `<g transform="translate(${x} ${y}) rotate(${turn})"><path d="M10 90C70 90 90 70 90 10M10 60C40 60 60 40 60 10" fill="none" stroke="${pale}" stroke-width="6" stroke-linecap="round"/><circle cx="28" cy="28" r="10" fill="${pale}"/></g>`;
+      return `<rect width="${W}" height="702"/><rect x="24" y="24" width="${W - 48}" height="654" rx="36" fill="none" stroke="${pale}" stroke-width="10"/><rect x="46" y="46" width="${W - 92}" height="610" rx="24" fill="none" stroke="${grey(0.6)}" stroke-width="5"/>${[[48, 48, 0], [W - 48, 48, 90], [W - 48, 654, 180], [48, 654, 270]].map(corner).join("")}
+        ${block(W / 2, 76, body ? `“${body}”` : big, W - 200, 414, 190, "Limelight", { at: "middle", fill: "#fff", lead: 1.12, align: "middle" })}<path d="M${W / 2 - 150} 512H${W / 2 - 26}M${W / 2 + 26} 512H${W / 2 + 150}" stroke="${grey(0.6)}" stroke-width="6" stroke-linecap="round"/><path d="M${W / 2} 498l14 14l-14 14l-14 -14z" fill="${pale}"/>${line(W / 2, 608, kick, W - 300, 84, "600 Literata", { at: "middle", fill: pale })}`;
+    },
+  },
+  // Shouted from a comic-book burst.
+  "comic-burst": {
+    fonts: "Bungee&family=Archivo+Black",
+    draw: ({ kick, big, body, by }, { W, line, block }) => {
+      const cx = W / 2, cy = 296, long = body.length > 60, star = (rx, ry, out, n = 22) => Array.from({ length: n * 2 }, (_, i) => { const a = (i * Math.PI) / n, far = i % 2 ? 1 : out * (1 + 0.16 * Math.sin(i * 2.7)); return `${i ? "L" : "M"}${(cx + rx * far * Math.cos(a)).toFixed(1)} ${(cy + ry * far * Math.sin(a)).toFixed(1)}`; }).join("") + "z";
+      const quote = (body || big).toUpperCase(), side = kick && by;
+      return `<defs><pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="13" cy="13" r="5" fill="#fff"/></pattern></defs><rect width="${W}" height="702"/><rect width="${W}" height="590" fill="url(#dots)"/>
+        <path d="${star(W * 0.45, 290, 1.7)}"/><path d="${star(W * (long ? 0.46 : 0.4), long ? 268 : 236, 1.62)}" fill="#fff"/>${block(cx, long ? 46 : 72, quote, W * (long ? 0.8 : 0.72), long ? 500 : 448, 250, "Bungee", { extra: 'stroke="#fff" stroke-width="18" stroke-linejoin="round" paint-order="stroke"', at: "middle", lead: 0.98, align: "middle" })}
+        <rect y="590" width="${W}" height="112"/><path d="M0 590H${W}" stroke="#fff" stroke-width="8"/>${line(30, 674, kick, W * (side ? 0.5 : 0.9), 84, "Archivo Black", { fill: "#fff" })}${side ? line(W - 30, 674, by, W * 0.41, 66, "Archivo Black", { at: "end", fill: "#fff" }) : ""}`;
+    },
+  },
+};
+</script>

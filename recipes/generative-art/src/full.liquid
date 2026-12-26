@@ -1,3 +1,63 @@
 <main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-seed="{{ 'now' | date: '%j' | plus: 0 }}">
 
 </main>
+<script>
+window.designs = {
+  // Quarter circles turned at random; the tile and its size change with the day.
+  tiles: {
+    fonts: "",
+    draw: ({ seed }, { W, random }) => {
+      const next = random(((+seed * 7919) % 99991) + 1); next(); next();
+      const kind = Math.floor(next() * 4), across = Math.round(W / [78, 94, 117][Math.floor(next() * 3)]), z = W / across, dots = next() < 0.6, dark = next() < 0.35, out = [];
+      for (let y = 0; y < 702 / z; y++) for (let x = 0; x < across; x++) {
+        const turn = Math.floor(next() * 4) * 90, extra = dots && next() < 0.4;
+        out.push(`<g transform="translate(${((x + 0.5) * z).toFixed(2)} ${((y + 0.5) * z).toFixed(2)}) rotate(${turn}) scale(${(z / 80).toFixed(4)})">${[
+          `<path d="M-40.4 -40.4H0A40 40 0 0 1 -40.4 0zM40.4 40.4H0A40 40 0 0 1 40.4 0z"/>${extra ? '<circle r="13"/>' : ""}`,
+          `<path d="M-40.4 0A40 40 0 0 0 0 -40.4M40.4 0A40 40 0 0 0 0 40.4" fill="none" stroke="#000" stroke-width="26"/>${extra ? '<path d="M-40 40L-20 40A20 20 0 0 0 -40 20zM40 -40H20A20 20 0 0 0 40 -20z"/>' : ""}`,
+          `<path d="M-40.4 -40.4H40.4A80.8 80.8 0 0 1 -40.4 40.4z"/>${extra ? '<circle cx="-12" cy="-12" r="15" fill="#fff"/>' : ""}`,
+          `<path d="M-40.4 -40.4H40.4L-40.4 40.4z"/>${extra ? '<circle cx="14" cy="14" r="13"/>' : ""}`,
+        ][kind]}</g>`);
+      }
+      return dark ? `<g style="filter:invert(1)"><rect width="${W}" height="702" fill="#fff"/>${out.join("")}</g>` : out.join("");
+    },
+  },
+  // Ink lines that swell and thin along a slow swell.
+  "flowing-lines": {
+    fonts: "",
+    draw: ({ seed }, { W, grey, random }) => {
+      const next = random(((+seed * 104729) % 99991) + 1); next(); next();
+      const n = 56 + Math.floor(next() * 16), gap = 780 / n, long = 100 + next() * 90, p = [...Array(5)].map(() => next() * 6.3), lean = (next() < 0.5 ? -1 : 1) * (0.05 + next() * 0.05), rise = 30 + next() * 24, slope = (next() - 0.5) * 0.24;
+      const lines = [...Array(n + 12)].map((_, j) => {
+        let above = "", below = "";
+        for (let x = 0; x <= W + 9; x += 9) {
+          const y = (j - 6) * gap - 30 + slope * (x - W / 2) + rise * Math.sin(x / long + j * lean + p[0]) + rise * 0.35 * Math.sin(x / (long * 0.45) - j * 0.12 + p[1]), w = 1.1 + (gap * 0.38) * (1 + Math.sin(x / (long * 0.85) - j * 0.13 + Math.sin(j / 9 + p[2]) * 2 + p[3])) / 2;
+          above += `${x ? "L" : "M"}${x} ${(y - w).toFixed(1)}`; below = `L${x} ${(y + w).toFixed(1)}` + below;
+        }
+        return `<path d="${above}${below}z" fill="${grey(0.36 * (0.5 + 0.5 * Math.sin(j / 7 + p[4])))}"/>`;
+      });
+      return `<rect width="${W}" height="702" fill="#fff"/>${lines.join("")}`;
+    },
+  },
+  // Bubbles packed as tightly as they will go.
+  bubbles: {
+    fonts: "",
+    draw: ({ seed }, { W, random }) => {
+      const next = random(((+seed * 15485863) % 99991) + 1); next(); next(); // the first numbers barely differ from day to day
+      const most = 120 + next() * 60, balls = [];
+      for (let i = 0; i < 4000 && balls.length < 170; i++) {
+        const x = next() * W, y = next() * 702, r = Math.min(most, ...balls.map((b) => Math.hypot(b.x - x, b.y - y) - b.r - 6));
+        if (r > (i < 300 ? 34 : 9)) balls.push({ x, y, r, kind: Math.floor(next() * 6), turn: Math.floor(next() * 8) * 45 });
+      }
+      return `<rect width="${W}" height="702"/>${balls.map(({ x, y, r, kind, turn }) => {
+        const ring = (k, fill) => `<circle r="${k.toFixed(1)}" fill="${fill}"/>`, step = Math.max(9, r / 6), inner = {
+          1: () => [...Array(Math.floor(r / step))].map((_, j) => ring(r - step * (j + 0.6), j % 2 ? "#fff" : "#000")).join(""),
+          2: () => `<path transform="rotate(${turn})" d="M${6 - r} 0A${r - 6} ${r - 6} 0 0 0 ${r - 6} 0z"/>`,
+          3: () => ring(r * 0.62, "#000") + ring(r * 0.3, "#fff"),
+          4: () => `<path transform="rotate(${turn})" d="${[-0.6, -0.2, 0.2, 0.6].map((v) => { const half = (r - 6) * Math.sqrt(1 - v * v); return `M${-half} ${v * r}H${half}`; }).join("")}" stroke="#000" stroke-width="${r * 0.18}"/>`,
+        }[r < 22 ? (kind > 3 ? 3 : 0) : kind];
+        return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${ring(r, "#fff")}${inner ? inner() : ""}</g>`;
+      }).join("")}`;
+    },
+  },
+};
+</script>

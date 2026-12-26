@@ -30,6 +30,19 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Giant Minutes: giant-minutes
+      - Into the Mist: into-the-mist
+      - Minutes to Go: glance
+      - Down the Track: down-the-track
+      - Viaduct at Night: viaduct-at-night
+      - The Next Hour: next-hour
+      - Transit Map: transit-map
+      - Diary: diary
+      - Station Signs: station-signs
+      - Pixel Scene: pixel-scene
+      - Cute Animals: animals
     default: quiet
   - keyname: home_assistant_url
     name: Home Assistant URL

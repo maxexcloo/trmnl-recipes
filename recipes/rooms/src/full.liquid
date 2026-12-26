@@ -1,10 +1,10 @@
 {% assign settings = trmnl.plugin_settings.custom_fields_values %}{% assign climate = states[settings.climate] %}
 {% assign rooms = settings.rooms | newline_to_br | strip_newlines | split: '<br />' %}{% assign openings = settings.openings | newline_to_br | strip_newlines | split: '<br />' %}
 {% assign total = 0.0 %}{% assign count = 0 %}{% capture list %}{% for room in rooms %}{% assign f = room | split: ',' %}{% assign id = f[1] | strip %}{% assign t = states[id].state %}
-  <p class="row"><b>{{ f[0] | strip | escape }}</b><i>{% if t == nil or t == 'unavailable' or t == 'unknown' %}–{% else %}{% assign t = t | plus: 0 %}{% assign total = total | plus: t %}{% assign count = count | plus: 1 %}{{ t | round: 1 }}°{% endif %}</i></p>{% endfor %}{% endcapture %}
+  <p class="row" data-temp="{% if t != nil and t != 'unavailable' and t != 'unknown' %}{{ t | plus: 0 | round: 1 }}{% endif %}"><b>{{ f[0] | strip | escape }}</b><i>{% if t == nil or t == 'unavailable' or t == 'unknown' %}–{% else %}{% assign t = t | plus: 0 %}{% assign total = total | plus: t %}{% assign count = count | plus: 1 %}{{ t | round: 1 }}°{% endif %}</i></p>{% endfor %}{% endcapture %}
 {% assign open = '' %}{% if states[settings.front_door_sensor].state == 'on' %}{% assign open = 'Front door|' %}{% endif %}
 {% for opening in openings %}{% assign f = opening | split: ',' %}{% assign id = f[1] | strip %}{% if states[id].state == 'on' %}{% assign name = f[0] | strip %}{% assign open = open | append: name | append: '|' %}{% endif %}{% endfor %}{% assign open = open | split: '|' %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'soft' }}" data-art="rooms">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'soft' }}" data-art="rooms" data-open="{{ open | join: '|' | escape }}"{% if states[settings.front_door_lock].state %} data-lock="{{ states[settings.front_door_lock].state | capitalize | escape }}"{% endif %}{% if climate.state and climate.state != 'unavailable' %} data-aircon="{% if climate.state != 'off' and climate.attributes.temperature %}{{ climate.attributes.temperature | round }}° {% endif %}{{ climate.state | replace: '_', ' ' | capitalize | escape }}"{% endif %}>
   <p class="kick">Inside{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{% if count > 0 %}{{ total | divided_by: count | round }}°{% else %}No Data{% endif %}</h1>
   <p class="sub">{% if open.size == 0 %}All closed{% elsif open.size == 1 %}{{ open[0] | escape }} open{% else %}{{ open.size }} open: {{ open | join: ', ' | escape }}{% endif %}</p>
@@ -14,3 +14,229 @@
     {% if climate.state and climate.state != 'off' and climate.state != 'unavailable' %}<p class="row on"><b>Aircon</b><i>{% if climate.attributes.temperature %}{{ climate.attributes.temperature | round }}° {% endif %}{{ climate.state | replace: '_', ' ' | capitalize }}</i></p>{% endif %}
   </div>
 </main>
+<script>
+window.designs = {
+  // A house holding the average, then what is open and the warmest room.
+  glance: {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: ({ big, sub, rows }, { W, line, block }) => {
+      const top = warmest(rows), c = W / 2, wide = W > 1000 ? 1.28 : 1, x = (n) => c + (n - 468) * wide;
+      return `<path d="M${x(34)} 300L${c} 28L${x(902)} 300H${x(820)}V${top ? 470 : 520}H${x(116)}V300z"/>${line(c, top ? 446 : 480, big, 480 * wide, 340, "Anton", { at: "middle", fill: "#fff" })}<path d="M0 ${top ? 488 : 538}H${W}" stroke="#000" stroke-width="9"/>
+        ${block(30, top ? 500 : 552, sub, W - 60, top ? 104 : 140, 96, "Archivo Black", { min: 48, lead: 1.04, align: "middle" })}${top ? line(30, 676, `Warmest: ${top.name} ${top.value}`, W - 60, 74, "800 Archivo") : ""}`;
+    },
+  },
+  // Rooms as blocks of grey, darker where it is warmer.
+  "shades-of-warmth": {
+    fonts: "DM+Serif+Display&family=Josefin+Sans:wght@700",
+    draw: ({ big, kick, sub, rows, open }, { W, grey, line, block }) => {
+      const list = heat(rows), cells = [...list, ...(list.length ? opened(open) : [{ name: kick, value: big, k: 0.9 }, { name: "", value: sub, k: 0 }])], F = "700 Josefin Sans";
+      return plan(cells.slice(0, W > 1000 ? 12 : 9), 0, 0, W, 702).map(({ x, y, w, h, item }) => {
+        const dark = item.open || item.k >= 0.5, tone = item.open ? 1 : dark ? 0.36 - (item.k - 0.5) * 0.72 : 1 - item.k * 0.85, fill = dark && !item.open ? "#fff" : "#000", big = Math.min(170, h * 0.56);
+        return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${grey(tone)}" stroke="${grey(1)}" stroke-width="4"/>${item.open ? `<rect x="${x + 10}" y="${y + 10}" width="${w - 20}" height="${h - 20}" fill="none" stroke="#000" stroke-width="6"/>` : ""}
+          ${block(x + 24, y + 18, item.name, w - 48, Math.max(64, h * 0.42), 64, F, { min: 46, lead: 1, fill })}${/^[^ ]{1,6}$/.test(item.value) ? line(x + w - 22, y + h - (item.open ? 46 : 26), item.value, w - 44, item.open ? big * 0.8 : big, item.open ? F : "DM Serif Display", { at: "end", fill }) : block(x + 24, y + 20, item.value, w - 48, h - 40, 90, F, { min: 48, align: "middle", fill })}`;
+      }).join("");
+    },
+  },
+  // Each room an element, its symbol made from its name.
+  "periodic-table": {
+    fonts: "Anton&family=Archivo+Black&family=Barlow+Condensed:wght@700",
+    draw: ({ big, sub, rows, open }, { W, line, block }) => {
+      const list = heat(rows), taken = new Set(), max = W > 1000 ? 12 : 8;
+      const symbol = (name) => { const s = [...name.replace(/[^\p{L}\p{N}]/gu, "")]; for (const c of [...s.slice(1), ""]) { const two = s[0].toUpperCase() + c.toLowerCase(); if (!taken.has(two)) { taken.add(two); return two; } } return s[0]; };
+      let cells = [...list, ...opened(open)].slice(0, max).map((item) => ({ ...item, symbol: symbol(item.name) }));
+      const own = { symbol: "Av", name: "Average", value: big, open: true };
+      if (!list.length) cells = [{ symbol: "In", name: sub, value: big }]; else if (cells.length % 2 || cells.length < 3) cells.push(own);
+      const down = cells.length > 3 ? 2 : 1, across = cells.length / down, w = (W - 28 - (across - 1) * 8) / across, h = (674 - (down - 1) * 8) / down;
+      return cells.map(({ symbol, name, value, open }, i) => {
+        const x = 14 + (i % across) * (w + 8), y = 14 + Math.floor(i / across) * (h + 8), fill = open ? "#fff" : "#000", c = x + w / 2, at = { at: "middle", fill };
+        return `<rect x="${x + 4}" y="${y + 4}" width="${w - 8}" height="${h - 8}" fill="${open ? "#000" : "#fff"}" stroke="#000" stroke-width="8"/>${line(c, y + h * 0.4, symbol, w - 34, h * 0.4, "Archivo Black", at)}${line(c, y + h * 0.73, value.replace("°", /\d/.test(value) && w < 250 ? "" : "°"), w - 30, h * 0.3, "Anton", at)}${line(c, y + h * 0.92, name, w - 26, Math.min(96, h * 0.19), "700 Barlow Condensed", at)}`;
+      }).join("");
+    },
+  },
+  // A cutaway pixel house, furnished from the names of the rooms.
+  dollhouse: {
+    fonts: "Jersey+15",
+    draw: ({ big, kick, sub, rows }, { W, line, sprite }) => {
+      const S = "Jersey 15", list = heat(rows).slice(0, 6), named = list.length ? list : [{ name: "Living Room" }, { name: "Kitchen" }, { name: "Bedroom" }, { name: "Bathroom" }], across = Math.ceil(named.length / 2), w = W / 3;
+      const shown = [...named, ...Array(across * 2 - named.length).fill({ name: "Hall" })], corners = across < 3, top = corners ? 6 : 28, foot = corners ? 206 : 182, long = across * 8 + 17;
+      const uy = Math.min((foot - top - 14) / (long + 7), (w - 12) / 2 / long), art = house(w, 210, w / 2 - (across * 8 - 16) * uy, top + 8 + 7 * uy, uy, shown.slice(0, across), shown.slice(across));
+      const crisp = (x, y, wide, high) => `<g shape-rendering="crispEdges"><rect x="${x + 6}" y="${y + 6}" width="${wide}" height="${high}"/><rect x="${x + 1.5}" y="${y + 1.5}" width="${wide - 3}" height="${high - 3}" fill="#fff" stroke="#000" stroke-width="3"/></g>`;
+      const tag = (item, i) => {
+        if (item.value === undefined) return "";
+        const r = Math.floor(i / across), q = i % across, wide = corners ? (W > 1000 ? 330 : 270) : W / across - 26, high = corners ? 150 : 66, x = corners ? (q || across < 2 ? (across < 2 && !r ? 12 : W - wide - 18) : 12) : q * (W / across) + 10, y = r ? (corners ? 464 : 546) : 12, [px, py] = art.spot(q, r).map((v) => v * 3);
+        const lead = `M${corners ? (q ? x + 70 : x + wide - 70) : x + wide / 2} ${r ? y : y + high}L${px} ${py}`, words = corners ? line(x + 18, y + 48, item.name, wide - 32, 54, S) + line(x + 18, y + 136, item.value, wide - 32, 104, S) : line(x + 14, y + 50, item.name, wide - 134, 54, S) + line(x + wide - 12, y + 50, item.value, 106, 60, S, { at: "end" });
+        return `<path d="${lead}" stroke="#fff" stroke-width="12"/><path d="${lead}" stroke="#000" stroke-width="4"/><circle cx="${px}" cy="${py}" r="9" stroke="#fff" stroke-width="3"/>${crisp(x, y, wide, high)}${words}`;
+      };
+      return `${sprite(art.href, 0, 0, W, 630)}${shown.map(tag).join("")}
+        <rect y="630" width="${W}" height="72"/>${line(24, 684, `${big} ${/\d/.test(big) ? kick.toLowerCase() : ""}`, W * 0.4, 62, S, { fill: "#fff" })}${line(W - 24, 684, sub, W * 0.56, 62, S, { at: "end", fill: "#fff" })}`;
+    },
+  },
+  // A hand of cards: the rooms, an ace for the average and a joker for the doors.
+  "playing-cards": {
+    fonts: "Playfair+Display:ital,wght@0,800;1,700",
+    draw: ({ big, sub, rows, open }, { W, line, block }) => {
+      const P = "800 Playfair Display", extra = 'font-variant-numeric="lining-nums"', suits = ["M0 -14C-10 -34 -38 -26 -32 -2C-28 16 -8 26 0 38C8 26 28 16 32 -2C38 -26 10 -34 0 -14z", "M0 -36C-6 -20 -34 -8 -32 12C-30 28 -10 28 -5 16L-12 36H12L5 16C10 28 30 28 32 12C34 -8 6 -20 0 -36z", "M0 -38L28 0L0 38L-28 0z", "M0 -36a16 16 0 0 1 13 25a16 16 0 1 1 -8 28l7 19h-24l7 -19a16 16 0 1 1 -8 -28a16 16 0 0 1 13 -25z"];
+      const max = W > 1000 ? 8 : 6, cards = [...heat(rows).slice(0, max), { name: "Average", value: big }, { joker: true }], down = cards.length > 4 ? 2 : 1, first = Math.ceil(cards.length / down), k = Math.min(W / first / 226, 702 / down / 348, 1.9);
+      const spots = Array.from({ length: Math.ceil(W / 54) + 1 }, (_, i) => Array.from({ length: 14 }, (_, j) => `M${i * 54 + (j % 2) * 27} ${j * 54 - 9}l9 9l-9 9l-9 -9z`).join("")).join("");
+      return `<rect width="${W}" height="702"/><path d="${spots}" fill="#fff"/>${cards.map((card, i) => {
+        const row = i < first ? 0 : 1, n = row ? cards.length - first : first, x = (((row ? i - first : i) + 0.5) * W) / n, y = (702 / down) * (row + 0.5) + (i % 2 ? 4 : -4), fill = card.joker ? "#fff" : "#000", at = { at: "middle", extra, fill, min: 44 / k };
+        return `<g transform="translate(${x} ${y}) rotate(${[-4, 2, -2, 3, 3, -3, 2, -3][i % 8]}) scale(${k})"><rect x="-104" y="-152" width="208" height="304" rx="16" fill="${card.joker ? "#000" : "#fff"}" stroke="${card.joker ? "#fff" : "#000"}" stroke-width="6"/>${card.joker ? `${line(0, -86, "Joker", 170, 62, "italic 700 Playfair Display", at)}${block(0, -66, sub, 184, 200, 44 / k + (k > 1.2 ? 36 : 14), P, { ...at, lead: 1.05, align: "middle" })}` : `${line(0, -76, card.value, 180, 80, P, at)}<path transform="translate(0 0) scale(1.45)" d="${suits[i % 4]}"/>${block(0, 62, card.name, 194, 84, 44 / k, P, { ...at, min: 44 / k, lead: 0.92, align: "middle" })}`}</g>`;
+      }).join("")}`;
+    },
+  },
+  // Lines that thicken as a room warms up.
+  "heat-as-ink": {
+    fonts: "Anton&family=Archivo+Narrow:wght@700",
+    draw: ({ big, kick, sub, rows, open }, { W, line, width }) => {
+      const A = "700 Archivo Narrow", list = heat(rows), cells = [...list, ...(list.length ? opened(open) : [{ name: kick, value: big, k: 0.7 }, { name: "Doors", value: sub, k: 0.1 }])].slice(0, W > 1000 ? 12 : 9);
+      return `<rect width="${W}" height="702"/>${plan(cells, 0, 0, W, 702).map(({ x, y, w, h, item }) => {
+        const X = x + 5, Y = y + 5, B = w - 10, H = h - 10, white = 16 * (1 - (item.k ?? 0) * 0.84), z = Math.min(170, H * 0.52), label = Math.min(B - 28, width(item.name, A, 52) + 30), side = Math.min(B - 28, width(item.value, "Anton", z) + 30);
+        return `<path d="${Array.from({ length: Math.ceil(H / 16) }, (_, i) => `M${X} ${Y + i * 16}h${B}v${Math.min(H - i * 16, white).toFixed(1)}h${-B}z`).join("")}" fill="#fff"/><rect x="${X + 14}" y="${Y + 14}" width="${label}" height="60" fill="#fff"/>${line(X + 28, Y + 60, item.name, label - 26, 52, A)}<rect x="${X + 14}" y="${Y + H - z - 18}" width="${side}" height="${z + 4}" fill="#fff"/>${line(X + 28, Y + H - 30, item.value, side - 26, z, "Anton")}`;
+      }).join("")}`;
+    },
+  },
+  // An architect's plan drawn from the list of rooms.
+  "floor-plan": {
+    fonts: "Architects+Daughter",
+    draw: ({ big, kick, sub, rows, lock, aircon }, { W, grey, line, block, width }) => {
+      const F = "Architects Daughter", list = heat(rows).slice(0, W > 1000 ? 8 : 6), some = list.length, cells = plan(some ? list : [{ name: kick, value: big }], 46, 84, W - 92, 486, some > 6 ? 4 : 3), pencil = { extra: 'stroke="#000" stroke-width="1.6"' };
+      const facts = [["Doors", sub.replace(/^\d+ open: /, "")], lock && ["Front Door", lock], aircon && ["Aircon", aircon]].filter(Boolean), sum = `${big} average`, half = some ? width(sum, F, 52) / 2 + 24 : 0;
+      const shares = facts.map(([name, value], i) => Math.max(width(name, F, 44), i ? width(value, F, 50) : Math.min(W * 0.4, width(value, F, 50))) + 44), all = shares.reduce((a, b) => a + b, 0); let x0 = 46;
+      const doors = cells.map(({ x, y, w, h }, i) => {
+        const last = Math.abs(x + w - (W - 46)) < 2, bottom = Math.abs(y + h - 570) < 2, d = Math.min(64, h * 0.4), open = [];
+        if (!last) open.push(`<path d="M${x + w} ${y + h - d - 18}v${d}" stroke="#fff" stroke-width="20"/><path d="M${x + w} ${y + h - 18}h${-d}A${d} ${d} 0 0 1 ${x + w} ${y + h - 18 - d}" stroke="#000" stroke-width="4" fill="none"/>`);
+        if (!bottom) open.push(`<path d="M${x + 34} ${y + h}h${d}" stroke="#fff" stroke-width="20"/><path d="M${x + 34} ${y + h}v${d}" stroke="#000" stroke-width="0"/>`);
+        return open.join("");
+      }).join("");
+      return `<defs><pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="${grey(0.86)}" stroke-width="2"/></pattern></defs><rect width="${W}" height="702" fill="url(#grid)"/><path d="M46 24V60M${W - 46} 24V60M46 42H${W / 2 - half}M${W / 2 + half} 42H${W - 46}" stroke="#000" stroke-width="3"/>
+        ${some ? line(W / 2, 55, sum, W - 200, 52, F, { at: "middle", ...pencil }) : ""}<rect x="46" y="84" width="${W - 92}" height="486" fill="#fff"/>${cells.map(({ x, y, w, h }) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#000" stroke-width="10"/>`).join("")}${doors}<rect x="46" y="84" width="${W - 92}" height="486" fill="none" stroke="#000" stroke-width="18"/>
+        <path d="M${W - 210} 570h84" stroke="#fff" stroke-width="20"/><path d="M${W - 210} 570h84" stroke="#000" stroke-width="3"/>${cells.map(({ x, y, w, h, item }) => `<path d="M${x + w * 0.4} ${y}h${w * 0.3}" stroke="#fff" stroke-width="${Math.abs(y - 84) < 2 ? 9 : 0}"/>${line(x + 28, y + 62, item.name, w - 50, 54, F, pencil)}${line(x + 28, y + Math.min(h - 26, 62 + h * 0.46), item.value, w - 112, Math.min(150, h * 0.46), F, pencil)}`).join("")}
+        <rect x="46" y="589" width="${W - 92}" height="106" fill="#fff" stroke="#000" stroke-width="5"/>${facts.map(([name, value], i) => { const w = ((W - 92) * shares[i]) / all, x = x0; x0 += w; return `${i ? `<path d="M${x} 589V695" stroke="#000" stroke-width="4"/>` : ""}${line(x + 20, 631, name, w - 34, 44, F, { fill: grey(0.29) })}${line(x + 20, 678, value, w - 34, 50, F, pencil)}`; }).join("")}`;
+    },
+  },
+  // The house sketched in a diary, with a note about the doors.
+  diary: {
+    fonts: "JetBrains+Mono:wght@700&family=Barlow+Condensed:wght@700&family=Sedgwick+Ave",
+    draw: ({ big, kick, sub, rows, aircon, open }, { W, grey, line, block, width }) => {
+      const M = "700 JetBrains Mono", N = "Sedgwick Ave", list = heat(rows).slice(0, W > 1000 ? 8 : 6), names = (open || "").split("|").filter(Boolean), title = list.length ? `${kick} · ${big}` : kick, tape = Math.min(W * 0.6, width(title, M, 50) + 110), cells = plan(list.length ? list : [{ name: "", value: big }], 34, 150, W - 68, 420, list.length > 6 ? 4 : 3), stamp = aircon ? Math.min(W * 0.42, width(`Aircon ${aircon}`, M, 46) + 40) : 0;
+      const note = names.length > 2 ? `${names.length} things are open!` : names.length ? `${names.map((name) => name.toLowerCase()).join(" & ")} ${names.length > 1 ? "are" : "is"} open!` : /no data/i.test(big) ? "" : "all shut & cosy";
+      return `<defs><pattern id="tape" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${grey(0.86)}"/><path d="M0 0H10M0 0V10" stroke="${grey(0.57)}" stroke-width="4"/></pattern></defs>${Array.from({ length: Math.ceil(W / 40) }, (_, i) => `<path d="M${i * 40 + 20} 0V24" stroke="${grey(0.29)}" stroke-width="5"/><circle cx="${i * 40 + 20}" cy="28" r="7"/>`).join("")}
+        <g transform="rotate(-1.2 0 96)"><rect x="-20" y="54" width="${tape + 20}" height="80" fill="url(#tape)"/><rect x="34" y="62" width="${tape - 74}" height="64" fill="#fff"/>${line(52, 112, title, tape - 106, 50, M)}</g>
+        ${cells.map(({ x, y, w, h, item }, i) => { const wob = ((i * 7) % 5) - 2; return `<path d="M${x + 2} ${y - wob}L${x + w - 1} ${y + wob}L${x + w + wob} ${y + h - 1}L${x + wob} ${y + h + 1}z" fill="${item.k > 0.95 ? grey(0.86) : "#fff"}" stroke="#000" stroke-width="6" stroke-linejoin="round"/>${line(x + 20, y + 56, item.name, w - 38, width(item.name, M, 46) > w - 38 ? 58 : 46, width(item.name, M, 46) > w - 38 ? "700 Barlow Condensed" : M)}${line(x + 20, y + Math.min(h - 26, 60 + h * 0.47), item.value, w - 38, Math.min(170, h * 0.46), N)}`; }).join("")}
+        ${block(38, 586, note, W - 110 - stamp, 108, 74, N, { min: 50, lead: 1.06, align: "middle" })}${stamp ? `<g transform="rotate(-3 ${W - 34 - stamp / 2} 640)"><rect x="${W - 40 - stamp}" y="606" width="${stamp}" height="70" fill="none" stroke="#000" stroke-width="5"/><rect x="${W - 49 - stamp}" y="597" width="${stamp + 18}" height="88" fill="none" stroke="#000" stroke-width="4"/>${line(W - 40 - stamp / 2, 657, `Aircon ${aircon}`, stamp - 24, 46, M, { at: "middle" })}</g>` : ""}`;
+    },
+  },
+  // Split-flap temperatures under enamel signs.
+  "station-signs": {
+    fonts: "Inter+Tight:wght@700",
+    draw: ({ big, kick, sub, rows, lock, aircon }, { W, grey, line, block, width }) => {
+      const T = "700 Inter Tight", list = heat(rows).slice(0, W > 1000 ? 10 : 8), cells = list.length ? list : [{ name: kick, value: big }], foot = [aircon && `Aircon ${aircon}`, lock && `Front Door ${lock}`].filter(Boolean), down = cells.length > 3 ? 2 : 1, across = Math.ceil(cells.length / down), bottom = foot.length ? 616 : 690, w = (W - 56 - (across - 1) * 18) / across, h = (bottom - 140 - 14) / down;
+      const title = Math.min(W * 0.4, width("Rooms 24°", T, 60) + 50), pill = Math.min(W - title - 90, width(sub, T, 50) + 50);
+      return `<rect x="28" y="22" width="${title}" height="104" rx="8" fill="#fff" stroke="#000" stroke-width="6"/><rect x="28" y="22" width="${title}" height="22"/>${line(28 + title / 2, 104, list.length ? `Rooms ${big}` : "Rooms", title - 40, 60, T, { at: "middle" })}<rect x="${W - 28 - pill}" y="30" width="${pill}" height="96" rx="10"/>${block(W - 28 - pill / 2, 32, sub, pill - 36, 92, 50, T, { min: 44, lead: 1, align: "middle", at: "middle", fill: "#fff" })}
+        ${cells.map(({ name, value }, i) => { const x = 28 + (i % across) * (w + 18), y = 140 + Math.floor(i / across) * h, fy = y + 58, fh = h - 74, s = value.replace("°", w < 230 ? "" : "°"); return `${line(x, y + 44, name, w, 48, T)}<rect x="${x}" y="${fy}" width="${w}" height="${fh}" rx="12"/>${line(x + w / 2, fy + fh / 2 + Math.min(fh * 0.78, ((w - 34) * 100) / width(s, T)) * 0.36, s, w - 34, fh * 0.78, T, { at: "middle", fill: "#fff" })}<path d="M${x} ${fy + fh / 2}h${w}" stroke="#fff" stroke-width="4"/><rect x="${x - 1}" y="${fy + fh / 2 - 14}" width="8" height="28" fill="#fff"/><rect x="${x + w - 7}" y="${fy + fh / 2 - 14}" width="8" height="28" fill="#fff"/>`; }).join("")}
+        ${foot.length ? `<path d="M28 626H${W - 28}" stroke="#000" stroke-width="6"/>${line(28, 682, foot[0], W * 0.44, 50, T)}${line(W - 28, 682, foot[1], W * 0.5, 50, T, { at: "end" })}` : ""}`;
+    },
+  },
+  // The house from the front with its wall taken off, and the dog at home.
+  "pixel-scene": {
+    fonts: "Jersey+15",
+    draw: ({ big, kick, sub, rows, aircon }, { W, grey, line }) => {
+      const S = "Jersey 15", list = heat(rows).slice(0, W > 1000 ? 8 : 6), left = Math.round((W * 0.11) / 10) * 10, w = W - left * 2;
+      const pixels = (rows, x, y, z, colours) => `<g transform="translate(${x} ${y}) scale(${z})">${rows.map((row, j) => [...row].map((c, i) => (colours[c] ? `<rect x="${i}" y="${j}" width="1.02" height="1.02" fill="${colours[c]}"/>` : "")).join("")).join("")}</g>`;
+      const half = w / 2 + 24, roof = Array.from({ length: 15 }, (_, i) => { const inset = Math.round(((14 - i) * (half - 60)) / 14 / 10) * 10; return `<rect x="${W / 2 - half + inset}" y="${24 + i * 10}" width="${(half - inset) * 2}" height="10.5" fill="${grey(0.29)}"/>`; }).join("");
+      const tree = ["..###..", ".#ooo#.", "#ooooo#", "#ooooo#", ".#ooo#.", "..###..", "...#...", "...#..."], cells = plan(list.length ? list : [{ name: kick, value: big }], left, 174, w, 424, W > 1000 ? 4 : 3), last = cells.at(-1);
+      return `<defs><pattern id="air" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="${grey(0.57)}"/></pattern></defs><g shape-rendering="crispEdges"><rect width="${W}" height="330" fill="url(#air)"/>${pixels(["....#....", ".#.....#.", "...###...", "..#lll#..", "#.#lll#.#", "..#lll#..", "...###...", ".#.....#.", "....#...."], W - 100, 18, 9, { "#": "#000", l: grey(0.86) })}<rect x="${W / 2 + w * 0.28}" y="30" width="50" height="90"/>${roof}</g>
+        ${list.length ? line(W / 2, 154, big, 300, 150, S, { at: "middle", fill: "#fff" }) : ""}<g shape-rendering="crispEdges">${cells.map(({ x, y, w, h }) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#fff" stroke="#000" stroke-width="6"/>`).join("")}</g>${cells.map(({ x, y, w, h, item }) => `${line(x + 18, y + 48, item.name, w - 34, 54, S)}${line(x + 18, y + Math.min(h - 24, 50 + h * 0.42), item.value, w - 34, Math.min(130, h * 0.46), S)}`).join("")}
+        <g shape-rendering="crispEdges">${pixels(["..........#..#..", "..........####..", "#.........#w##..", ".#........######", ".##############.", "..############..", "..###########...", "..##.##..##.##..", "..#...#..#...#.."], last.x + last.w - 122, 598 - 54, 6, { "#": "#000", w: "#fff" })}${pixels(tree, 10, 598 - left * 1.0, left / 8, { "#": "#000", o: grey(0.57) })}${pixels(tree, W - left + 6, 598 - left * 0.8, left / 10, { "#": "#000", o: grey(0.57) })}<rect y="598" width="${W}" height="104" fill="${grey(0.14)}"/><rect y="598" width="${W}" height="9"/></g>
+        ${line(26, 674, sub, W * (aircon ? 0.6 : 0.94), 64, S, { fill: "#fff" })}${aircon ? line(W - 26, 674, `Aircon ${aircon}`, W * 0.34, 64, S, { at: "end", fill: "#fff" }) : ""}`;
+    },
+  },
+  // A house with a face, and the cat who lives there.
+  animals: {
+    fonts: "Fredoka:wght@700&family=Chewy",
+    draw: ({ big, sub, rows, open }, { W, line, block, width }) => {
+      const T = "700 Fredoka", top = warmest(rows), some = /\d/.test(big), names = (open || "").split("|").filter(Boolean), wide = W > 1000, x = (wide ? 720 : 590), room = W - x - 28, right = W - 28, at = { at: "end" }, degrees = parseFloat(big), look = degrees >= 28 ? 10 : degrees < 17 ? -10 : 0;
+      const eye = (x) => `<rect x="${x - 60}" y="350" width="120" height="120" rx="22" fill="#fff" stroke="#000" stroke-width="9"/><circle cx="${x + 6}" cy="416" r="31"/><circle cx="${x + 17}" cy="405" r="11" fill="#fff"/>`;
+      const cat = `<g transform="translate(${wide ? 510 : 450} 606)"><path d="M62 60C120 60 120 -10 92 -34" stroke="#fff" stroke-width="34" fill="none" stroke-linecap="round"/><path d="M62 60C120 60 120 -10 92 -34" stroke="#000" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M-62 76C-66 10 -44 -10 0 -10S66 10 62 76z" stroke="#fff" stroke-width="8"/><path d="M-60 -56L-58 -118L-18 -90zM60 -56L58 -118L18 -90z" stroke="#fff" stroke-width="8"/><ellipse cy="-46" rx="66" ry="56" stroke="#fff" stroke-width="8"/><path d="M-50 -60L-52 -104L-20 -86zM50 -60L52 -104L20 -86z"/>${face(0, -48, 0.82, names.length ? "happy" : "sleep", "#fff")}</g>`;
+      return `<g transform="translate(${wide ? 50 : 0} 0)"><path d="M36 300L300 60L564 300z" stroke="#000" stroke-width="8" stroke-linejoin="round"/><path d="M410 70h60v134l-60 -54z" stroke="#000" stroke-width="6" stroke-linejoin="round"/><path d="M440 44q-24 -18 0 -32" stroke="#000" stroke-width="9" fill="none" stroke-linecap="round"/><rect x="90" y="292" width="420" height="380" rx="20" fill="#fff" stroke="#000" stroke-width="9"/>${eye(200)}${eye(400)}<path d="M240 672V566a62 62 0 0 1 124 0V672z"/><circle cx="340" cy="616" r="8" fill="#fff"/><path d="M114 496l-9 15M134 496l-9 15M470 496l-9 15M490 496l-9 15" stroke="#000" stroke-width="6" stroke-linecap="round"/>${line(300, 270, big, some ? 240 : 300, 150, T, { at: "middle", fill: "#fff" })}</g>${cat}<path d="M20 682H${x}" stroke="#000" stroke-width="9" stroke-linecap="round"/>
+        ${some ? line(right, 170, degrees >= 28 ? "Phew, hot!" : degrees < 17 ? "Brr, chilly!" : "All cosy", room, wide ? 140 : 104, "Chewy", at) : ""}
+        ${names.length ? `${line(right, 262, degrees >= 17 && degrees < 28 ? "but the" : "and the", room, 66, T, at)}${block(right, 276, names.slice(0, 3).join(", ").replace(/, ([^,]*)$/, " & $1").toLowerCase(), room, 200, 100, T, { min: 50, lead: 1.02, align: "middle", ...at })}${line(right, 540, names.length > 1 ? "are open" : "is open", room, 88, T, at)}` : block(right, 230, sub, room, 260, 104, T, { min: 56, lead: 1.04, align: "middle", ...at })}${!top ? "" : width(`${top.name} ${top.value}`, T, 52) > room ? line(right, 612, top.name, room, 60, T, at) + line(right, 676, top.value, room, 66, T, at) : line(right, 668, `${top.name} ${top.value}`, room, 72, T, at)}`;
+    },
+  },
+};
+// Rooms with a reading; k runs from 0 (coolest) to 1 (warmest) over at least three degrees.
+const heat = (rows) => {
+  const list = rows.filter((row) => row.temp), all = list.map((row) => +row.temp), top = Math.max(...all), span = Math.max(3, top - Math.min(...all));
+  // Half by value and half by rank, so one hot room does not flatten the rest.
+  return list.map((row) => ({ ...row, k: (1 - (top - row.temp) / span + (top - row.temp < 0.05 ? 1 : 1 - all.filter((t) => t > row.temp).length / all.length)) / 2 }));
+};
+const warmest = (rows) => heat(rows).sort((a, b) => b.k - a.k)[0];
+const opened = (open) => (open || "").split("|").filter(Boolean).slice(0, 2).map((name) => ({ name, value: "Open", open: true }));
+// A made-up floor plan: rows of rooms, the earlier ones wider, filling the box.
+const plan = (items, x, y, w, h, across = w > 1100 ? 4 : 3) => {
+  const n = items.length, rows = n < 3 ? 1 : Math.max(2, Math.ceil(n / across)), out = []; let i = 0;
+  for (let r = 0; r < rows; r++) {
+    const count = Math.floor((n - i) / (rows - r)), line = items.slice(i, i + count), share = line.map((item, j) => (count === 1 ? 1 : 1 + (w / count < 330 ? 0.07 : 0.16) * ((j + r) % 2 ? -1 : 1))), all = share.reduce((a, b) => a + b, 0); let at = x;
+    line.forEach((item, j) => { const wide = (w * share[j]) / all; out.push({ item, x: at, y: y + (h * r) / rows, w: wide, h: h / rows }); at += wide; });
+    i += count;
+  }
+  return out;
+};
+// An isometric house of two rows of rooms on a small 1-bit canvas; ox, oy is its back corner and u its scale.
+const house = (w, h, ox, oy, u, back, front) => {
+  const tone = new Float32Array(w * h).fill(1), across = back.length, wide = across * 8, high = 7.2, P = (x, y, z = 0) => [ox + (x - y) * u * 2, oy + (x + y) * u - z * u];
+  const poly = (points, fill) => {
+    const ys = points.map((p) => p[1]);
+    for (let y = Math.max(0, Math.floor(Math.min(...ys))); y <= Math.min(h - 1, Math.ceil(Math.max(...ys))); y++) {
+      const cuts = [], v = y + 0.5;
+      points.forEach((a, i) => { const b = points[(i + 1) % points.length]; if (a[1] <= v !== b[1] <= v) cuts.push(a[0] + ((v - a[1]) * (b[0] - a[0])) / (b[1] - a[1])); });
+      cuts.sort((a, b) => a - b);
+      for (let i = 0; i + 1 < cuts.length; i += 2) for (let x = Math.max(0, Math.round(cuts[i])); x < Math.min(w, Math.round(cuts[i + 1])); x++) tone[y * w + x] = typeof fill === "function" ? fill(x, y) : fill;
+    }
+  };
+  const stroke = (points, v = 0) => points.forEach((a, i) => { const b = points[(i + 1) % points.length], n = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), 1)); for (let k = 0; k <= n; k++) { const x = Math.round(a[0] + ((b[0] - a[0]) * k) / n), y = Math.round(a[1] + ((b[1] - a[1]) * k) / n); if (x >= 0 && x < w && y >= 0 && y < h) tone[y * w + x] = v; } });
+  const side = (points, fill, edge = 0) => { poly(points, fill); stroke(points, edge); };
+  const box = (x, y, a, b, c, z = 0, top = 1, left = 0.55, right = 0.15) => {
+    side([P(x, y + b, z), P(x + a, y + b, z), P(x + a, y + b, z + c), P(x, y + b, z + c)], left); side([P(x + a, y + b, z), P(x + a, y, z), P(x + a, y, z + c), P(x + a, y + b, z + c)], right); side([P(x, y, z + c), P(x + a, y, z + c), P(x + a, y + b, z + c), P(x, y + b, z + c)], top);
+  };
+  const wallX = (x, a, b, c, v = 0.35) => { side([P(x, a), P(x, b), P(x, b, c), P(x, a, c)], v); poly([P(x, a, c), P(x + 0.6, a, c), P(x + 0.6, b, c), P(x, b, c)], 0); };
+  const wallY = (y, a, b, c, v = 0.78) => { side([P(a, y), P(b, y), P(b, y, c), P(a, y, c)], v); poly([P(a, y, c), P(b, y, c), P(b, y + 0.6, c), P(a, y + 0.6, c)], 0); };
+  const floors = [(x) => (x % 1.6 < 0.2 ? 0 : 0.9), (x, y) => ((Math.floor(x) + Math.floor(y)) % 2 ? 1 : 0), () => 0.88, (x, y) => (y % 1.6 < 0.2 ? 0 : 0.82), (x, y) => (x % 2 < 0.24 || y % 2 < 0.24 ? 0 : 1)];
+  const plant = (x, y) => { box(x, y, 1.3, 1.3, 1.3, 0, 0, 0.3); const [a, b] = P(x + 0.6, y + 0.6, 1.3); for (let i = 0; i < 9; i++) stroke([[a, b], [a + 3 * u * Math.cos((i * Math.PI) / 8), b - 1.4 * u - 4.2 * u * Math.sin((i * Math.PI) / 8)]]); };
+  const rug = (x, y, a, b) => { side([P(x, y), P(x + a, y), P(x + a, y + b), P(x, y + b)], 1); side([P(x + 0.4, y + 0.4), P(x + a - 0.4, y + 0.4), P(x + a - 0.4, y + b - 0.4), P(x + 0.4, y + b - 0.4)], 0.35); };
+  // Furniture by the kind of room: a floor and what stands on it.
+  const kinds = [
+    [/bath|ensuite|toilet|powder/i, 4, (x, y) => { box(x + 1, y + 1, 5.4, 2.8, 1.7, 0, 1); side([P(x + 1.5, y + 1.5, 1.7), P(x + 5.9, y + 1.5, 1.7), P(x + 5.9, y + 3.3, 1.7), P(x + 1.5, y + 3.3, 1.7)], 0.35); box(x + 5.4, y + 5, 1.7, 1.8, 2.3); }],
+    [/bed|guest|spare|nursery|kid/i, 0, (x, y) => { box(x + 1, y + 1.2, 4.6, 4.8, 1.6); box(x + 1.2, y + 1.4, 1.2, 4.4, 0.7, 1.6); box(x + 2.9, y + 1.2, 2.7, 4.8, 0.3, 1.6, 0.5, 0.3, 0.05); }],
+    [/kitchen|pantry/i, 1, (x, y) => { box(x + 1, y + 1, 6, 1.5, 2.6); box(x + 1.5, y + 1.2, 1.3, 1, 0.3, 2.6, 0, 0, 0); box(x + 5.3, y + 1, 1.7, 1.7, 4, 0, 1, 0.9, 0.4); box(x + 3, y + 4.6, 2.6, 2, 1.7); }],
+    [/study|office|desk/i, 2, (x, y) => { box(x + 1.4, y + 1, 5, 2, 2.3, 0, 0.9); box(x + 2.8, y + 1.2, 1.8, 0.5, 2, 2.3, 0, 1, 0); box(x + 3, y + 4.2, 1.6, 1.6, 1.4, 0, 0.3); }],
+    [/living|lounge|family|media|tv/i, 0, (x, y) => { rug(x + 3, y + 1.4, 4.4, 5); box(x + 0.9, y + 1.2, 1.8, 5.6, 1.3, 0, 0.6); box(x + 0.9, y + 1.2, 0.7, 5.6, 2.6, 0, 0.75); box(x + 4.2, y + 3.2, 1.6, 1.8, 1); }],
+    [/dining/i, 3, (x, y) => { box(x + 2.4, y + 2, 3, 4, 1.9); for (const [a, b] of [[1, 2.4], [1, 4.4], [5.9, 2.4], [5.9, 4.4]]) box(x + a, y + b, 1.1, 1.1, 1.2, 0, 0.4); }],
+    [/laundry/i, 4, (x, y) => { box(x + 1, y + 1, 2.2, 2, 2.8, 0, 1, 0.95, 0.3); const [a, b] = P(x + 2.1, y + 3, 1.3); for (let r = 0; r < 1.7 * u; r += 0.5) for (let t = 0; t < 6.3; t += 0.2) { const i = Math.round(b + r * 0.9 * Math.sin(t)) * w + Math.round(a + r * Math.cos(t)); tone[i] = 0; } box(x + 3.6, y + 1, 2.2, 2, 2.8); box(x + 4.6, y + 5, 1.8, 1.4, 1.2, 0, 0.35); }],
+    [/garage|shed|workshop/i, 2, (x, y) => { box(x + 1.4, y + 1.8, 5.2, 3.2, 1.3, 0.4, 0.9, 0.55, 0.2); box(x + 2.4, y + 2.1, 2.8, 2.6, 1.1, 1.7, 1, 0, 0); }],
+    [/balcony|patio|garden|deck|outside|outdoor/i, 3, (x, y) => { plant(x + 1, y + 1.4); plant(x + 5.4, y + 1.2); box(x + 2.4, y + 4.4, 3.4, 1.4, 1.1); }],
+    [/./, 2, (x, y) => { rug(x + 1.8, y + 2.2, 4.8, 3.8); box(x + 1, y + 0.9, 2.4, 0.9, 4.4, 0, 0.8); plant(x + 5.8, y + 1); }],
+  ];
+  const all = [[-0.6, -0.6], [wide + 0.6, -0.6], [wide + 0.6, 16.6], [-0.6, 16.6]];
+  poly(all.map(([x, y]) => P(x, y, -2)), 0); box(-0.5, -0.5, wide + 1, 17, 2, -2, 1, 0.4, 0.1);
+  wallX(0, 0, 16, high); wallY(0, 0, wide, high);
+  [back, front].forEach((row, r) => {
+    row.forEach((item, i) => { const kind = kinds.find(([test]) => test.test(item.name)), floor = floors[kind[1]]; poly([P(i * 8, r * 8), P(i * 8 + 8, r * 8), P(i * 8 + 8, r * 8 + 8), P(i * 8, r * 8 + 8)], (px, py) => { const a = (px - ox) / (2 * u), b = (py - oy) / u; return floor((a + b) / 2 + 40, (b - a) / 2 + 40); }); });
+    if (r) row.forEach((item, i) => { wallY(8, i * 8, i * 8 + 2.6, 1.7); wallY(8, i * 8 + 5.4, i * 8 + 8, 1.7); });
+    else row.forEach((item, i) => { const x = i * 8 + 3; side([P(x, 0, 2.6), P(x + 3, 0, 2.6), P(x + 3, 0, 5.9), P(x, 0, 5.9)], 0, 1); stroke([P(x + 1.5, 0, 2.6), P(x + 1.5, 0, 5.9)], 1); });
+    row.forEach((item, i) => { if (i) { wallX(i * 8, r * 8, r * 8 + 3, 1.7); wallX(i * 8, r * 8 + 6, r * 8 + 8, 1.7); } kinds.find(([test]) => test.test(item.name))[2](i * 8, r * 8); });
+  });
+  const [dx, dy] = P(across < 3 ? wide - 2 : 5.6, 14.6).map(Math.round), dog = ["       # #  ", "#      #### ", "#      #.###", " #     #### ", " ########## ", "  ######### ", "  ########  ", "  # #  # #  ", "  # #  # #  "];
+  const mark = (i, j, v) => { const x = dx - 12 + i, y = dy - 16 + j; if (x >= 0 && x < w && y >= 0 && y < h) tone[y * w + x] = v; };
+  for (const grow of [3, 0]) dog.forEach((row, j) => [...row].forEach((c, i) => { if (c !== " ") for (let b = -grow; b < 2 + grow; b++) for (let a = -grow; a < 2 + grow; a++) mark(i * 2 + a, j * 2 + b, grow || c === "." ? 1 : 0); }));
+  const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h }), ctx = canvas.getContext("2d"), image = ctx.createImageData(w, h), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  tone.forEach((v, i) => { image.data.fill(v > (B[(((i / w) | 0) % 4) * 4 + ((i % w) % 4)] + 0.5) / 16 ? 255 : 0, i * 4, i * 4 + 3); image.data[i * 4 + 3] = 255; });
+  ctx.putImageData(image, 0, 0);
+  return { href: canvas.toDataURL(), spot: (i, r) => P(i * 8 + 4.4, r * 8 + 4.4, 1) };
+};
+// A face about 130 wide: happy, joy, sad or sleep.
+const face = (x, y, s, mood, ink = "#000") => {
+  const paper = ink === "#000" ? "#fff" : "#000", stroke = (d, w = 6) => `<path d="${d}" stroke="${ink}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`, eye = (x) => `<circle cx="${x}" cy="-2" r="12" fill="${ink}"/><circle cx="${x + 4}" cy="-6" r="4.5" fill="${paper}"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})">${mood === "sleep" ? stroke("M-46 -4q12 14 24 0M22 -4q12 14 24 0") : mood === "joy" ? stroke("M-46 2q12 -16 24 0M22 2q12 -16 24 0", 7) : eye(-34) + eye(34)}${mood === "sad" ? stroke("M-12 24q12 -14 24 0") : mood === "joy" ? `<path d="M-16 12H16Q14 34 0 34T-16 12z" fill="${ink}"/>` : stroke("M-14 14q7 12 14 0q7 12 14 0")}${mood === "sad" ? "" : stroke("M-62 14l-8 10M-50 14l-8 10M50 14l-8 10M62 14l-8 10", 4)}</g>`;
+};
+</script>

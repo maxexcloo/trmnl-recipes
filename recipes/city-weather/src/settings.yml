@@ -26,6 +26,13 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Day & Night: day-and-night
+      - Two Skylines: two-skylines
+      - Two Halves: glance
+      - Passport Stamps: passport-stamps
+      - Cute Animals: animals
     default: line
   - keyname: location
     name: Location

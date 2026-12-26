@@ -25,4 +25,9 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Field Notes: field-notes
+      - Card & Number: card-number
+      - Trading Card: trading-card
     default: edit

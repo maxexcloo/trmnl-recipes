@@ -1,8 +1,63 @@
 {% assign breed = IDX_0.data[0].attributes %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="dogs">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="dogs" data-country="{{ breed.origin.country | escape }}" data-weight="{% if breed.male_weight.max %}{{ breed.female_weight.min | default: breed.male_weight.min }}–{{ breed.male_weight.max }} kg{% endif %}" data-traits="{{ breed.traits.temperament | slice: 0, 3 | join: ', ' | capitalize | escape }}">
   <img data-src="{{ breed.images[0].large | default: breed.images[0].url | escape }}" data-photo>
   <div class="cap">
     <h1 class="ttl">{{ breed.name | escape }}</h1>
     <p class="sub">{% if breed.origin.country %}{{ breed.origin.country | escape }}{% endif %}{% if breed.male_weight.max %}{% if breed.origin.country %}, {% endif %}{{ breed.female_weight.min | default: breed.male_weight.min }}–{{ breed.male_weight.max }} kg{% endif %}</p>
   </div>
 </main>
+<script>
+window.designs = {
+  // The dog as large as it goes, over or beside a black panel.
+  "big-photo": {
+    fonts: "Archivo+Black&family=Archivo:wght@800&family=Anton",
+    draw: ({ photo, title, weight = "" }, { W, photo: print, line, block, width }) => {
+      if (!photo) return;
+      // Above or beside the black panel, whichever shows more; edges trim only to fill the space.
+      const a = photo.width / photo.height, place = (w, h) => (Math.max((a * h) / w, w / h / a) < 1.18 ? [w, h] : [Math.min(w, h * a), Math.min(h, w / a)]);
+      const white = { fill: "#fff" }, name = title, fact = weight, widest = (s, font) => Math.max(...s.split(" ").map((word) => width(word, font, 48) + 58));
+      const tight = (s, font) => Math.min(widest(s, font), widest(s, "Anton")), panel = Math.max(300, tight(name, "Archivo Black"), tight(fact, "800 Archivo"));
+      const above = place(W, 580), beside = place(W - panel, 702), side = beside[0] * beside[1] > above[0] * above[1], [w, h] = side ? beside : above;
+      // Long words take the narrow face.
+      const T = (side ? widest(name, "Archivo Black") > W - w : width(name, "Archivo Black", 58) > W - 60) ? "Anton" : "Archivo Black", S = side && widest(fact, "800 Archivo") > W - w ? "Anton" : "800 Archivo";
+      const shot = `<rect width="${W}" height="702"/>${print(photo, side ? 0 : (W - w) / 2, side ? (702 - h) / 2 : 0, w, h)}`, room = W - w - 56, size = Math.min(84, Math.max(50, (100 * room) / (width(fact, S) || 1)));
+      if (side) return `${shot}${block(w + 28, 34, name, room, 420, 130, T, { ...white, lead: 1.02 })}${block(w + 28, 466, fact, room + 1, 202, size, S, { ...white, lead: 1.06, align: "bottom" })}`;
+      if (h < 460) return `${shot}${block(30, h + 24, name, W - 60, 550 - h, 150, T, { ...white, lead: 1.02, align: "middle" })}${line(30, 668, fact, W - 60, 72, S, white)}`;
+      const mid = (702 + h) / 2, z = Math.min(100, (100 * (W - (fact ? 100 : 60))) / (width(name, T) + width(fact, S) * 0.85));
+      if (!fact || z >= 58) return `${shot}${line(30, mid + z * 0.35, name, W - 60, z, T, white)}${line(W - 30, mid + z * 0.35, fact, W, z * 0.85, S, { at: "end", ...white })}`;
+      return `${shot}${line(30, mid - 4, name, W - 60, 60, T, white)}${line(30, mid + 48, fact, W - 60, 46, S, white)}`;
+    },
+  },
+  // A prize rosette with the dog in the middle.
+  "best-in-show": {
+    fonts: "Alfa+Slab+One&family=Literata:wght@600",
+    draw: ({ photo, title, country, weight = "" }, { W, photo: print, block, width }) => {
+      if (!photo) return;
+      const T = "Alfa Slab One", cx = 290, cy = 288, r = 212, a = photo.width / photo.height, [w, h] = a > 1 ? [2 * r * a, 2 * r] : [2 * r, (2 * r) / a];
+      const at = (radius, turn) => `${(cx + radius * Math.cos(turn)).toFixed(1)} ${(cy + radius * Math.sin(turn)).toFixed(1)}`, turns = [...Array(22)].map((_, i) => (i * Math.PI) / 11);
+      const x = 600, room = W - x - 36, best = Math.min(230, (100 * room) / width("BEST", T)), show = Math.min(150, (100 * room) / width("IN SHOW", T)), y1 = 40 + best * 0.72, y2 = y1 + 30 + show * 0.72;
+      const facts = [country && `From ${country}`, weight].filter(Boolean);
+      return `<path transform="translate(-10)" d="M190 440L126 694L206 646L262 700L306 470zM410 440L474 694L394 646L338 700L294 470z"/><path transform="translate(-10)" d="M196 560L170 660M404 560L430 660" stroke="#fff" stroke-width="7"/>
+        ${turns.map((t) => { const [px, py] = at(243, t).split(" "); return `<circle cx="${px}" cy="${py}" r="36" fill="#fff" stroke="#000" stroke-width="9"/>`; }).join("")}<circle cx="${cx}" cy="${cy}" r="246"/>
+        <path d="${turns.map((t) => `M${at(222, t)}L${at(238, t)}`).join("")}" stroke="#fff" stroke-width="6"/><clipPath id="round"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath><g clip-path="url(#round)">${print(photo, cx - w / 2, cy - r - (h - 2 * r) * 0.25, w, h)}</g>
+        <g>${block(x, y1 - best * 0.85, "BEST", room + 9, best, best, T, { lead: 1 })}${block(x, y2 - show * 0.85, "IN SHOW", room + 9, show, show, T, { lead: 1 })}</g><path d="M${x} ${y2 + 28}H${W - 36}" stroke="#000" stroke-width="9"/>
+        ${block(x, y2 + 50, title, room, 420 - y2 + 40, 120, "600 Literata", { lead: 1.05, align: "middle" })}${block(x, 516, facts.join("\n"), room + 1, 160, Math.min(72, Math.max(44, ...facts.map((fact) => (100 * room) / width(fact, "600 Literata")).sort((p, q) => p - q).slice(0, 1))), "600 Literata", { min: 44, align: "bottom", lead: 1.1 })}`;
+    },
+  },
+  // A framed print on grey card, captioned like a catalogue plate.
+  "mounted-print": {
+    fonts: "DM+Serif+Display&family=Literata:wght@600",
+    draw: ({ photo, title, country = "", traits = "" }, { W, grey, photo: print, line, block, width }) => {
+      if (!photo) return;
+      const T = "DM Serif Display", S = "600 Literata", a = photo.width / photo.height, fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; };
+      const need = Math.max(...title.split(/\s+/).map((word) => width(word, T, 48)));
+      const under = fit(W - 88, 484), beside = fit(W - Math.max(440, need + 134), 614), side = beside[0] * beside[1] > under[0] * under[1], [w, h] = side ? beside : under, x = side ? 44 : (W - w) / 2, y = side ? (702 - h) / 2 : 32;
+      const mount = `<rect width="${W}" height="702" fill="${grey(0.8)}"/><rect x="${x - 4}" y="${y - 4}" width="${w + 34}" height="${h + 34}" fill="${grey(0.5)}"/><rect x="${x - 18}" y="${y - 18}" width="${w + 36}" height="${h + 36}" fill="#fff"/>${print(photo, x, y, w, h)}`;
+      const left = x + w + 54, room = W - left - 34;
+      if (side) return `${mount}${block(left, y - 10, title, room, h * 0.46, 130, T, { lead: 1 })}<path d="M${left} ${y + h * 0.5}h${Math.min(room, 160)}" stroke="#000" stroke-width="5"/>${block(left, y + h * 0.54, [country, traits].filter(Boolean).join("\n"), room, h * 0.46, 66, S, { align: "bottom", fill: grey(0.15) })}`;
+      const place = country && Math.min(W * 0.36, width(country, S, 64));
+      return `${mount}${line(40, 614, title, W - 80 - (place ? place + 40 : 0), 100, T)}${line(W - 40, 614, country, place + 2, 64, S, { at: "end", fill: grey(0.15) })}${line(40, 678, traits, W - 80, 56, S, { fill: grey(0.15) })}`;
+    },
+  },
+};
+</script>

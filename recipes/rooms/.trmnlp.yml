@@ -6,7 +6,7 @@ custom_fields:
     Living Room, sensor.living_room_temperature
   openings: |-
     Back Door, binary_sensor.back_door
-    Bedroom, binary_sensor.bedroom_window_contact
+    Kitchen, binary_sensor.kitchen_window
   front_door_lock: lock.front_door
   front_door_sensor: binary_sensor.front_door
   climate: climate.living_room
@@ -24,7 +24,7 @@ variables:
     entity_id: binary_sensor.back_door
     state: "on"
   IDX_4:
-    entity_id: binary_sensor.bedroom_window_contact
+    entity_id: binary_sensor.kitchen_window
     state: "off"
   IDX_5:
     entity_id: lock.front_door

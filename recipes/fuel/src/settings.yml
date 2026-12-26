@@ -26,6 +26,15 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Best Price: glance
+      - Slot Machine: slot-machine
+      - Pressed Paper: pressed-paper
+      - Night Servo: night-servo
+      - Matchbox Label: matchbox-label
+      - Price Board: price-board
+      - Cute Animals: animals
     default: edit
   - keyname: location
     name: Location

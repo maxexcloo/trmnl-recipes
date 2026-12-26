@@ -15,3 +15,56 @@
     <p class="sub">{{ year }}</p>
   </div>
 </main>
+<script>
+window.designs = {
+  // One frame of the reel, the next and the last just in sight.
+  "film-strip": {
+    fonts: "Barlow+Condensed:wght@700",
+    draw: ({ photo, title, sub }, { W, photo: print, line, width }) => {
+      if (!photo) return;
+      const T = "700 Barlow Condensed", a = photo.width / photo.height, h = Math.min(496, (W - 110) / a), w = h * a, x = (W - w) / 2, y = 76 + (496 - h) / 2, n = Math.ceil(W / 62), year = width(sub, T, 84);
+      const holes = [16, 640].map((top) => [...Array(n)].map((_, i) => `<rect x="${(i + 0.5) * (W / n) - 19}" y="${top}" width="38" height="46" rx="9" fill="#fff"/>`).join("")).join("");
+      const beside = [-1, 1].map((d) => print(photo, x + d * (w + 22), y, w, h)).join("");
+      return `<rect width="${W}" height="702"/>${beside}${print(photo, x, y, w, h)}${holes}${line(x + 4, 628, title, w - year - 50, 72, T, { fill: "#fff" })}${line(x + w - 4, 628, sub, year, 72, T, { at: "end", fill: "#fff" })}`;
+    },
+  },
+  // The scene as large as it goes, over or beside a black panel.
+  "full-frame": {
+    fonts: "Archivo+Black&family=Archivo:wght@800&family=Anton",
+    draw: ({ photo, title, sub }, { W, photo: print, line, block, width }) => {
+      if (!photo) return;
+      // Above or beside the black panel, whichever shows more; edges trim only to fill the space.
+      const a = photo.width / photo.height, place = (w, h) => (Math.max((a * h) / w, w / h / a) < 1.18 ? [w, h] : [Math.min(w, h * a), Math.min(h, w / a)]);
+      const white = { fill: "#fff" }, name = title, fact = sub, widest = (s, font) => Math.max(...s.split(" ").map((word) => width(word, font, 48) + 58));
+      const tight = (s, font) => Math.min(widest(s, font), widest(s, "Anton")), panel = Math.max(300, tight(name, "Archivo Black"), tight(fact, "800 Archivo"));
+      const above = place(W, 580), beside = place(W - panel, 702), side = beside[0] * beside[1] > above[0] * above[1], [w, h] = side ? beside : above;
+      // Long words take the narrow face.
+      const T = (side ? widest(name, "Archivo Black") > W - w : width(name, "Archivo Black", 58) > W - 60) ? "Anton" : "Archivo Black", S = side && widest(fact, "800 Archivo") > W - w ? "Anton" : "800 Archivo";
+      const shot = `<rect width="${W}" height="702"/>${print(photo, side ? 0 : (W - w) / 2, side ? (702 - h) / 2 : 0, w, h)}`, room = W - w - 56, size = Math.min(84, Math.max(50, (100 * room) / (width(fact, S) || 1)));
+      if (side) return `${shot}${block(w + 28, 34, name, room, 420, 130, T, { ...white, lead: 1.02 })}${block(w + 28, 466, fact, room + 1, 202, size, S, { ...white, lead: 1.06, align: "bottom" })}`;
+      if (h < 460) return `${shot}${block(30, h + 24, name, W - 60, 550 - h, 150, T, { ...white, lead: 1.02, align: "middle" })}${line(30, 668, fact, W - 60, 72, S, white)}`;
+      const mid = (702 + h) / 2, z = Math.min(100, (100 * (W - (fact ? 100 : 60))) / (width(name, T) + width(fact, S) * 0.85));
+      if (!fact || z >= 58) return `${shot}${line(30, mid + z * 0.35, name, W - 60, z, T, white)}${line(W - 30, mid + z * 0.35, fact, W, z * 0.85, S, { at: "end", ...white })}`;
+      return `${shot}${line(30, mid - 4, name, W - 60, 60, T, white)}${line(30, mid + 48, fact, W - 60, 46, S, white)}`;
+    },
+  },
+  // A picture book, its illustration fading into the page.
+  storybook: {
+    fonts: "Literata:ital,wght@0,600;1,600",
+    draw: ({ photo, title, sub }, { W, levels, grey, shade, line, block, width }) => {
+      if (!photo) return;
+      const T = "600 Literata", I = "italic 600 Literata", a = photo.width / photo.height, fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; }, pale = Math.round(0.8 * (levels - 1)) / (levels - 1);
+      const under = fit(W - 16, 536), beside = fit(W - 400, 670), side = beside[0] * beside[1] > under[0] * under[1], [w, h] = side ? beside : under, x = side ? 14 : (W - w) / 2, y = side ? (702 - h) / 2 : 4;
+      const small = document.createElement("canvas"), ctx = small.getContext("2d"), cols = Math.round(w * 2), rows = Math.round(h * 2);
+      Object.assign(small, { width: cols, height: rows });
+      ctx.drawImage(photo, 0, 0, cols, rows);
+      const { data } = ctx.getImageData(0, 0, cols, rows), edge = (u, v) => Math.max(0, Math.min(1, (1 - (Math.abs(u) ** 5 + Math.abs(v) ** 5) ** 0.2) / 0.17));
+      const scene = shade(x, y, w, h, (px, py) => { const i = 4 * (Math.min(rows - 1, Math.floor(py * 2)) * cols + Math.min(cols - 1, Math.floor(px * 2))), f = edge((2 * px) / w - 1, (2 * py) / h - 1); return pale + (((data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11) / 255) ** 0.85 - pale) * f * f * (3 - 2 * f); });
+      const page = `<rect width="${W}" height="702" fill="${grey(0.8)}"/>${scene}`;
+      if (!side) return `${page}${line(W / 2, 612, "Once upon a time…", W - 80, 82, I, { at: "middle" })}${line(W / 2, 682, width(`${title}, ${sub}`, T, 46) < W - 80 && sub ? `${title}, ${sub}` : title, W - 80, 60, T, { at: "middle" })}`;
+      const left = x + w + 50, room = W - left - 40;
+      return `${page}${block(left, 90, "Once upon a time…", room, 270, 110, I, { lead: 1.05, align: "bottom" })}<path d="M${left} 392h${room * 0.4}m24 -14l14 14l-14 14l-14 -14z" stroke="#000" stroke-width="5"/>${block(left, 424, [title, sub].filter(Boolean).join("\n"), room, 220, 66, T)}`;
+    },
+  },
+};
+</script>

@@ -26,6 +26,19 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Take an Umbrella: glance
+      - Fish Tank: fish-tank
+      - Rain on the Bridge: rain-on-the-bridge
+      - Umbrella: umbrella
+      - Rain Lines: rain-lines
+      - Harbour in the Rain: harbour-in-the-rain
+      - Front Page: front-page
+      - Diary: diary
+      - Station Signs: station-signs
+      - Pixel Scene: pixel-scene
+      - Cute Animals: animals
     default: line
   - keyname: location
     name: Location

@@ -5,3 +5,57 @@
     <p class="sub">{{ artist | escape }}</p>
   </div>
 </main>
+<script>
+window.designs = {
+  // Framed and glazed on a pale wall, its shadow falling to the right.
+  framed: {
+    fonts: "Josefin+Sans:wght@700&family=Josefin+Sans:wght@600",
+    draw: ({ photo, title, sub }, { W, levels, grey, shade, photo: print, line, block, width }) => {
+      if (!photo) return;
+      const T = "700 Josefin Sans", S = "600 Josefin Sans", a = photo.width / photo.height, fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; }, rim = 52;
+      const need = Math.max(...title.split(/\s+/).map((word) => width(word, T, 48)));
+      const under = fit(W - 170, 446), beside = fit(W - Math.max(470, need + 230), 562), side = beside[0] * beside[1] > under[0] * under[1], [w, h] = side ? beside : under, x = side ? 40 + rim : (W - w) / 2, y = side ? (690 - h) / 2 : 20 + rim;
+      const pale = Math.round(0.8 * (levels - 1)) / (levels - 1), fw = w + 2 * rim, fh = h + 2 * rim;
+      const shadow = shade(x - rim, y - rim, fw + 70, fh + 70, (px, py) => { const d = Math.hypot(Math.max(0, px - fw - 14, 34 - px), Math.max(0, py - fh - 14, 40 - py)) / 44; return pale * (0.35 + 0.65 * Math.min(1, d) ** 0.8); });
+      const frame = `<rect width="${W}" height="702" fill="${grey(0.8)}"/>${shadow}<rect x="${x - rim}" y="${y - rim}" width="${fw}" height="${fh}"/><rect x="${x - 34}" y="${y - 34}" width="${w + 68}" height="${h + 68}" fill="#fff"/><rect x="${x - 10}" y="${y - 10}" width="${w + 20}" height="${h + 20}" fill="none" stroke="${grey(0.6)}" stroke-width="4"/>${print(photo, x, y, w, h)}`, left = x + w + rim + 54, room = W - left - 30;
+      if (side) return `${frame}${block(left, y - rim, title, room, fh * 0.6, 100, T, { lead: 1.05 })}${block(left, y - rim + fh * 0.64, sub.replace(/, (?=[^,]*$)/, "\n"), room, fh * 0.36, 62, S, { align: "bottom" })}`;
+      return `${frame}${line(W / 2, 646, title, W - 60, sub ? 72 : 84, T, { at: "middle" })}${line(W / 2, 692, sub, W - 60, 46, S, { at: "middle" })}`;
+    },
+  },
+  // The picture whole, its title on a black block.
+  "title-block": {
+    fonts: "Archivo+Black&family=Archivo:wght@800&family=Anton",
+    draw: ({ photo, title, sub }, { W, photo: print, line, block, width }) => {
+      if (!photo) return;
+      // Above or beside the black panel, whichever shows more; edges trim only to fill the space.
+      const a = photo.width / photo.height, place = (w, h) => (Math.max((a * h) / w, w / h / a) < 1.04 ? [w, h] : [Math.min(w, h * a), Math.min(h, w / a)]);
+      const white = { fill: "#fff" }, name = title, fact = sub, widest = (s, font) => Math.max(...s.split(" ").map((word) => width(word, font, 48) + 58));
+      const tight = (s, font) => Math.min(widest(s, font), widest(s, "Anton")), panel = Math.max(300, tight(name, "Archivo Black"), tight(fact, "800 Archivo"));
+      const above = place(W, 580), beside = place(W - panel, 702), side = beside[0] * beside[1] > above[0] * above[1], [w, h] = side ? beside : above;
+      // Long words take the narrow face.
+      const T = (side ? widest(name, "Archivo Black") > W - w : width(name, "Archivo Black", 58) > W - 60) ? "Anton" : "Archivo Black", S = side && widest(fact, "800 Archivo") > W - w ? "Anton" : "800 Archivo";
+      const shot = `<rect width="${W}" height="702"/>${print(photo, side ? 0 : (W - w) / 2, side ? (702 - h) / 2 : 0, w, h)}`, room = W - w - 56, size = Math.min(84, Math.max(50, (100 * room) / (width(fact, S) || 1)));
+      if (side) return `${shot}${block(w + 28, 34, name, room, 420, 130, T, { ...white, lead: 1.02 })}${block(w + 28, 466, fact, room + 1, 202, size, S, { ...white, lead: 1.06, align: "bottom" })}`;
+      if (h < 460) return `${shot}${block(30, h + 24, name, W - 60, 550 - h, 150, T, { ...white, lead: 1.02, align: "middle" })}${line(30, 668, fact, W - 60, 72, S, white)}`;
+      const mid = (702 + h) / 2, z = Math.min(100, (100 * (W - (fact ? 100 : 60))) / (width(name, T) + width(fact, S) * 0.85));
+      if (!fact || z >= 58) return `${shot}${line(30, mid + z * 0.35, name, W - 60, z, T, white)}${line(W - 30, mid + z * 0.35, fact, W, z * 0.85, S, { at: "end", ...white })}`;
+      return `${shot}${line(30, mid - 4, name, W - 60, 60, T, white)}${line(30, mid + 48, fact, W - 60, 46, S, white)}`;
+    },
+  },
+  // The museum's own poster, pasted up crooked.
+  "exhibition-poster": {
+    fonts: "Anton&family=Archivo+Black",
+    draw: ({ photo, title, sub }, { W, photo: print, line, block, width }) => {
+      if (!photo) return;
+      const T = "Anton", S = "Archivo Black", white = { fill: "#fff" }, a = photo.width / photo.height, fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; };
+      // Tilted corners reach further, so the whole picture is kept a little inside the page.
+      const under = fit(W - 370, 446), beside = fit(W - 480, 580), side = beside[0] * beside[1] > under[0] * under[1], [w, h] = side ? beside : under, x = 48, y = side ? (702 - h) / 2 : 660 - h - (446 - h) * 0.4, left = x + w + 50, room = W - left - 26;
+      const picture = `<rect x="${x - 14}" y="${y - 14}" width="${w + 28}" height="${h + 28}" fill="#fff"/>${print(photo, x, y, w, h)}`, turn = (s) => `<rect width="${W}" height="702"/><g transform="rotate(-5 ${W / 2} 351)">${s}</g>`;
+      const big = (s, px, py, pw, z) => line(px, py, s, pw, z, T, white);
+      if (side) { const one = room > 480, z = Math.min(200, (100 * room) / width(one ? "MODERN ART" : "MODERN", T)), y1 = 74 + z * 0.87, y2 = one ? y1 : y1 + z; return turn(`${picture}${big(one ? "MODERN ART" : "MODERN", left, y1, room + 9, z)}${one ? "" : big("ART", left, y2, room, z)}${block(left, y2 + 30, title, room, 600 - y2 - 70, 80, S, { ...white, lead: 1.04, align: "middle" })}${block(left, 570, sub, room, 110, 54, S, { ...white, lead: 1 })}`); }
+      const head = Math.min(170, (100 * (W - 90)) / width("MODERN ART", T));
+      return turn(`${big("MODERN ART", 44, 58 + head * 0.75, W, head)}${picture}${block(left, y, title, room, h * 0.62, 84, S, { ...white, lead: 1.02 })}${block(left, y + h * 0.66, sub, room, h * 0.34, 56, S, { ...white, lead: 1.02, align: "bottom" })}`);
+    },
+  },
+};
+</script>

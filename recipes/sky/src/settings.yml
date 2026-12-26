@@ -28,6 +28,16 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Dotted Moon: dotted-moon
+      - Tonight: glance
+      - Visit the Moon: visit-the-moon
+      - Moonrise: moonrise
+      - Tarot Card: tarot-card
+      - Day & Night Dial: day-night-dial
+      - Star Chart: star-chart
+      - Cute Animals: animals
     default: grain
   - keyname: location
     name: Location

@@ -24,4 +24,12 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - White on Black: glance
+      - Engraved Sunrise: engraved-sunrise
+      - Lighthouse: lighthouse
+      - Manuscript: manuscript
+      - Stained Glass: stained-glass
+      - Cute Animals: animals
     default: edit

@@ -26,4 +26,9 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Big Photo: big-photo
+      - Best in Show: best-in-show
+      - Mounted Print: mounted-print
     default: line

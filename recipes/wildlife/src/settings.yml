@@ -26,6 +26,11 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Spotted: spotted
+      - Binoculars: binoculars
+      - Field Guide: field-guide
     default: grain
   - keyname: location
     name: Location

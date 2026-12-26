@@ -99,9 +99,102 @@ kinship|noun|kin·ship|A feeling of being close or similar to others.|Neighbours
 lagniappe|noun|lan·yap|A small gift given with a purchase.|The baker added a biscuit as lagniappe.{% endcapture %}
 {% assign list = words | strip | split: '
 ' %}{% assign i = 'now' | date: '%j' | plus: 0 | modulo: list.size %}{% assign w = list[i] | split: '|' %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="word">
+{% assign sorted = list | sort %}{% for entry in sorted %}{% if entry == list[i] %}{% assign before = forloop.index0 | minus: 1 %}{% assign after = forloop.index0 | plus: 1 %}{% endif %}{% endfor %}
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="word" data-example="{{ w[4] | escape }}" data-before="{% if before >= 0 %}{{ sorted[before] | escape }}{% endif %}" data-after="{{ sorted[after] | escape }}">
   <p class="kick">{{ w[1] | capitalize }}</p>
   <h1 class="big">{{ w[0] }}</h1>
   <div class="body"><div>{{ w[3] }}</div></div>
   <p class="by">{{ w[2] }}</p>
 </main>
+<script>
+window.designs = {
+  // The word sliced along the edge between white and black.
+  "cut-in-half": {
+    fonts: "Anton&family=Archivo:wght@600;800",
+    draw: ({ kick, big, body, by, example }, { W, line, block, width }) => {
+      const z = Math.min(330, ((W - 76) * 100) / width(big, "Anton")), seam = 262, y = seam + z * 0.42, top = y + z * 0.24, short = body.length < 60, half = (x, from, high, fill) => `<svg x="0" y="${from}" width="${W}" height="${high}" viewBox="0 ${from} ${W} ${high}">${line(x, y, big, W - 60, z, "Anton", { fill, min: 20 })}</svg>`;
+      return `<rect y="${seam}" width="${W}" height="${702 - seam}"/>${line(30, 72, kick, W * 0.4, 58, "800 Archivo")}${line(W - 30, 72, by, W * 0.54, 58, "800 Archivo", { at: "end" })}
+        ${half(26, 80, seam - 80, "#000")}${half(44, seam, 702 - seam, "#fff")}
+        ${short && example ? `${block(30, top + 10, body, W - 60, 660 - top - 128, 100, "800 Archivo", { fill: "#fff", min: 50, align: "middle" })}${width(example, "600 Archivo", 47) < W - 60 ? line(30, 666, `“${example}”`, W - 60, 60, "600 Archivo", { fill: "#fff" }) : block(30, 552, `“${example}”`, W - 60, 124, 56, "600 Archivo", { fill: "#fff", align: "bottom", min: 44 })}` : block(30, top + 10, body, W - 60, 664 - top, 110, "800 Archivo", { fill: "#fff", align: "middle" })}`;
+    },
+  },
+  // Only the word and what it means.
+  glance: {
+    fonts: "Anton&family=Archivo+Black",
+    draw: ({ big, body }, { W, line, block, width }) => {
+      const z = Math.min(330, ((W - 60) * 100) / width(big, "Anton"));
+      return `<rect width="${W}" height="360"/>${line(W / 2, 180 + z * 0.37, big, W - 60, z, "Anton", { at: "middle", fill: "#fff" })}${block(30, 380, body, W - 60, 302, 150, "Archivo Black", { lead: 1.06, align: "middle" })}`;
+    },
+  },
+  // Raised letters in a low sun.
+  "long-shadow": {
+    fonts: "Archivo+Black&family=Literata:wght@600",
+    draw: ({ big, body }, { W, grey, line, block, width }) => {
+      const z = Math.min(270, ((W - 190) * 100) / width(big, "Archivo Black")), y = 48 + z * 0.78, deep = 116;
+      return `<rect width="${W}" height="702" fill="${grey(0.8)}"/><g data-decor="">${Array.from({ length: deep / 2 }, (_, i) => line(38 + deep - i * 2, y + deep - i * 2, big, W - 180, z, "Archivo Black", { fill: grey(0.4), min: 20 })).join("")}</g>
+        ${line(38, y, big, W - 180, z, "Archivo Black", { fill: "#fff", min: 20, extra: 'stroke="#000" stroke-width="7" stroke-linejoin="round" paint-order="stroke"' })}
+        ${block(38, y + deep + z * 0.24 + 10, body, W - 76, 672 - y - deep - z * 0.24 - 10, 136, "600 Literata", { lead: 1.12, align: "middle" })}`;
+    },
+  },
+  // Tiles on a rack, with their score.
+  "letter-tiles": {
+    fonts: "Archivo:wght@800&family=Archivo+Black",
+    draw: ({ kick, big, body }, { W, line, block }) => {
+      const letters = [...big], score = (ch) => { ch = ch.normalize("NFD")[0].toLowerCase(); return { d: 2, g: 2, b: 3, c: 3, m: 3, p: 3, f: 4, h: 4, v: 4, w: 4, y: 4, k: 5, j: 8, x: 8, q: 10, z: 10 }[ch] || (/[a-z]/.test(ch) ? 1 : 0); };
+      const [size, rows] = [1, 2, 3, 4].map((n) => [Math.min(230, (W - 40) / Math.ceil(letters.length / n) - 12, 358 / n - 14), n]).sort((a, b) => b[0] - a[0])[0];
+      const each = Math.ceil(letters.length / rows), first = letters.length - each * (rows - 1), points = letters.reduce((sum, ch) => sum + score(ch), 0);
+      const tile = (ch, i) => {
+        const row = i < first ? 0 : 1 + Math.floor((i - first) / each), at = row ? (i - first) % each : i, count = row ? each : first, turn = rows > 1 || size < 200 ? [-3, 2, -1, 3, 1, -2][(i * 5) % 6] : -2 + i * 4;
+        const x = W / 2 + (at - (count - 1) / 2) * (size + 12), y = 192 + (row - (rows - 1) / 2) * (size + 13), h = size / 2;
+        return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${turn})"><rect x="${7 - h}" y="${8 - h}" width="${size}" height="${size}" rx="${size * 0.09}"/><rect x="${-h}" y="${-h}" width="${size}" height="${size}" rx="${size * 0.09}" fill="#fff" stroke="#000" stroke-width="6"/>${line(-size * 0.05, size * 0.27, ch.toUpperCase(), size * 0.72, size * 0.76, "800 Archivo", { at: "middle" })}${line(h - size * 0.07, h - size * 0.08, `${score(ch)}`, size * 0.3, size * 0.22, "800 Archivo", { at: "end" })}</g>`;
+      };
+      return `<g data-decor="">${letters.map(tile).join("")}</g><path d="M0 380H${W}V460H0zM0 472H${W}V702H0z"/>${line(30, 438, kick, W * 0.4, 58, "800 Archivo", { fill: "#fff" })}${line(W - 30, 438, `${points} points`, W * 0.45, 58, "800 Archivo", { at: "end", fill: "#fff" })}
+        ${block(W / 2, 484, body, W - 60, 206, 116, "Archivo Black", { at: "middle", fill: "#fff", lead: 1.04, align: "middle" })}`;
+    },
+  },
+  // An optician's chart that spells the word.
+  "eye-chart": {
+    fonts: "Archivo+Black&family=Archivo:wght@800",
+    draw: ({ big, body }, { W, line, block }) => {
+      const letters = [...big.toUpperCase()], rows = [];
+      while (letters.length) rows.push(letters.splice(0, rows.length + 1));
+      if (rows.length > 2 && rows.at(-1).length < rows.length / 2) rows.at(-2).push(...rows.pop());
+      const deep = body.length > 60 ? 232 : 140, room = 640 - deep, ratio = rows.length > 5 ? 0.86 : 0.74, total = rows.reduce((sum, _, i) => sum + ratio ** i, 0), w = Math.min(W - 270, 960), x = (W - w) / 2;
+      let y = 24;
+      const eye = (cx) => `<circle cx="${cx}" cy="351" r="${x * 0.36}" fill="none" stroke="#000" stroke-width="14"/><circle cx="${cx}" cy="351" r="${x * 0.15}"/>`;
+      return `<rect x="${x}" y="12" width="${w}" height="678" fill="#fff" stroke="#000" stroke-width="8"/>${eye(x / 2)}${eye(W - x / 2)}
+        ${rows.map((row, i) => { const high = (room * ratio ** i) / total, z = Math.min(260, high * 1.16), gap = Math.min(z * 1.12, (w - 150) / row.length); y += high; return row.map((ch, k) => line(W / 2 + (k - (row.length - 1) / 2) * gap, y - high / 2 + z * 0.36, ch, gap, z, "Archivo Black", { at: "middle" })).join("") + `<g data-decor="">${line(x + 28, y - high / 2 + z * 0.36, `${i + 1}`, 60, 34, "800 Archivo")}</g>`; }).join("")}
+        <rect x="${x + 28}" y="${room + 38}" width="${w - 56}" height="8"/>${block(W / 2, room + 50, body, w - 56, deep - 18, 66, "800 Archivo", { at: "middle", align: "middle", min: 44, lead: 1.06 })}`;
+    },
+  },
+  // Circled on its page, between its real neighbours.
+  "dictionary-page": {
+    fonts: "Playfair+Display:wght@800&family=Old+Standard+TT:ital,wght@0,700;1,400",
+    draw: ({ kick, big, body, by, before, after, example }, { W, grey, line, block, width }) => {
+      const S = "700 Old Standard TT", w = W - 150, first = big.normalize("NFD")[0].toUpperCase().charCodeAt(0), from = Math.max(65, Math.min(82, first - 4)), tab = 702 / 9;
+      const entry = (s) => { const [word, type, , means] = (s || "").split("|"); return word ? `${word}, ${type}. ${means}` : ""; };
+      const z = Math.min(170, ((w - 60) * 100) / width(big, "800 Playfair Display")), y = 160 + z * 0.8, quote = example && body.length < 60, foot = 1 + y + z * 0.28 + 62;
+      return `${block(36, 14, entry(before), w, 112, 50, S, { fill: grey(0.6), align: "bottom", min: 46, lead: 1.1 })}
+        <path d="M${w * 0.42} 140C${w * 0.2} 138 60 140 36 178C12 220 12 480 30 524C52 566 ${w * 0.3} 560 ${w * 0.55} 562C${w * 0.9} 560 ${w + 28} 564 ${w + 46} 510C${w + 62} 460 ${w + 60} 230 ${w + 44} 186C${w + 20} 142 ${w * 0.8} 144 ${w * 0.3} 156" fill="none" stroke="#000" stroke-width="7" stroke-linecap="round"/>
+        ${line(60, y, big, w - 60, z, "800 Playfair Display")}${line(64, y + z * 0.24 + 44, [by, kick.toLowerCase()].filter(Boolean).join("  "), w - 60, 54, "italic 400 Old Standard TT")}
+        ${block(64, foot, body, w - 70, (quote ? 470 : 536) - foot, 66, S, { min: 46, lead: 1.08, align: "middle" })}${quote ? line(64, 520, `“${example}”`, w - 90, 50, "italic 400 Old Standard TT") : ""}
+        ${block(36, 582, entry(after), w, 112, 50, S, { fill: grey(0.6), min: 46, lead: 1.1 })}
+        <path d="M${W - 76} 0V702${Array.from({ length: 8 }, (_, i) => `M${W - 76} ${(i + 1) * tab}H${W}`).join("")}" stroke="#000" stroke-width="4"/>${Array.from({ length: 9 }, (_, i) => `${from + i === first ? `<rect x="${W - 76}" y="${i * tab}" width="76" height="${tab}"/>` : ""}${line(W - 38, i * tab + 56, String.fromCharCode(from + i), 70, 52, S, { at: "middle", fill: from + i === first ? "#fff" : "#000" })}`).join("")}`;
+    },
+  },
+  // A caterpillar made of the letters.
+  animals: {
+    fonts: "Fredoka:wght@700&family=Chewy",
+    draw: ({ kick, big, body, by }, { W, line, block }) => {
+      const K = 'stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"', all = [...big], size = Math.ceil(all.length / 15), parts = [];
+      while (all.length) parts.push(all.splice(0, size).join(""));
+      const n = parts.length, step = Math.min(116, (W - 226) / n), r = step * 0.68, head = Math.max(76, Math.min(96, r * 1.3)), hx = Math.min(W - head - 24, Math.max(W * 0.6, 36 + (n - 1) * step + r * 1.6 + head * 0.75)), at = (i) => [hx - head * 0.75 - r * 0.6 - (n - 1 - i) * step, 322 + Math.sin(i * 0.95) * Math.max(16, 60 - r * 0.5)], hy = 262;
+      return `<path d="M0 436Q${W * 0.26} 408 ${W / 2} 428T${W} 416V702H0z"/>${parts.map((_, i) => { const [x, y] = at(i); return `<path d="M${x - r * 0.3} ${y + r}V${y + r + 32}M${x + r * 0.3} ${y + r}V${y + r + 32}" fill="none" ${K}/>`; }).join("")}
+        ${parts.map((part, i) => [part, at(i)]).reverse().map(([part, [x, y]]) => `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#fff" ${K}/>${line(x.toFixed(1), (y + r * 0.46).toFixed(1), part, r * 1.6, r * 1.5, "700 Fredoka", { at: "middle", min: 20 })}`).join("")}
+        <g transform="translate(${hx} ${hy}) scale(${head / 76})" fill="none" ${K}><path d="M-36 -64Q-50 -116 -76 -122M30 -66Q44 -118 70 -126"/><circle cx="-76" cy="-122" r="8" fill="#000"/><circle cx="66" cy="-126" r="8" fill="#000"/><circle r="76" fill="#fff"/><path d="M-46 8q12 -16 24 0M22 8q12 -16 24 0" stroke-width="7"/><path d="M-16 18H16Q14 40 0 40T-16 18z" fill="#000" stroke="none"/><path d="M-60 22l-7 10M-48 22l-7 10M52 22l-7 10M64 22l-7 10" stroke-width="4"/></g>
+        ${line(36, 104, by || kick, W - 330, 108, "Chewy")}${by ? line(36, 182, kick.toLowerCase(), W - 420, 72, "700 Fredoka") : ""}
+        ${block(W / 2, 462, body, W - 60, 220, 116, "700 Fredoka", { at: "middle", fill: "#fff", lead: 1.06, align: "middle" })}`;
+    },
+  },
+};
+</script>

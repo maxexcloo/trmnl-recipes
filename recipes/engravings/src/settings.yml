@@ -24,4 +24,9 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Close-Up: close-up
+      - Album Page: album-page
+      - Gallery Wall: gallery-wall
     default: edit

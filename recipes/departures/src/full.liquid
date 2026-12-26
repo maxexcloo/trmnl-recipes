@@ -1,22 +1,197 @@
 {% assign now = 'now' | date: '%s' | plus: 0 %}{% assign services = trmnl.plugin_settings.custom_fields_values.services | newline_to_br | strip_newlines | split: '<br />' %}
-{% comment %} The next departure in each direction as "time~delay~name", soonest first. {% endcomment %}
-{% assign next = '' %}{% for service in services %}{% assign f = service | split: ',' %}{% for side in (1..2) %}{% assign i = side | times: 2 %}{% assign name = f[i] | strip | remove_first: 'To ' %}{% assign i = i | plus: 1 %}{% assign prefix = f[i] | strip | append: '_trip_' %}
+{% comment %} The next departure in each direction as "time~delay~name~mode~line~side~time after", soonest first. {% endcomment %}
+{% assign next = '' %}{% assign route = 0 %}{% for service in services %}{% assign route = route | plus: 1 %}{% assign f = service | split: ',' %}{% assign mode = f[1] | strip %}{% for side in (1..2) %}{% assign i = side | times: 2 %}{% assign name = f[i] | strip | remove_first: 'To ' %}{% assign i = i | plus: 1 %}{% assign prefix = f[i] | strip | append: '_trip_' %}
   {% assign trips = '' %}{% for trip in (1..3) %}{% assign id = prefix | append: trip | append: '_departure_from_origin' %}{% assign time = states[id].state %}{% if time contains 'T' %}{% assign at = time | date: '%s' | plus: 0 %}{% if at >= now %}
     {% assign id = prefix | append: trip | append: '_delay' %}{% assign trips = trips | append: at | append: '~' | append: states[id].state | append: '~' | append: name | append: '|' %}{% endif %}{% endif %}{% endfor %}
-  {% assign trips = trips | split: '|' | sort %}{% if trips.size > 0 %}{% assign next = next | append: trips[0] | append: '|' %}{% endif %}
+  {% assign trips = trips | split: '|' | sort %}{% if trips.size > 0 %}{% assign after = '' %}{% if trips.size > 1 %}{% assign after = trips[1] | split: '~' | first | plus: 0 | date: '%H:%M' %}{% endif %}{% assign next = next | append: trips[0] | append: '~' | append: mode | append: '~' | append: route | append: '~' | append: side | append: '~' | append: after | append: '|' %}{% endif %}
 {% endfor %}{% endfor %}{% assign next = next | split: '|' | sort %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' }}" data-art="departures">
-  {% if next.size > 0 %}{% assign first = next[0] | split: '~' %}{% assign at = first[0] | plus: 0 %}{% assign minutes = at | minus: now | divided_by: 60 %}{% assign late = first[1] | plus: 0 %}
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' }}" data-art="departures"{% if next.size > 0 %}{% assign first = next[0] | split: '~' %}{% assign at = first[0] | plus: 0 %}{% assign minutes = at | minus: now | divided_by: 60 %}{% assign late = first[1] | plus: 0 %} data-minutes="{{ minutes }}" data-at="{{ at | date: '%H:%M' }}" data-late="{{ late }}" data-mode="{{ first[3] | escape }}" data-line="{{ first[4] }}" data-side="{{ first[5] }}" data-then="{{ first[6] }}"{% endif %}>
+  {% if next.size > 0 %}
   <p class="kick">{{ first[2] | escape }}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   {% if minutes < 100 %}<h1 class="big">{{ minutes }}</h1>
   <p class="sub">{% if minutes == 1 %}minute{% else %}minutes{% endif %}, {% if late > 0 %}{{ late }} late{% else %}{{ at | date: '%H:%M' }}{% endif %}</p>
   {% else %}<h1 class="big">{{ at | date: '%H:%M' }}</h1>
   <p class="sub">{% if late > 0 %}{{ late }} minutes late{% else %}next departure{% endif %}</p>{% endif %}
   <div class="rows">
-    {% for line in next offset: 1 %}{% assign f = line | split: '~' %}{% assign late = f[1] | plus: 0 %}<p class="row"><b>{{ f[2] | escape }}</b><i>{{ f[0] | plus: 0 | date: '%H:%M' }}{% if late > 0 %} +{{ late }}{% endif %}</i></p>
+    {% for line in next offset: 1 %}{% assign f = line | split: '~' %}{% assign late = f[1] | plus: 0 %}<p class="row" data-minutes="{{ f[0] | minus: now | divided_by: 60 }}" data-at="{{ f[0] | plus: 0 | date: '%H:%M' }}" data-late="{{ late }}" data-mode="{{ f[3] | escape }}" data-line="{{ f[4] }}" data-side="{{ f[5] }}" data-then="{{ f[6] }}"><b>{{ f[2] | escape }}</b><i>{{ f[0] | plus: 0 | date: '%H:%M' }}{% if late > 0 %} +{{ late }}{% endif %}</i></p>
     {% endfor %}
   </div>
   {% else %}<p class="kick">Departures{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">None</h1>
   <p class="sub">No more today</p>{% endif %}
 </main>
+<script>
+window.designs = {
+  // Up to four departures, soonest first, in black and white stripes.
+  glance: {
+    fonts: "Archivo+Black&family=Anton",
+    draw: (c, { W, line, width }) => {
+      const list = services(c).slice(0, 4), high = 702 / list.length, z = Math.min(330, high * 0.98), k = Math.min(1.7, high / 175), left = 34 + 134 * k;
+      if (!list.length) return `<rect width="${W}" height="702"/>${vehicle(true, 60, 60, 1.7, "#fff", "#000")}${line(60, 480, "None", W - 120, 260, "Archivo Black", { fill: "#fff" })}${line(60, 630, c.sub, W - 120, 100, "Archivo Black", { fill: "#fff" })}`;
+      return list.map((trip, i) => { const y = i * high, [ink, back] = i % 2 ? ["#000", "#fff"] : ["#fff", "#000"], side = Math.min(W * (trip.timed ? 0.27 : 0.34), width(trip.count, "Anton", z)); return `<rect y="${y}" width="${W}" height="${high + 1}" fill="${back}"/>${vehicle(trip.train, 34, y + high / 2 - 58 * k, 0.95 * k, ink, back)}${line(left, y + high / 2 + 38 * k, trip.name, W - left - side - 70, Math.min(230, high * 0.56), "Archivo Black", { fill: ink })}${line(W - 30, y + high / 2 + Math.min(z, (z * side) / width(trip.count, "Anton", z)) * 0.37, trip.count, side + 2, z, "Anton", { at: "end", fill: ink })}`; }).join("");
+    },
+  },
+  // Four squares, each filled by its minutes.
+  "giant-minutes": {
+    fonts: "Anton&family=Archivo:wght@800",
+    draw: (c, { W, line, width }) => {
+      const list = services(c).slice(0, 4), S = "800 Archivo", n = list.length, w = n > 1 ? W / 2 : W;
+      if (!n) return `<rect width="${W}" height="702"/>${line(W / 2, 500, "None", W - 80, 460, "Anton", { at: "middle", fill: "#fff" })}${line(W / 2, 640, c.sub, W - 100, 90, S, { at: "middle", fill: "#fff" })}`;
+      // Two or three departures: the first takes the full height.
+      return list.map((trip, i) => {
+        const tall = n < 3 || (n === 3 && !i), h = tall ? 702 : 351, x = n === 4 ? (i % 2) * w : Math.min(1, i) * w, y = n === 4 ? (i >> 1) * 351 : n === 3 && i === 2 ? 351 : 0, dark = n === 4 ? i === 0 || i === 3 : i !== 1, ink = dark ? "#fff" : "#000", back = dark ? "#000" : "#fff", k = tall ? 1.4 : 1, size = n < 2 ? 480 : tall ? 370 : 228, room = w - (tall && n > 1 ? 60 : 230);
+        return `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${back}"/>${line(x + 28, y + 64 * (tall ? 1.4 : 1), trip.name, w - 56, 60 * (tall ? 1.4 : 1), S, { fill: ink })}${vehicle(trip.train, x + 30, y + 106 * k, k, ink, back)}${line(x + w - 28, y + h - 64, trip.count, room, size, "Anton", { at: "end", fill: ink })}
+          ${trip.timed ? line(x + 28, y + h - 22, trip.late ? `${trip.late} late` : "", w - 60, 50, S, { fill: ink }) : `${line(x + 28, y + h - 22, trip.at + (trip.late ? ` +${trip.late}` : ""), w - 160, 54, S, { fill: ink })}${line(x + w - 28, y + h - 22, "min", 120, 48, S, { at: "end", fill: ink })}`}`;
+      }).join("");
+    },
+  },
+  // The later the service, the deeper it stands in the mist.
+  "into-the-mist": {
+    fonts: "Anton&family=Archivo+Black",
+    draw: (c, { W, line, shade, width, grey }) => {
+      const [first, ...rest] = services(c), later = rest.slice(0, 3).reverse(), n = later.length;
+      const mist = shade(0, 0, W, 456, (x, y) => 1 - 0.42 * (y / 456) ** 1.5), tones = [0.43, 0.29, 0.14].slice(3 - n), sizes = [82, 104, 132].slice(3 - n), lows = [[], [310], [170, 382], [98, 232, 398]][n];
+      const minutes = first && Math.min(W * 0.4, width(first.count, "Anton", 250));
+      return `${mist}${later.map((trip, i) => { const z = sizes[i], side = Math.min(W * 0.32, width(trip.count, "Anton", z * 1.05)); return `${line(36, lows[i], trip.name, W - side - 110, z, "Archivo Black", { fill: grey(tones[i]) })}${line(W - 36, lows[i] + 4, trip.count, side + 2, z * 1.05, "Anton", { at: "end", fill: grey(tones[i]) })}`; }).join("")}
+        <rect y="452" width="${W}" height="250"/>${first ? `${line(36, 634, first.name, W - minutes - 110, 180, "Archivo Black", { fill: "#fff" })}${line(W - 36, 668, first.count, minutes + 2, 250, "Anton", { at: "end", fill: "#fff" })}` : `${line(36, 270, "None", W - 72, 220, "Archivo Black", { fill: grey(0.29) })}${line(36, 612, c.sub, W - 72, 120, "Archivo Black", { fill: "#fff" })}`}`;
+    },
+  },
+  // Signs beside the line, shrinking towards the horizon.
+  "down-the-track": {
+    fonts: "Archivo+Black&family=Anton",
+    draw: (c, { W, line }) => {
+      const list = services(c).slice(0, 4).reverse(), n = list.length, m = W / 2, k = W / 936, all = [[172, 96, 0.6], [272, 110, 0.7], [386, 134, 0.83], [524, 166, 0.96]], places = n > 2 ? all.slice(4 - n) : n ? [[250, 150, 0.7], [456, 214, 0.94]].slice(2 - n) : [];
+      const track = [...Array(9)].map((_, i) => { const u = ((i + 1) / 9) ** 2, h = 8 + 34 * u, w = (24 + 470 * u) * k; return `<rect x="${m - w}" y="${150 + 552 * u - h}" width="${w * 2}" height="${h}"/>`; }).join("");
+      return `<rect width="${W}" height="702" fill="#fff"/><rect width="${W}" height="150"/><circle cx="${m}" cy="150" r="88" fill="#fff"/><path d="M${m - 20} 150H${m + 20}L${m + 542 * k} 702H${m - 542 * k}z"/><path d="M${m - 10} 150H${m + 10}L${m + 412 * k} 702H${m - 412 * k}z" fill="#fff"/>${track}
+        ${n ? list.map((trip, i) => { const [y, h, part] = places[i], w = W * part, x = m - w / 2, side = Math.max(h * 1.35, trip.timed ? h * 1.9 : 0); return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" fill="#fff" stroke="#000" stroke-width="8"/><path d="M${x + w - side} ${y}H${x + w - 14}a14 14 0 0 1 14 14V${y + h - 14}a14 14 0 0 1 -14 14H${x + w - side}z"/>${line(x + 24, y + h * 0.74, trip.name, w - side - 44, h * 0.74, "Archivo Black")}${line(x + w - side / 2, y + h * 0.82, trip.count, side - 28, h * 0.86, "Anton", { at: "middle", fill: "#fff" })}`; }).join("") : `<rect x="${W * 0.1}" y="300" width="${W * 0.8}" height="290" rx="18" fill="#fff" stroke="#000" stroke-width="10"/>${line(m, 450, "None", W * 0.7, 160, "Archivo Black", { at: "middle" })}${line(m, 548, c.sub, W * 0.7, 80, "Archivo Black", { at: "middle" })}`}`;
+    },
+  },
+  // A train over the viaduct and a ferry below, under the moon.
+  "viaduct-at-night": {
+    fonts: "Jersey+15",
+    draw: (c, { W, line, sprite, width }) => {
+      const list = services(c).slice(0, 4), T = "Jersey 15", scale = innerHeight / 702, u = Math.floor(3 * scale) / scale;
+      const label = (trip, right, low) => {
+        const time = trip.late && !trip.timed ? `${trip.at} +${trip.late}` : trip.at, w = Math.min(W * (list.length ? 0.42 : 0.9), Math.max(width(trip.name, T, 58), width(time, T, 104)) + 40), x = right ? W - w - 24 : 24, y = low ? 524 : 20;
+        return `<rect x="${x + u * 2}" y="${y + u * 2}" width="${w}" height="152"/><rect x="${x + u / 2}" y="${y + u / 2}" width="${w - u}" height="${152 - u}" fill="#fff" stroke="#000" stroke-width="${u}"/>${line(x + 20, y + 52, trip.name, w - 36, 58, T)}${line(x + 20, y + 132, time, w - 36, 104, T)}`;
+      };
+      return `<g shape-rendering="crispEdges"><rect width="${W}" height="702"/>${sprite("data:image/png;base64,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", W / 2 - 240 * u, 702 - 270 * u, 480 * u, 270 * u)}${list.length ? list.map((trip, i) => label(trip, i % 2 > 0, i > 1)).join("") : label({ name: c.sub, at: "None" }, false, false)}</g>`;
+    },
+  },
+  // An hour hand dial: the wedge is the wait for the next service.
+  "next-hour": {
+    fonts: "Archivo+Black&family=Archivo:wght@800&family=Anton&family=Barlow+Condensed:wght@700",
+    draw: (c, { W, line, block }) => {
+      const all = services(c), list = all.slice(0, 4), [first] = list, r = 312, cx = 336, cy = 351, left = 690, w = W - left - 26, high = 684 / Math.max(3, list.length);
+      const spot = (radius, minute) => [cx + radius * Math.sin((minute * Math.PI) / 30), cy - radius * Math.cos((minute * Math.PI) / 30)], soon = all.filter((trip) => trip.minutes < 60), wait = soon.length ? first.minutes : 0, [x, y] = spot(248, wait);
+      let last = -9, inner = false;
+      const marks = soon.slice(0, 6).map((trip) => { inner = trip.minutes - last < 9 && !inner; last = trip.minutes; const [a, b] = spot(inner ? 146 : 206, trip.minutes); return `<circle cx="${a}" cy="${b}" r="35" fill="${trip.train ? "#000" : "#fff"}" stroke="${trip.train ? "#fff" : "#000"}" stroke-width="7"/>${line(a, b + 16, trip.mode[0], 60, 46, "Archivo Black", { at: "middle", fill: trip.train ? "#fff" : "#000" })}`; }).join("");
+      return `<rect width="${W}" height="702" fill="#fff"/><circle cx="${cx}" cy="${cy}" r="${r}"/><circle cx="${cx}" cy="${cy}" r="248" fill="#fff"/>${[...Array(60)].map((_, i) => { const [a, b] = spot(i % 5 ? 294 : 276, i), [d, e] = spot(306, i); return `<path d="M${a} ${b}L${d} ${e}" stroke="#fff" stroke-width="${i % 5 ? 3 : 8}"/>`; }).join("")}
+        ${wait ? `<path d="M${cx} ${cy}V${cy - 248}A248 248 0 ${wait > 30 ? 1 : 0} 1 ${x} ${y}z"/>` : ""}<circle cx="${cx}" cy="${cy}" r="106" fill="#fff" stroke="#000" stroke-width="8"/>${marks}
+        ${first ? (first.timed ? line(cx, cy + 26, first.at, 184, 100, "Anton", { at: "middle" }) : line(cx, cy + 24, first.count, 170, 140, "Archivo Black", { at: "middle" }) + line(cx, cy + 72, first.minutes === 1 ? "minute" : "minutes", 176, 46, "700 Barlow Condensed", { at: "middle" })) : line(cx, cy + 20, "None", 180, 64, "Archivo Black", { at: "middle" })}
+        ${list.length ? list.map((trip, i) => { const top = 9 + i * high; return `<rect x="${left}" y="${top}" width="${W}" height="7"/>${line(left, top + 58, trip.name, w, 58, "700 Barlow Condensed")}${line(left, top + 58 + Math.min(100, high * 0.62), trip.at + (trip.late ? ` +${trip.late}` : ""), w, Math.min(118, high * 0.62), "Anton")}`; }).join("") : `<rect x="${left}" y="9" width="${W}" height="7"/>${block(left, 40, c.sub, w, 420, 110, "800 Archivo", { min: 48 })}`}`;
+    },
+  },
+  // Two lines through your stop, with each service on its way.
+  "transit-map": {
+    fonts: "Jost:wght@700",
+    draw: (c, { W, line, grey }) => {
+      const T = "700 Jost", m = W / 2, all = services(c), lines = byLine(all).slice(0, 2), step = (m - 150) / 26;
+      if (!all.length) return `<rect width="${W}" height="702" fill="#fff"/><rect x="40" y="470" width="${W - 80}" height="26"/><circle cx="${m}" cy="483" r="48" fill="#fff" stroke="#000" stroke-width="14"/>${line(m, 230, "None", W - 100, 220, T, { at: "middle" })}${line(m, 350, c.sub, W - 100, 90, T, { at: "middle" })}${line(m, 622, "You are here", W, 64, T, { at: "middle", fill: grey(0.29) })}`;
+      const track = (y, trips) => {
+        const { train, mode } = trips[0], at = (side, minute) => m + side * (56 + minute * step);
+        return `<rect x="40" y="${y - 12}" width="${W - 80}" height="24" fill="${train ? "#000" : grey(0.57)}"/>${[-1, 1].map((side, i) => {
+          const trip = trips[i], x = i ? W - 40 : 40, end = { at: i ? "end" : "start" };
+          return `${[6, 12, 18, 24].map((minute) => `<rect x="${at(side, minute) - 4}" y="${y - 28}" width="8" height="18"/>${line(at(side, minute), y + 66, String(minute), 90, 46, T, { at: "middle", fill: grey(0.29) })}`).join("")}${trip ? `${line(x, y - 136, trip.name, m - 90, 58, T, end)}${line(x, y - 46, trip.at + (trip.late ? ` +${trip.late}` : ""), m - 90, 104, T, end)}${trip.minutes < 27 ? `<rect x="${at(side, trip.minutes) - 38}" y="${y - 24}" width="76" height="48" rx="${train ? 12 : 24}" fill="#fff" stroke="#000" stroke-width="8"/><circle cx="${at(side, trip.minutes)}" cy="${y}" r="9"/>` : ""}` : ""}`;
+        }).join("")}<circle cx="${m}" cy="${y}" r="44" fill="#fff" stroke="#000" stroke-width="13"/>${line(m, y + 19, mode[0], 60, 54, T, { at: "middle" })}`;
+      };
+      return `<rect width="${W}" height="702" fill="#fff"/><path d="M${m} 30V680" stroke="${grey(0.57)}" stroke-width="5" stroke-dasharray="5 13"/>${lines.length > 1 ? track(246, lines[0]) + track(590, lines[1]) : `<g transform="translate(0 90)">${track(320, lines[0])}</g>`}`;
+    },
+  },
+  // Torn tickets pinned in a diary, the next times added by hand.
+  diary: {
+    fonts: "JetBrains+Mono:wght@700&family=Sedgwick+Ave",
+    draw: (c, { W, line, grey }) => {
+      const S = "700 JetBrains Mono", P = "Sedgwick Ave", m = W / 2, all = services(c), lines = byLine(all).slice(0, 2), n = Math.floor((W - 40) / 40);
+      const art = (train, y, z) => { const rows = train ? CARS : FERRY, w = rows[0].length * z; return `<rect x="${m - w / 2 - 12}" y="${y - 4}" width="${w + 24}" height="${rows.length * z + 8}" fill="#fff"/>${pixels(rows, m - w / 2, y, z, tones(grey))}`; };
+      const ticket = (y, h, turn, train, inside) => `<g transform="rotate(${turn} ${m} ${y + h / 2})"><rect x="34" y="${y}" width="${W - 68}" height="${h}" fill="#fff" stroke="#000" stroke-width="5"/><path d="M${m} ${y + 40}V${y + h - 40}" stroke="${grey(0.43)}" stroke-width="5" stroke-dasharray="12 9"/><path d="M${m - 22} ${y - 3}V${y}A22 22 0 0 0 ${m + 22} ${y}V${y - 3}zM${m - 22} ${y + h + 3}V${y + h}A22 22 0 0 1 ${m + 22} ${y + h}V${y + h + 3}z" fill="#fff"/><path d="M${m - 22} ${y}A22 22 0 0 0 ${m + 22} ${y}M${m - 22} ${y + h}A22 22 0 0 1 ${m + 22} ${y + h}" fill="none" stroke="#000" stroke-width="5"/>${inside}${art(train, y + h - (train ? 66 : 80), train ? 6 : 8)}</g>`;
+      const half = (trip, i, y, h) => { if (!trip) return ""; const x = i ? W - 62 : 62, end = { at: i ? "end" : "start" }, w = m - 90, k = h > 300 ? 1.3 : 1; return `${line(x, y + 60 * k, trip.name, w, 50 * k, S, end)}${line(x, y + 168 * k, trip.at, w - 20, 124 * k, S, end)}${line(x, y + 244 * k, trip.late ? `${trip.late} min late!` : trip.then ? `then ${trip.then}` : "last one", w - 90, 62 * k, P, end)}`; };
+      const pages = lines.length ? lines.map((trips, i) => { const h = lines.length > 1 ? 278 : 380, y = lines.length > 1 ? 66 + i * 316 : 180; return ticket(y, h, i ? 0.7 : -0.8, trips[0].train, half(trips[0], 0, y, h) + half(trips[1], 1, y, h)); }).join("") : ticket(170, 390, -0.8, true, `<rect x="${m - 80}" y="200" width="160" height="250" fill="#fff"/>${line(m, 360, "None", W - 140, 190, S, { at: "middle" })}${line(m, 440, c.sub, W - 140, 72, P, { at: "middle" })}`);
+      return `<rect width="${W}" height="702" fill="#fff"/>${[...Array(n)].map((_, i) => { const x = 40 + i * ((W - 80) / (n - 1)); return `<path d="M${x} 0V26" stroke="${grey(0.29)}" stroke-width="5"/><circle cx="${x}" cy="28" r="6"/>`; }).join("")}${pages}`;
+    },
+  },
+  // The split-flap board over the platforms.
+  "station-signs": {
+    fonts: "Inter+Tight:wght@700&family=JetBrains+Mono:wght@700",
+    draw: (c, { W, line, grey }) => {
+      const S = "700 Inter Tight", F = "700 JetBrains Mono", all = services(c), list = all.slice(0, 5), step = W > 1000 ? 41 : 37, minutes = W > 1000 ? 130 : list.some((trip) => trip.late) ? 74 : 0, name = Math.floor((W - 196 - 5 * step - minutes) / step), high = 104, stale = c.kick.match(/updated .*/)?.[0];
+      const cells = (x, y, s, n) => [...s.toUpperCase().slice(0, n).padEnd(n)].map((letter, i) => `<rect x="${x + i * step}" y="${y}" width="${step - 4}" height="72" rx="6" fill="${grey(0.14)}"/>${letter === " " ? "" : line(x + i * step + (step - 4) / 2, y + 54, letter, step, W > 1000 ? 52 : 48, F, { at: "middle", fill: "#fff" })}<rect x="${x + i * step}" y="${y + 35}" width="${step - 4}" height="3"/>`).join("");
+      const short = (s) => (s.length > name ? s.split(/ via | & /)[0] : s);
+      const row = (y, letter, words, time, minutes) => `${letter ? `<circle cx="80" cy="${y + 36}" r="34" fill="#fff"/>${line(80, y + 55, letter, 60, 52, S, { at: "middle" })}` : ""}${cells(134, y, short(words), name)}${cells(134 + name * step + 18, y, time, 5)}${line(W - 48, y + 56, minutes, W - 48 - (134 + (name + 5) * step + 30), 58, S, { at: "end", fill: "#fff" })}`;
+      return `<rect width="${W}" height="702" fill="#fff"/><rect x="20" y="20" width="${W - 40}" height="662" rx="16"/>${line(48, 96, "Departures", W * 0.5, 68, S, { fill: "#fff" })}${line(W - 48, 94, stale ? stale[0].toUpperCase() + stale.slice(1) : minutes > 100 ? "min" : "", W * 0.4, 54, S, { at: "end", fill: "#fff" })}<rect x="46" y="120" width="${W - 92}" height="6" fill="#fff"/>
+        ${[...Array(5)].map((_, i) => { const trip = list[i], y = 148 + i * high; return trip ? row(y, trip.mode[0], trip.name, trip.at, trip.late ? `+${trip.late}` : trip.timed || minutes < 130 ? "" : trip.count) : i || list.length ? row(y, "", "", "", "") : row(y, "", "No More Today", "", ""); }).join("")}`;
+    },
+  },
+  // A pixel station and wharf, with a board for each direction.
+  "pixel-scene": {
+    fonts: "Jersey+15",
+    draw: (c, { W, line, width, grey }) => {
+      const T = "Jersey 15", m = W / 2, all = services(c), lines = byLine(all).slice(0, 2), ink = tones(grey);
+      const half = (y, trips, train) => {
+        const z = 9, place = train ? STATION : WHARF, floor = y + 262, car = train ? CARS : FERRY, k = train ? 7 : 9;
+        const board = (trip, i) => { if (!trip) return ""; const time = trip.at + (trip.late ? ` +${trip.late}` : ""), w = Math.min(m - 150, Math.max(width(trip.name, T, 56), width(time, T, 112)) + 40), x = i ? W - w - 28 : 22; return `<rect x="${x + 8}" y="${y + 26}" width="${w}" height="160"/><rect x="${x + 3}" y="${y + 21}" width="${w - 6}" height="154" fill="#fff" stroke="#000" stroke-width="6"/>${line(x + 20, y + 68, trip.name, w - 38, 56, T)}${line(x + 20, y + 156, time, w - 38, 112, T)}`; };
+        // The vehicle draws nearer as its minutes run down.
+        const ride = (trip, i) => { if (!trip) return ""; const w = car[0].length * k, far = Math.min(1, trip.minutes / 30), x = i ? m + 150 + far * (m - 150 - w - 20) : m - 150 - w - far * (m - 170 - w); return pixels(car, x, floor - car.length * k + (train ? 0 : 6), k, ink); };
+        return `<rect y="${y}" width="${W}" height="132" fill="url(#air)"/>${board(trips[0], 0)}${board(trips[1], 1)}${pixels(place, m - (place[0].length * z) / 2, floor - place.length * z + (train ? 0 : 14), z, ink)}<circle cx="${m}" cy="${floor - place.length * z + (train ? 24 : 36)}" r="32" fill="#000"/>${line(m, floor - place.length * z + (train ? 42 : 54), train ? "T" : trips[0]?.mode[0] || "F", 50, 54, T, { at: "middle", fill: "#fff" })}${ride(trips[0], 0)}${ride(trips[1], 1)}<rect y="${floor}" width="${W}" height="9"/><rect y="${floor + 9}" width="${W}" height="${702 / 2 - 271}" fill="url(#${train ? "bank" : "sea"})"/>`;
+      };
+      const empty = !all.length && `<rect x="${W * 0.14}" y="24" width="${W * 0.72}" height="196" fill="#fff" stroke="#000" stroke-width="6"/>${line(m, 116, "None", W * 0.66, 110, T, { at: "middle" })}${line(m, 190, c.sub, W * 0.66, 76, T, { at: "middle" })}`;
+      const [first = [], second] = lines, train = first[0]?.train ?? true;
+      return `<defs><pattern id="air" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="${grey(0.71)}"/></pattern><pattern id="bank" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="${grey(0.57)}"/><rect width="12" height="24" fill="${grey(0.29)}"/></pattern><pattern id="sea" width="48" height="24" patternUnits="userSpaceOnUse"><rect width="48" height="24" fill="${grey(0.71)}"/><rect width="24" height="24" fill="${grey(0.57)}"/></pattern></defs><rect width="${W}" height="702" fill="#fff"/><g shape-rendering="crispEdges">
+        ${second ? half(0, first, train) + half(351, second, second[0].train) : `<rect width="${W}" height="250" fill="url(#air)"/><g transform="translate(0 236)">${half(0, first, train)}</g><rect y="556" width="${W}" height="146" fill="url(#bank)"/>${empty || ""}`}</g>`;
+    },
+  },
+  // Four friends holding up the signs.
+  animals: {
+    fonts: "Fredoka:wght@700",
+    draw: (c, { W, line }) => {
+      const T = "700 Fredoka", list = services(c).slice(0, 4), n = list.length || 1, wide = n < 3, w = wide ? W : W / 2, round = 'stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"', pale = `fill="#fff" ${round}`;
+      const face = (colour, smile) => `<g fill="none" stroke="${colour}" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 -4)">${smile ? `<path d="M-46 2q12 -16 24 0M22 2q12 -16 24 0" stroke-width="7"/><path d="M-16 12H16Q14 34 0 34T-16 12z" fill="${colour}" stroke="none"/>` : `<g stroke="none"><circle cx="-34" cy="-2" r="11" fill="${colour}"/><circle cx="34" cy="-2" r="11" fill="${colour}"/><circle cx="-30" cy="-6" r="4" fill="#000"/><circle cx="38" cy="-6" r="4" fill="#000"/></g><path d="M-14 14q7 12 14 0q7 12 14 0" stroke-width="6"/>`}<path d="M-62 14l-8 10M-50 14l-8 10M50 14l-8 10M62 14l-8 10" stroke-width="4"/></g>`;
+      const friends = [
+        `<circle cx="-62" cy="-52" r="30"/><circle cx="62" cy="-52" r="30"/><ellipse rx="92" ry="82"/>${face("#fff")}`,
+        `<g transform="translate(0 24) scale(.84)"><ellipse cx="-36" cy="-104" rx="22" ry="62" ${pale}/><ellipse cx="36" cy="-104" rx="22" ry="62" ${pale}/><ellipse rx="88" ry="78" ${pale}/>${face("#000", true)}</g>`,
+        `<path d="M-86 -20L-80 -104L-22 -70zM86 -20L80 -104L22 -70z"/><ellipse rx="92" ry="80"/>${face("#fff", true)}`,
+        `<circle cx="-46" cy="-62" r="34" ${pale}/><circle cx="46" cy="-62" r="34" ${pale}/><ellipse rx="96" ry="76" ${pale}/><circle cx="-46" cy="-62" r="14"/><circle cx="46" cy="-62" r="14"/><path d="M-40 -2q40 34 80 0" fill="none" ${round} stroke-width="7"/><path d="M-70 6l-8 10M-58 6l-8 10M62 6l-8 10M74 6l-8 10" stroke="#000" stroke-width="4" stroke-linecap="round"/>`,
+      ];
+      const holder = (trip, i) => {
+        const x = n < 3 ? 0 : (i % 2) * w, y = wide ? (n > 1 ? i * 351 : 170) : (i >> 1) * 351, cx = x + (wide ? 190 : 124), dark = i % 2 === 0;
+        return `<g transform="translate(${cx} ${y + 142})">${friends[i]}</g>${line(x + w - 34, y + 198, trip.count, w - (wide ? 420 : 262), 196, T, { at: "end" })}<rect x="${x + 18}" y="${y + 216}" width="${w - 36}" height="120" rx="28" ${pale}/>${line(x + w / 2, y + 303, trip.name, w - 76, 84, T, { at: "middle" })}${[-32, 32].map((side) => `<circle cx="${cx + side}" cy="${y + 216}" r="20" ${dark ? "" : pale}/>`).join("")}`;
+      };
+      return `<rect width="${W}" height="702" fill="#fff"/>${(list.length ? list : [{ name: c.sub, count: "None" }]).map(holder).join("")}`;
+    },
+  },
+};
+// Every departure, soonest first. A wait of 100 minutes or more is given as its clock time instead.
+function services({ kick, minutes, at, late, mode, line, then, rows }) {
+  if (minutes === undefined) return [];
+  return [{ name: kick.split(", updated ")[0], minutes, at, late, mode, line, then }, ...rows].map((trip) => ({ ...trip, minutes: +trip.minutes, late: +trip.late, train: trip.mode !== "Ferry", timed: trip.minutes >= 100, count: trip.minutes >= 100 ? trip.at : trip.minutes }));
+}
+// The same departures gathered by service, both directions of a line together.
+function byLine(trips) {
+  return [...new Set(trips.map((trip) => trip.line))].map((line) => trips.filter((trip) => trip.line === line).sort((a, b) => a.side - b.side));
+}
+// A train or ferry seen head-on, about 110 units square.
+function vehicle(train, x, y, k, ink, back) {
+  return `<g transform="translate(${x} ${y}) scale(${k})" fill="${ink}">${train ? `<rect width="92" height="98" rx="20"/><path d="M18 98L4 122H18L30 98zM74 98L88 122H74L62 98z"/><g fill="${back}"><rect x="14" y="18" width="64" height="36" rx="5"/><circle cx="24" cy="74" r="8"/><circle cx="68" cy="74" r="8"/></g>` : `<path d="M0 66H112L94 102H18zM18 38H94V60H18zM38 12H74V32H38z"/><path d="M26 44h10v10H26zM44 44h10v10H44zM62 44h10v10H62zM80 44h8v10h-8z" fill="${back}"/>`}</g>`;
+}
+// Pixel art: k black, d and m dark, s mid, p pale, w white.
+function tones(grey) {
+  return { k: "#000", d: grey(0.29), m: grey(0.43), s: grey(0.57), p: grey(0.86), w: "#fff" };
+}
+function pixels(rows, x, y, z, colours) {
+  return `<g transform="translate(${x} ${y}) scale(${z})">${Object.entries(colours).map(([letter, fill]) => `<path fill="${fill}" d="${rows.flatMap((row, j) => [...row.matchAll(new RegExp(`${letter}+`, "g"))].map((run) => `M${run.index} ${j}h${run[0].length}v1h-${run[0].length}z`)).join("")}"/>`).join("")}</g>`;
+}
+const CARS = [".sssssssssssss.sssssssssssss.", "spdpdpdpdpdpssspdpdpdpdpdpdps", "sssssssssssssssssssssssssssss", "ddddddddddddddddddddddddddddd", "mmmmmmmmmmmmm.m.mmmmmmmmmmmmm", "..k.k...k.k......k.k...k.k..."];
+const FERRY = ["......dd........", ".....pppp.......", "...pppppppppp...", "..pdpdpdpdpdpp..", ".mmmmmmmmmmmmmm.", "..kkkkkkkkkkkk..", "...kkkkkkkkkk..."];
+const STATION = ["...............................", "...............................", "...............................", "...............................", "...............................", "...............................", ".......ddddddddddddddddd.......", ".......dpppdpppdpppdpppd.......", ".......dpppdpppdpppdpppd.......", ".......ddddddddddddddddd.......", "......dd.s...........s.dd......", ".....dd..s...........s..dd.....", "....dd...s...........s...dd....", "...dd....s..mmmmmmm..s....dd...", "..dd.....s..d.....d..s.....dd..", ".dd......s..mmmmmmm..s......dd.", "dd.......s..d.....d..s.......dd", "sssssssssssssssssssssssssssssss", "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm"];
+const WHARF = [".........................", ".........................", ".........................", ".........................", ".........................", ".........................", "........sssssssss........", ".....ssspppppppppsss.....", "...sspppppppppppppppss...", "...ddddddddddddddddddd...", "....s.ppppppppppppp.s....", "....s.ppppppppppppp.s....", "....s.sssssssssssss.s....", ".mmmmmmmmmmmmmmmmmmmmmmm.", ".ddddddddddddddddddddddd.", ".....k.............k.....", ".....k.............k....."];
+</script>

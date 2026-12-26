@@ -35,6 +35,21 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Next Up: glance
+      - Black & White Days: black-white-days
+      - Page of a Novel: page-of-a-novel
+      - Bookshelf: bookshelf
+      - Cinema Marquee: cinema-marquee
+      - Dawn to Dusk: dawn-to-dusk
+      - Comic Strip: comic-strip
+      - Piano Roll: piano-roll
+      - Ring-Bound Planner: ring-bound-planner
+      - Diary: diary
+      - Station Signs: station-signs
+      - Pixel Scene: pixel-scene
+      - Cute Animals: animals
     default: line
   - keyname: home_assistant_url
     name: Home Assistant URL

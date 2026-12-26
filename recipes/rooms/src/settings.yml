@@ -29,6 +29,19 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - The House: glance
+      - Shades of Warmth: shades-of-warmth
+      - Periodic Table: periodic-table
+      - Dollhouse: dollhouse
+      - Playing Cards: playing-cards
+      - Heat as Ink: heat-as-ink
+      - Floor Plan: floor-plan
+      - Diary: diary
+      - Station Signs: station-signs
+      - Pixel Scene: pixel-scene
+      - Cute Animals: animals
     default: soft
   - keyname: home_assistant_url
     name: Home Assistant URL

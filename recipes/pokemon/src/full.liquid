@@ -1,8 +1,48 @@
 {% assign prefix = '#' | append: id | append: ' ' %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="pokemon">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="pokemon" data-about="{{ description | escape }}">
   <img data-src="{{ url | escape }}">
   <div class="cap">
     <h1 class="ttl">{{ name | remove_first: prefix | escape }}</h1>
     <p class="sub">No. {{ id }}</p>
   </div>
 </main>
+<script>
+window.designs = {
+  // A page from the professor's notebook.
+  "field-notes": {
+    fonts: "Caveat:wght@700",
+    draw: ({ photo, title, sub, about }, { W, grey, photo: print, line, block }) => {
+      if (!photo) return;
+      const T = "700 Caveat", a = photo.width / photo.height, k = Math.min(630, (W * 0.5) / a), w = k * a, h = k, y = (702 - h) / 2, left = 40 + w + 70, room = W - left - 30;
+      return `<path d="${[...Array(Math.ceil(W / 39))].map((_, i) => `M${i * 39} 0V702`).join("")}${[...Array(18)].map((_, i) => `M0 ${i * 39}H${W}`).join("")}" stroke="${grey(0.7)}" stroke-width="2"/>
+        <g style="mix-blend-mode:multiply">${print(photo, 30, y, w, h)}</g><path d="M${w - 10} ${y + h * 0.3}Q${w + 20} 110 ${left - 18} 112m-22 -16l22 16l-20 20" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        ${block(left, 14, title, room, 152, 150, T, { lead: 0.9, align: "middle" })}<path d="M${left} 172q${room / 4} -14 ${room / 2} -2t${room / 2} -4" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/>${block(left, 200, about, room, 380, 88, T, { lead: 0.92, min: 52 })}${line(W - 40, 666, sub, room, 96, T, { at: "end" })}`;
+    },
+  },
+  // The card and its number.
+  "card-number": {
+    fonts: "Anton&family=Archivo+Black",
+    draw: ({ photo, title, sub }, { W, photo: print, line, block, width }) => {
+      if (!photo) return;
+      const a = photo.width / photo.height, need = Math.max(...title.split(/\s+/).map((word) => width(word, "Archivo Black", 48))), k = Math.min(622, (W - 168 - Math.max(250, need)) / a), w = k * a, tile = w + 100, number = sub.replace(/^No\. (\d+).*/, "$1"), left = tile + 34, room = W - left - 34, z = Math.min(400, (100 * room) / width(number, "Anton"));
+      return `<rect width="${tile}" height="702"/><rect x="20" y="20" width="${tile - 40}" height="662" rx="30" fill="#fff"/>${print(photo, 50, (702 - k) / 2, w, k)}
+        ${line(W - 34, 60 + z * 0.86, number, room + 9, z, "Anton", { at: "end" })}${block(W - 34, 100 + z * 0.86, title, room, 566 - z * 0.86, 150, "Archivo Black", { at: "end", lead: 1, align: "bottom" })}`;
+    },
+  },
+  // Fresh from the packet.
+  "trading-card": {
+    fonts: "Anton&family=Archivo+Black",
+    draw: ({ photo, title, sub }, { W, grey, photo: print, line, block, width }) => {
+      if (!photo) return;
+      const T = "Anton", S = "Archivo Black", a = photo.width / photo.height, cw = 500, cx = 24 + cw / 2, k = Math.min((cw - 64) / a, 500), w = k * a, number = sub.replace(/^No\. (\d+).*/, "$1"), left = cw + 60, room = W - left - 34;
+      const rays = [...Array(24)].map((_, i) => { const p = (t) => `${cx + 1600 * Math.cos(t)} ${351 + 1600 * Math.sin(t)}`; return `M${cx} 351L${p((i * Math.PI) / 12)}L${p(((i + 0.5) * Math.PI) / 12)}z`; }).join("");
+      const z = (s, most) => Math.min(most, (100 * room) / width(s, T)), words = room > 520 ? ["NEW CARD"] : ["NEW", "CARD"], white = { fill: "#fff", at: "end" };
+      let foot = 12;
+      const head = words.map((s) => { const size = z(s, 250); return line(W - 34, (foot += 22 + size * 0.87), s, room + 9, size, T, white); }).join(""), big = z(number, (668 - foot - 28) / 0.87);
+      return `<rect width="${W}" height="702" fill="${grey(0.28)}"/><path d="${rays}" fill="${grey(0.12)}"/><rect x="34" y="30" width="${cw}" height="660" rx="34"/><rect x="24" y="16" width="${cw}" height="660" rx="34" fill="#fff" stroke="#000" stroke-width="9"/>
+        ${line(56, 92, title, cw - 72, 66, width(title, S, 48) > cw - 72 ? T : S)}<rect x="52" y="112" width="${cw - 56}" height="${520}" fill="none" stroke="#000" stroke-width="7"/><path d="M60 ${120}h${cw - 72}v504H60z" fill="#fff"/>${print(photo, cx - w / 2, 122 + (500 - k) / 2, w, k)}<path d="M${cx} 634l7 15 16 2 -12 11 3 16 -14 -8 -14 8 3 -16 -12 -11 16 -2z" transform="translate(0 -4)" />
+        ${head}${line(W - 34, 668, number, room + 9, big, T, { at: "end", fill: "#fff" })}`;
+    },
+  },
+};
+</script>

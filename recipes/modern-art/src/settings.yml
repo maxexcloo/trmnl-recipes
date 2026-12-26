@@ -25,4 +25,9 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Framed: framed
+      - Title Block: title-block
+      - Exhibition Poster: exhibition-poster
     default: quiet

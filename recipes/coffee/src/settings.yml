@@ -22,4 +22,13 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Cut Paper: cut-paper
+      - Recipe: glance
+      - Bauhaus: bauhaus
+      - Pulled Apart: pulled-apart
+      - Still Life: still-life
+      - Chalkboard: chalkboard
+      - Cute Animals: animals
     default: line

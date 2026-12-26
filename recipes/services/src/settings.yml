@@ -32,6 +32,16 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Pebbles: pebbles
+      - What's Down: glance
+      - Wobbly Tower: wobbly-tower
+      - Printout: printout
+      - Heartbeat: heartbeat
+      - Old Desktop: old-desktop
+      - Loud Dots: loud-dots
+      - Cute Animals: animals
     default: soft
   - keyname: gatus_url
     name: Gatus URL

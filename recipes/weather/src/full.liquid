@@ -1,5 +1,5 @@
 {% assign code = current.weather_code | plus: 0 %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="{% render 'weather_art', code: code, is_day: current.is_day %}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="{% render 'weather_art', code: code, is_day: current.is_day %}"{% if current.temperature_2m != nil %} data-rain="{{ daily.precipitation_probability_max[0] | default: 0 }}" data-feels="{{ current.apparent_temperature | round }}" data-humidity="{{ current.relative_humidity_2m }}" data-wind="{{ current.wind_speed_10m | round }}"{% endif %}>
   {% if current.temperature_2m == nil %}<p class="kick">Weather</p>
   <h1 class="big">No Data</h1>
   <p class="sub">Try again later</p>
@@ -8,7 +8,224 @@
   <p class="sub">{% render 'weather_name', code: code %}</p>
   <div class="rows">
     <p class="row"><b>Rain</b><i>{{ daily.precipitation_probability_max[0] | default: 0 }}%</i></p>
-    {% for i in (1..5) %}{% if daily.time[i] %}{% assign low = daily.temperature_2m_min[i] | round %}{% assign high = daily.temperature_2m_max[i] | round %}<p class="row"><b>{% if i == 1 %}Tomorrow{% else %}{{ daily.time[i] | date: '%A' }}{% endif %}</b><i>{{ low }}{% if low < 0 or high < 0 %} to {% else %}–{% endif %}{{ high }}°</i></p>
+    {% for i in (1..5) %}{% if daily.time[i] %}{% assign low = daily.temperature_2m_min[i] | round %}{% assign high = daily.temperature_2m_max[i] | round %}<p class="row" data-day="{{ daily.time[i] | date: '%a' }}" data-high="{{ high }}" data-rain="{{ daily.precipitation_probability_max[i] | default: 0 }}"><b>{% if i == 1 %}Tomorrow{% else %}{{ daily.time[i] | date: '%A' }}{% endif %}</b><i>{{ low }}{% if low < 0 or high < 0 %} to {% else %}–{% endif %}{{ high }}°</i></p>
     {% endif %}{% endfor %}
   </div>{% endif %}
 </main>
+<script>
+window.designs = {
+  // An umbrella, sun, moon or cloud beside the temperature, with today's rain and tomorrow below.
+  glance: {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: ({ kick, big, sub, art, rain, rows }, { W, line, block }) => {
+      const next = days(rows)[0], half = W * 0.5, white = { fill: "#fff" }, right = { fill: "#fff", at: "end" };
+      return `<g transform="translate(${half * 0.5 + 8} 0) scale(${W > 1000 ? 1.06 : 0.98}) translate(-262 0)">${shape(art, sub)}</g>
+        ${line(W - 30, 414, big, half - 40, 430, "Anton", { at: "end" })}<rect y="484" width="${W}" height="218"/>
+        ${block(30, 496, sub, rain ? W * 0.57 : W - 60, 98, 92, "Archivo Black", { min: 46, lead: 1.02, align: "middle", ...white })}${rain ? line(W - 30, 574, `Rain ${rain}%`, W * 0.36, 78, "800 Archivo", right) : ""}
+        ${next ? line(30, 670, "Tomorrow", half, 78, "800 Archivo", white) + line(W - 30, 674, next.value, half - 80, 96, "Anton", right) : line(30, 670, kick, W - 60, 78, "800 Archivo", white)}`;
+    },
+  },
+  // The temperature in a tank that fills with the chance of rain.
+  "fish-tank": {
+    fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
+    draw: ({ kick, big, sub, rain, rows }, { W, line, block }) => {
+      const level = 585 - 2.75 * Math.min(100, +rain || 0), next = days(rows)[0], step = W / Math.round(W / 234), n = Math.round(W / step), dry = level > 470;
+      const wave = `M0 ${level}${`q${step / 4} -44 ${step / 2} 0t${step / 2} 0`.repeat(n)}V702H0z`, temp = (fill) => line(W / 2, 560, big, W - (dry ? 400 : 330), 480, "Anton", { at: "middle", fill });
+      const fish = `<path d="M-64 0Q0 -50 52 0L92 -32V32L52 0Q0 50 -64 0z"/><circle cx="-30" cy="-7" r="8" fill="${dry ? "#fff" : "#000"}"/>`;
+      const bubbles = [[80, 80, 14], [122, 34, 9], [70, 160, 10], [W - 178, 62, 15], [W - 196, 20, 8]].filter(([, y]) => level + y < 600);
+      return `<clipPath id="tank"><path d="${wave}"/></clipPath>${temp("#000")}<path d="${wave}"/><g clip-path="url(#tank)">${temp("#fff")}</g>
+        ${block(30, 14, sub, rain ? W - 440 : W - 60, 106, 92, "Archivo Black", { min: 46, lead: 1.06, align: "middle" })}${rain ? line(W - 30, 96, `${rain}% rain`, 350, 76, "800 Archivo", { at: "end" }) : ""}
+        ${bubbles.map(([x, y, r]) => `<circle cx="${x}" cy="${level + y}" r="${r}" fill="none" stroke="#fff" stroke-width="6"/>`).join("")}
+        ${dry ? `<g transform="translate(${W - 110} ${level - 130}) rotate(38)">${fish}</g><path d="M${W - 150} ${level - 40}l-16 -26M${W - 118} ${level - 46}v-30M${W - 86} ${level - 40}l16 -26" stroke="#000" stroke-width="9" stroke-linecap="round"/>` : `<g transform="translate(${W - 106} ${Math.min(570, level + 120)}) scale(.95)" fill="#fff">${fish}</g>`}
+        ${next ? line(30, 674, "Tomorrow", W * 0.46, 74, "800 Archivo", { fill: "#fff" }) + line(W - 30, 676, next.value, W * 0.42, 88, "Anton", { at: "end", fill: "#fff" }) : line(30, 674, kick, W - 60, 74, "800 Archivo", { fill: "#fff" })}`;
+    },
+  },
+  // A woodblock print: someone under a wide hat on an arched bridge.
+  "rain-on-the-bridge": {
+    fonts: "DM+Serif+Display",
+    draw: ({ kick, big, sub, art, rain, rows }, { W, grey, line, block, shade }) => {
+      const F = "DM Serif Display", next = days(rows)[0], c = W / 2, night = art === "sky", fair = night || art === "sun", inset = W - 396;
+      const ridge = (y, a, s, v) => `<path d="M0 620V${y}${Array.from({ length: Math.ceil(W / 12) + 1 }, (_, i) => `L${i * 12} ${(y + a * (Math.sin((i * 12) / 90 + s) + 0.55 * Math.sin((i * 12) / 41 + s * 2.3) + 0.25 * Math.sin((i * 12) / 17 + s * 5))).toFixed(1)}`).join("")}V620z" fill="${grey(v)}"/>`;
+      const arch = (x) => 556 - 172 * (1 - ((x - c) / (c + 24)) ** 2), rail = (off) => `M${Array.from({ length: 41 }, (_, i) => `${(i * W) / 40} ${(arch((i * W) / 40) + off).toFixed(1)}`).join("L")}`, man = Math.max(150, W * 0.27);
+      const posts = Array.from({ length: Math.round(W / 82) }, (_, i, { length } = { length: Math.round(W / 82) }) => { const x = ((i + 0.5) * W) / length; return `<rect x="${x - 5}" y="${arch(x) - 38}" width="10" height="50"/>${i % 2 ? `<rect x="${x - 9}" y="${arch(x) + 20}" width="18" height="260"/>` : ""}`; }).join("");
+      return `${shade(0, 0, W, 470, (x, y) => (night ? 0.02 + (y / 470) * 0.3 : fair ? 0.62 + (y / 470) * 0.38 : 0.12 + (y / 470) * 0.62))}
+        ${fair ? `<circle cx="${W * 0.2}" cy="150" r="92" fill="#fff" ${night ? "" : `stroke="#000" stroke-width="6"`}/>` : ""}${ridge(362, 26, 1, night ? 0.45 : 0.86)}${ridge(422, 20, 3, night ? 0.29 : 0.71)}
+        <rect y="470" width="${W}" height="150" fill="${grey(night ? 0.14 : 0.43)}"/>${Array.from({ length: Math.round(W / 100) }, (_, i) => `<path d="M${(i * 173) % (W - 90)} ${500 + (i % 6) * 19}h${80 + (i % 5) * 18}" stroke="${grey(0.71)}" stroke-width="6" stroke-linecap="round"/>`).join("")}
+        <path d="${rail(14)}" stroke="#000" stroke-width="36" fill="none"/><path d="${rail(-38)}" stroke="#000" stroke-width="10" fill="none"/>${posts}
+        <g transform="translate(${man} ${arch(man) - 6})"><path d="M-27 0V-66H27V0z"/><path d="M-82 -58Q0 -146 82 -58z" fill="#fff" stroke="#000" stroke-width="6" stroke-linejoin="round"/></g>
+        ${fair || art === "cloud" ? (/snow/i.test(sub) ? fall(90, 0, 0, W, 600, { snow: true }) : "") : fall(Math.round((W / 936) * (40 + (+rain || 60) * 0.7)), 0, -40, W, 640, { dx: -15, dy: 82, weight: 4, seed: 3 }) + fall(Math.round((W / 936) * 32), 0, -40, W, 640, { dx: -15, dy: 82, weight: 5, fill: "#fff", seed: 9 })}
+        <rect x="${inset}" y="28" width="368" height="336" rx="6" fill="#fff" stroke="#000" stroke-width="7"/>${line(inset + 184, 226, big, 330, 230, F, { at: "middle" })}${block(inset + 184, 246, sub, 338, 104, 92, F, { min: 46, lead: 1.02, align: "middle", at: "middle" })}
+        <rect y="608" width="${W}" height="94" fill="#fff"/><path d="M0 608H${W}" stroke="#000" stroke-width="7"/>${next ? line(30, 679, `Tomorrow ${next.value}`, W * 0.6, 70, F) + (rain ? line(W - 30, 679, `Rain ${rain}%`, W * 0.34, 70, F, { at: "end" }) : "") : line(30, 679, kick, W - 60, 70, F)}`;
+    },
+  },
+  // A white umbrella wide enough to hold the temperature, out in the weather.
+  umbrella: {
+    fonts: "Archivo+Black&family=Archivo:wght@800",
+    draw: ({ kick, big, sub, art, rain, rows }, { W, line, block }) => {
+      const wet = art === "rain" || art === "storm", snow = /snow/i.test(sub), c = W / 2, k = W > 1000 ? 1.13 : 1, wide = W > 1000 ? 1.4 : 1.12, S = "800 Archivo", shown = days(rows).slice(0, 2), left = c - 60 - 18;
+      const edge = { fill: "#fff", extra: 'stroke="#000" stroke-width="16" stroke-linejoin="round" paint-order="stroke"' };
+      const sky = art === "sun" ? Array.from({ length: 28 }, (_, i) => { const a = (i * Math.PI) / 14, b = a + Math.PI / 28; return `<path d="M${c} 400L${c + 1400 * Math.cos(a)} ${400 + 1400 * Math.sin(a)}L${c + 1400 * Math.cos(b)} ${400 + 1400 * Math.sin(b)}z" fill="#fff"/>`; }).join("") + `<rect y="372" width="${W}" height="330"/>`
+        : snow ? fall(120, 0, 0, W, 702, { snow: true, fill: "#fff" }) : wet ? fall(Math.round(W / 8), 0, -30, W, 740, { dx: -17, dy: 66, weight: 5, fill: "#fff" }) : art === "sky" ? Array.from({ length: 60 }, (_, i) => `<circle cx="${(i * 197) % W}" cy="${(i * 89) % 690}" r="${3 + (i % 3) * 2}" fill="#fff"/>`).join("") : [[0.1, 90], [0.88, 60], [0.08, 480], [0.95, 440]].map(([x, y]) => `<path transform="translate(${x * W - 120} ${y - 60}) scale(.44)" d="${CLOUD}" fill="#fff"/>`).join("");
+      return `<rect width="${W}" height="702"/>${sky}<g transform="translate(${c} 0) scale(${wide} ${k}) translate(-470 -20)"><path d="M470 92V52" stroke="#fff" stroke-width="13"/><path d="M118 408C128 190 300 92 470 92S812 190 822 408C790 366 730 366 704 408C668 362 590 362 560 408C530 366 410 366 380 408C350 362 272 362 236 408C210 366 150 366 118 408z" fill="#fff" stroke="#000" stroke-width="14"/><path d="M470 98C400 160 380 300 380 392M470 98C540 160 560 300 560 392" stroke="#000" stroke-width="5" fill="none"/></g>
+        <path d="M${c} ${W > 1000 ? 420 : 372}V608q0 48 -46 48t-44 -46" stroke="#000" stroke-width="40" fill="none"/><path d="M${c} ${W > 1000 ? 420 : 372}V608q0 48 -46 48t-44 -46" stroke="#fff" stroke-width="18" fill="none"/>
+        ${line(c, W > 1000 ? 350 : 322, big, 420 * wide, W > 1000 ? 250 : 210, "Archivo Black", { at: "middle", extra: 'stroke="#fff" stroke-width="22" paint-order="stroke"' })}
+        ${block(30, 490, sub, left - 30, 190, 84, S, { min: 44, lead: 1.02, align: "bottom", ...edge })}
+        ${shown.length ? shown.map((row, i) => line(W - 30, 680 - (shown.length - 1 - i) * 68, `${row.day} ${row.value}`, W - c - 70, 60, S, { at: "end", ...edge })).join("") : line(W - 30, 680, kick, W - c - 70, 60, S, { at: "end", ...edge })}`;
+    },
+  },
+  // Fine lines that swell into the temperature.
+  "rain-lines": {
+    fonts: "Archivo+Black&family=Archivo:wght@800",
+    draw: ({ big, sub, rain, rows }, { W, line, block, width }) => {
+      const font = "Archivo Black", s = /\d/.test(big) ? big.replace("°", "") : big, size = Math.min(700, (W - 70) / width(s, font, 1)), next = days(rows)[0];
+      const canvas = Object.assign(document.createElement("canvas"), { width: W, height: 592 }), ctx = canvas.getContext("2d");
+      Object.assign(ctx, { font: `${size}px "${font}"`, textAlign: "center", filter: "blur(5px)" });
+      ctx.fillText(s, W / 2, 296 + size * 0.345);
+      const { data } = ctx.getImageData(0, 0, W, 592), at = (x, y) => data[(Math.min(591, y | 0) * W + Math.min(W - 1, x)) * 4 + 3] / 255, lines = [];
+      for (let k = 0; k < 33; k++) {
+        const y0 = 9 + k * 18, up = [], down = [];
+        for (let x = 0; x <= W; x += 4) { const z = at(x, y0), h = 2.2 + z * 6.5, y = y0 + Math.sin(x / 70 + k * 0.35) * 2.4 * (1 - z); up.push(`${x} ${(y - h).toFixed(1)}`); down.unshift(`${x} ${(y + h).toFixed(1)}`); }
+        lines.push(`<path d="M${up.join("L")}L${down.join("L")}z"/>`);
+      }
+      const facts = [rain && `Rain ${rain}%`, W > 1000 && sub.length < 18 && next && `Tomorrow ${next.value}`].filter(Boolean).join("   "), room = facts ? Math.min(W * 0.62, width(facts, "800 Archivo", 56)) : 0;
+      return `${lines.join("")}<rect y="592" width="${W}" height="110"/>${block(30, 597, sub, W - 100 - room, 100, 70, font, { min: 46, lead: 1.02, align: "middle", fill: "#fff" })}${line(W - 30, 667, facts, room + 2, 56, "800 Archivo", { at: "end", fill: "#fff" })}`;
+    },
+  },
+  // Pixel art of a harbour; the sky and rain follow the weather.
+  "harbour-in-the-rain": {
+    fonts: "Jersey+15",
+    draw: ({ kick, big, sub, art, rain, rows }, { W, line, block, sprite }) => {
+      const w = W / 3, off = (416 - w) / 2, wet = art === "rain" || art === "storm", night = art === "sky", clear = night || art === "sun", next = seeded(7), S = "Jersey 15";
+      const table = Array.from({ length: 4096 }, () => next()), v = (x, y) => { const i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, g = (p, q) => table[((q & 63) << 6) | (p & 63)], e = (t) => t * t * (3 - 2 * t); return (g(i, j) * (1 - e(a)) + g(i + 1, j) * e(a)) * (1 - e(b)) + (g(i, j + 1) * (1 - e(a)) + g(i + 1, j + 1) * e(a)) * e(b); };
+      const cloudy = (x, y) => [1, 2, 4, 8].reduce((t, o) => t + v((x * o) / 62 + o * 9, (y * o) / 24 + o * 5) / (o * 1.875), 0), smooth = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+      const sky = bayer(w, 190, (x, y) => {
+        const wx = x + off, base = night ? (next() < 0.006 ? 1 : 0.02 + (y / 190) * 0.22) : art === "sun" ? 0.6 + (y / 190) * 0.4 : 0.42 + 0.45 * smooth(0, 140, y);
+        if (clear) { const d = Math.hypot(wx - 262, y - 40); return d < 24 ? 1 : !night && (d < 26 || (d > 32 && d < 44 && Math.abs(((Math.atan2(y - 40, wx - 262) / Math.PI) * 6 + 12.5) % 1 - 0.5) < 0.16)) ? 0 : base; }
+        const n = cloudy(wx, y), d = n * (0.62 + 0.38 * (1 - smooth(74, 100, y)));
+        return d > 0.42 && y < 100 ? (art === "storm" ? 0 : 0.14) + 0.86 * Math.max(0, Math.min(1, 0.5 + (n - cloudy(wx, y - 6)) * 5)) : base;
+      });
+      const drops = wet ? Array.from({ length: Math.round(w * (0.25 + (+rain || 60) / 260)) }, () => { const x = Math.floor(next() * (w + 20)), y = Math.floor(56 + next() * 128), c = y > 146 || next() < 0.4 ? "#fff" : "#000"; return [0, 1, 2].map((i) => `<rect x="${(x - i) * 3}" y="${(y + i * 2) * 3}" width="3" height="6" fill="${c}"/>`).join(""); }).join("") : "";
+      const bolt = art === "storm" ? `<path transform="translate(${Math.round(W * 0.24) * 3} 186) scale(22)" d="M4 0L0 5H2.6L1 10L6 3.8H3.2L5.6 0z" fill="#fff" stroke="#000" stroke-width=".4"/>` : "";
+      const list = days(rows).slice(0, W > 1000 ? 5 : 4), col = W / list.length, edge = { fill: "#fff", extra: 'stroke="#000" stroke-width="18" stroke-linejoin="round" paint-order="stroke"' };
+      return `<g shape-rendering="crispEdges">${sprite(sky, 0, 0, W, 570)}${bolt}${sprite(HARBOUR, -off * 3, 180, 1248, 390)}${drops}<rect y="567" width="${W}" height="135" fill="#fff"/><rect y="567" width="${W}" height="3"/><rect y="573" width="${W}" height="3"/></g>
+        ${line(30, 176, big, W * 0.5, 240, S, edge)}${block(30, 190, sub, W * 0.62, 110, 84, S, { min: 60, lead: 0.9, ...edge })}
+        ${list.length ? list.map((row, i) => `${line(col * (i + 0.5), 626, row.day, col - 24, 58, S, { at: "middle" })}${line(col * (i + 0.5), 686, row.value, col - 20, 66, S, { at: "middle" })}${i ? `<rect x="${Math.round(col * i)}" y="588" width="3" height="102"/>` : ""}`).join("") : line(W / 2, 662, kick, W - 60, 84, S, { at: "middle" })}`;
+    },
+  },
+  // Tonight's paper, with a halftone picture and the days ahead.
+  "front-page": {
+    fonts: "UnifrakturCook:wght@700&family=Playfair+Display:ital,wght@0,800;1,600&family=Old+Standard+TT:wght@700",
+    draw: ({ kick, big, sub, art, rain, feels, rows }, { W, grey, line }) => {
+      const P = "800 Playfair Display", O = "700 Old Standard TT", c = W / 2, snow = /snow/i.test(sub), some = /\d/.test(big), list = days(rows).slice(0, 4), split = list.length ? W * 0.47 : W - 34, h = 306;
+      const [paper, mood] = snow ? ["Snowflake", "White"] : { rain: ["Drizzle", "Damp"], storm: ["Thunder", "Wild"], sun: ["Sunshine", "Bright"], sky: ["Moon", "Clear"], cloud: ["Cloud", "Grey"] }[art] || ["News", "Fair"];
+      const deck = [sub, rain && sub.length < 18 && `${rain}% chance of rain`, W > 1000 && sub.length < 18 && feels && `feels like ${feels}°`].filter(Boolean).join(", "), hills = split - 34;
+      const sail = (x, s, fill) => { const d = `M${x} 200C${x + s * 0.02} ${200 - s * 0.5} ${x + s * 0.2} ${200 - s * 0.85} ${x + s * 0.5} ${200 - s}C${x + s * 0.5} ${200 - s * 0.6} ${x + s * 0.62} ${200 - s * 0.25} ${x + s * 0.85} 200z`; return `<path d="${d}" fill="#fff"/><path d="${d}" fill="url(#${fill})" stroke="#000" stroke-width="3"/>`; };
+      const above = art === "sun" ? `<circle cx="96" cy="86" r="42" fill="#fff" stroke="#000" stroke-width="3"/>${Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8; return `<path d="M${96 + 52 * Math.cos(a)} ${86 + 52 * Math.sin(a)}L${96 + 72 * Math.cos(a)} ${86 + 72 * Math.sin(a)}" stroke="#000" stroke-width="4"/>`; }).join("")}`
+        : art === "sky" ? `<rect x="-400" y="-60" width="1400" height="275" fill="url(#dots)"/><circle cx="100" cy="80" r="46" fill="#fff" stroke="#000" stroke-width="3"/>`
+        : `<path d="M60 118c-34-4-30-54 8-50c6-44 78-50 92-12c40-16 70 22 48 52c-6 12-20 12-30 12z" fill="url(#dots)" stroke="#000" stroke-width="3"/>${snow ? `<g transform="translate(60 128)">${fall(12, 0, 0, 120, 60, { snow: true, fill: "#000" }).replace(/r="\d+"/g, 'r="4"')}</g>` : art === "cloud" ? "" : Array.from({ length: 9 }, (_, i) => `<path d="M${70 + i * 15} ${132 + (i % 3) * 12}l-10 26" stroke="#000" stroke-width="4"/>`).join("")}${art === "storm" ? '<path d="M128 112l-22 40h20l-12 34l38 -48h-20l12 -26z" fill="#fff" stroke="#000" stroke-width="3"/>' : ""}`;
+      return `<defs><pattern id="dots" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="3.5" cy="3.5" r="2.1"/></pattern><pattern id="rules" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 2.5H5" stroke="#000" stroke-width="1.6"/></pattern></defs>
+        ${line(c, 104, `The Daily ${paper}`, W - 68, 120, "700 UnifrakturCook", { at: "middle" })}<path d="M34 130H${W - 34}M34 138H${W - 34}" stroke="#000" stroke-width="3"/>
+        ${line(c, 246, some ? `${big} & ${mood}` : big, W - 68, 122, P, { at: "middle", extra: 'font-variant-numeric="lining-nums"' })}${line(c, 314, deck, W - 68, 54, "italic 600 Playfair Display", { at: "middle", extra: 'font-variant-numeric="lining-nums"' })}
+        <svg x="34" y="346" width="${hills}" height="${h}" viewBox="${art === "sky" ? "0 0" : "0 0"} ${(hills * 230) / h} 230">${above}<g transform="translate(${(hills * 230) / h - 418 * (W > 1000 ? 1 : 0.72)} ${W > 1000 ? 0 : 60}) scale(${W > 1000 ? 1 : 0.72})">${sail(176, 70, "dots")}${sail(214, 104, "rules")}${sail(262, 130, "dots")}${sail(330, 80, "rules")}<rect x="166" y="198" width="236" height="16"/></g><path d="M0 214H1200M40 222h120M260 222h200" stroke="#000" stroke-width="3"/></svg><rect x="34" y="346" width="${hills}" height="${h}" fill="none" stroke="#000" stroke-width="4"/>
+        ${list.map((row, i) => { const y = 346 + (i * h) / list.length, z = h / list.length; return `${i ? `<path d="M${split + 34} ${y}H${W - 34}" stroke="${grey(0.43)}" stroke-width="3"/>` : ""}${line(split + 34, y + z / 2 + 18, row.day, 110, 54, O)}${line(W - 34, y + z / 2 + 18, row.value, W - split - 200, 58, O, { at: "end" })}`; }).join("")}
+        <path d="M34 668H${W - 34}M34 676H${W - 34}" stroke="#000" stroke-width="3"/>`;
+    },
+  },
+  // A page torn from a diary: a snapshot, a stamp and notes by hand.
+  diary: {
+    fonts: "JetBrains+Mono:wght@700&family=Barlow+Condensed:wght@700&family=Sedgwick+Ave",
+    draw: ({ kick, big, sub, art, rain, feels, wind, rows }, { W, grey, line, block, sprite, width }) => {
+      const M = "700 JetBrains Mono", N = "Sedgwick Ave", long = days(rows).some((row) => row.value.length > 8), wet = art === "rain" || art === "storm" || +rain >= 60, list = days(rows).slice(0, (W > 1000 ? 5 : 4) - long), tall = list.length ? 0 : 70, pw = W > 1000 ? 620 : 452, ph = 330 + tall, x = pw + 96;
+      const notes = [feels && `feels like ${feels}°`, wind && `wind ${wind} km/h`, wet ? "take an umbrella!" : !feels ? "" : art === "sun" ? "hats on!" : art === "sky" ? "look at the stars!" : ""].filter(Boolean), stamp = Math.min(W - x - 60, width(sub, M, 46) + 44), two = width(sub, M, 46) > W - x - 90;
+      return `${Array.from({ length: Math.ceil(W / 40) }, (_, i) => `<path d="M${i * 40 + 20} 0V24" stroke="${grey(0.29)}" stroke-width="5"/><circle cx="${i * 40 + 20}" cy="28" r="7"/>`).join("")}
+        <g transform="rotate(-2 ${pw / 2} 300)"><rect x="51" y="75" width="${pw}" height="${ph + 116}" fill="${grey(0.57)}"/><rect x="42" y="66" width="${pw}" height="${ph + 116}" fill="#fff" stroke="#000" stroke-width="4"/><svg x="60" y="84" width="${pw - 36}" height="${ph}">${postcard({ W: pw - 36, H: ph, art, sub, grey, sprite, k: W > 1000 ? 11 : 9 })}</svg><rect x="60" y="84" width="${pw - 36}" height="${ph}" fill="none" stroke="#000" stroke-width="4"/>${line(42 + pw / 2, 84 + ph + 72, kick, pw - 50, 62, N, { at: "middle" })}</g>
+        <g transform="rotate(-4 ${x + 130} 110)"><rect x="${x + 6}" y="72" width="${stamp}" height="${two ? 124 : 74}" fill="none" stroke="#000" stroke-width="5"/><rect x="${x - 3}" y="63" width="${stamp + 18}" height="${two ? 142 : 92}" fill="none" stroke="#000" stroke-width="4"/>${two ? block(x + 6 + stamp / 2, 76, sub, stamp - 24, 116, 56, "700 Barlow Condensed", { min: 46, lead: 1, at: "middle", align: "middle" }) : line(x + 6 + stamp / 2, 125, sub, stamp - 24, 46, M, { at: "middle" })}</g>
+        ${line(x - 6, two ? 356 : 334, big, W - x - 20, two ? 150 : 200, M, { extra: 'letter-spacing="-6"' })}${notes.map((note, i) => line(x, (two ? 420 : 402) + i * 62 + (list.length ? 0 : 20 + i * 14), note, W - x - 20, 58, N)).join("")}
+        ${list.length ? `<path d="M34 562H${W - 34}" stroke="${grey(0.57)}" stroke-width="5" stroke-dasharray="14 10"/>` : ""}${list.map((row, i) => { const w = (W - 68) / list.length, u = 34 + i * w; return `${line(u, 616, row.day, w - 16, 46, M)}${line(u, 682, row.value, w - 14, 64, N)}`; }).join("")}`;
+    },
+  },
+  // Split flaps and enamel signs from a railway platform.
+  "station-signs": {
+    fonts: "Inter+Tight:wght@700",
+    draw: ({ kick, big, sub, feels, humidity, wind, rows }, { W, grey, line, block, width }) => {
+      const T = "700 Inter Tight", digits = /\d/.test(big) ? [...big.replace("°", "")] : [big], list = days(rows).slice(0, W > 1000 ? 6 : 5), box = Math.min(W * 0.46, 540), tall = list.length ? 400 : 646, cell = (box - 44 - (digits.length - 1) * 10) / digits.length, x = box + 66;
+      const flap = (x, y, w, h, s, size) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/>${line(x + w / 2, y + h / 2 + Math.min(size, h) * 0.36, s, w - 14, size, T, { at: "middle", fill: "#fff" })}<path d="M${x} ${y + h / 2}h${w}" stroke="#fff" stroke-width="4"/><rect x="${x - 1}" y="${y + h / 2 - 16}" width="8" height="32" fill="#fff"/><rect x="${x + w - 7}" y="${y + h / 2 - 16}" width="8" height="32" fill="#fff"/>`;
+      const size = Math.min(tall * 0.75, ...digits.map((d) => ((cell - 20) * 100) / width(d, T))), facts = [["Feels Like", feels && `${feels}°`], ["Humidity", humidity && `${humidity}%`], ["Wind", wind && `${wind} km/h`]].filter(([, v]) => v), w = W - x - 26, step = (tall - 150) / 3;
+      return `<rect x="34" y="34" width="${box}" height="${tall}" rx="28" fill="${grey(0.57)}"/><rect x="28" y="28" width="${box - 4}" height="${tall - 4}" rx="28" fill="${grey(0.86)}" stroke="#000" stroke-width="6"/>${line(52, 88, kick, box - 60, 50, T)}
+        ${digits.map((d, i) => flap(50 + i * (cell + 10), 108, cell, tall - 128, d, size)).join("")}
+        <rect x="${x}" y="28" width="${w}" height="118" rx="8" fill="#fff" stroke="#000" stroke-width="6"/><rect x="${x}" y="28" width="${w}" height="22"/>${block(x + 24, 52, sub, w - 48, 92, 70, T, { min: 44, lead: 1, align: "middle" })}
+        ${facts.map(([n, v], i) => { const y = 164 + i * step; return `${i ? `<path d="M${x} ${y}h${w}" stroke="${grey(0.71)}" stroke-width="5"/>` : ""}${line(x, y + step / 2 + 18, n, w * 0.55, 54, T)}${line(x + w, y + step / 2 + 18, v, w * 0.44, 54, T, { at: "end" })}`; }).join("")}
+        ${list.map((row, i) => { const c = (W - 56 + 16) / list.length, u = 28 + i * c, cw = c - 16; return `${line(u + cw / 2, 490, row.day, cw, 48, T, { at: "middle" })}${flap(u, 504, cw, 116, row.high, 92)}${row.rain ? `${line(u + cw / 2 + 18, 676, `${row.rain}%`, cw - 34, 46, T, { at: "middle" })}<path transform="translate(${u + cw / 2 - 10 - `${row.rain}%`.length * 14} 660)" d="M0 -20q-22 30 0 34q22 -4 0 -34z"/>` : ""}`; }).join("")}`;
+    },
+  },
+  // Chunky pixel landmarks under big clouds, with a wooden notice board.
+  "pixel-scene": {
+    fonts: "Jersey+15",
+    draw: ({ kick, big, sub, art, feels, wind, rows }, { W, grey, line, block, sprite }) => {
+      const S = "Jersey 15", list = days(rows).slice(0, W > 1000 ? 5 : 4), col = W / list.length, facts = [feels && `Feels like ${feels}°`, wind && `Wind ${wind} km/h`].filter(Boolean), high = 236 + facts.length * 54 + 14;
+      return `${postcard({ W, H: 540, art, sub, grey, sprite, k: W > 1000 ? 13 : 10, from: 430 })}<rect y="536" width="${W}" height="166" fill="#fff"/><rect y="532" width="${W}" height="9"/>
+        <rect x="39" y="33" width="370" height="${high}"/><rect x="30" y="24" width="370" height="${high}" fill="#fff" stroke="#000" stroke-width="6"/>${line(50, 158, big, 330, 200, S)}${block(50, 166, sub, 334, 92, 74, S, { min: 46, lead: 0.96, align: "middle" })}${facts.map((fact, i) => line(50, 298 + i * 52, fact, 334, 52, S)).join("")}
+        ${list.length ? list.map((row, i) => { const c = col * (i + 0.5); return `${line(c, 588, row.day, col - 20, 54, S, { at: "middle" })}${line(c, 640, row.value, col - 16, 62, S, { at: "middle" })}${row.rain ? `${line(c + 14, 690, `${row.rain}%`, col - 60, 52, S, { at: "middle" })}<path transform="translate(${c - 32 - `${row.rain}`.length * 11} 654) scale(4)" d="M0 0h1v2h1v2h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1h-1v-3h1v-1h1v-2h1z"/>` : ""}`; }).join("") : line(W / 2, 642, kick, W - 60, 84, S, { at: "middle" })}`;
+    },
+  },
+  // A frog under a leaf, and whatever is in the sky above it.
+  animals: {
+    fonts: "Fredoka:wght@700",
+    draw: ({ big, sub, art, rows, kick }, { W, line, block }) => {
+      const T = "700 Fredoka", next = days(rows)[0], wet = art === "rain" || art === "storm", night = art === "sky", snow = /snow/i.test(sub), left = W * 0.6 - 10, room = W - left - 34, at = { at: "end" };
+      const sky = art === "sun" ? `<g transform="translate(300 190)">${Array.from({ length: 12 }, (_, i) => `<path transform="rotate(${i * 30})" d="M-24 -132L0 -178L24 -132z"/>`).join("")}<circle r="126" fill="#fff" stroke="#000" stroke-width="10"/>${face(0, 6, 1.6, "joy")}</g>`
+        : night ? `<g transform="translate(300 190)"><path d="M-40 -160A160 160 0 1 0 140 90A142 142 0 0 1 -40 -160z"/>${face(-66, 44, 1, "sleep", "#fff")}</g>${[[420, 70, 26], [500, 210, 20], [70, 70, 20], [400, 180, 14]].map(([x, y, r]) => `<path transform="translate(${x} ${y}) scale(${r / 20})" d="M0 -20Q3 -3 20 0Q3 3 0 20Q-3 3 -20 0Q-3 -3 0 -20z"/>`).join("")}`
+        : `<path d="${CLOUD}"/>${face(300, 206, 1.5, wet ? "sad" : snow ? "joy" : "happy", "#fff")}${snow ? `<g transform="translate(70 320)">${fall(18, 0, 0, 470, 130, { snow: true, fill: "#000" })}</g>` : wet ? Array.from({ length: 8 }, (_, i) => `<path d="M${90 + i * 56} ${340 + (i % 3) * 28}q-15 28 0 34q15 -6 0 -34z" stroke="#000" stroke-width="4"/>`).join("") : ""}${art === "storm" ? '<path d="M452 262l-52 74h40l-24 64l84 -88h-44l28 -50z" fill="#fff" stroke="#000" stroke-width="8" stroke-linejoin="round"/>' : ""}`;
+      const lid = (x) => `<circle cx="${x}" cy="-62" r="34" fill="#fff" stroke="#000" stroke-width="8"/>`, eye = (x) => (night ? `<path d="M${x - 14} -60q14 14 28 0" stroke="#000" stroke-width="7" fill="none" stroke-linecap="round"/>` : `<circle cx="${x}" cy="-60" r="15"/><circle cx="${x + 5}" cy="-66" r="5" fill="#fff"/>`);
+      const frog = `<g transform="translate(238 600) scale(.92)">${lid(-46)}${lid(46)}<ellipse rx="100" ry="80" fill="#fff" stroke="#000" stroke-width="8"/>${eye(-46)}${eye(46)}<path d="M-36 -2q36 32 72 0" stroke="#000" stroke-width="8" fill="none" stroke-linecap="round"/><path d="M-72 4l-8 11M-58 4l-8 11M66 4l-8 11M80 4l-8 11" stroke="#000" stroke-width="5" stroke-linecap="round"/></g>`;
+      return `<g transform="translate(${W > 1000 ? (left - 640) / 2 + 4 : -6} ${W > 1000 ? -26 : 0}) scale(${W > 1000 ? 1.06 : 1})">${sky}${frog}<path d="M352 640C380 560 372 510 350 470" stroke="#000" stroke-width="13" fill="none" stroke-linecap="round"/><path d="M150 480C200 400 480 390 540 470C440 500 260 510 150 480z"/><path d="M190 474C290 440 410 440 500 466" stroke="#fff" stroke-width="5" fill="none"/></g>
+        ${line(W - 30, 266, big, room, 250, T, at)}${block(W - 30, 288, sub, room, next ? 170 : 220, 104, T, { min: 46, lead: 1.02, ...at })}
+        ${next ? line(W - 30, 566, "Tomorrow", room, 76, T, at) + line(W - 30, 664, next.value, room, 100, T, at) : line(W - 30, 664, kick, room, 76, T, at)}`;
+    },
+  },
+};
+const CLOUD = "M120 300C20 300 10 180 110 168C110 60 270 30 330 110C420 60 530 130 500 210C570 240 550 300 480 300z";
+const HARBOUR = "data:image/png;base64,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", BRIDGE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACQAAAAKBAMAAAAuiOHtAAAAD1BMVEUAAAAkJCRtbW22trb///9D2pzBAAAAAXRSTlMAQObYZgAAAGpJREFUeNpFjbENwzAQA4/yA0Yq8avU9v5TZQFLnbtPoSC+ijiApFjI1FixcQJk7z0T4GTbjn2g9+szy9xsxx6rNavjIQ8g6gKXgeoa1EVTovIaLltJAO6/W0pAgIo/bhAGzcc1FEb5GIS++uQYvpmxkjkAAAAASUVORK5CYII=", OPERA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAASBAMAAADbMYGVAAAAD1BMVEUAAAAkJCRtbW22trb///9D2pzBAAAAAXRSTlMAQObYZgAAAItJREFUeNptzssNwkAQg+FvdilgVzSAuBMlogX6FxL3KCVQQcJhwzP4MtI/tmVA+FRab/kH6wYGqWychWEDK7m8u9MrPLxXpPbtV2t9wUq+MxAHSoOp0IF9K0i08FUu0beCRAs/jQfKDnScGDKZWHfmK9xYeqrg7FvLmGTmyTiZJ/OIuIejX81xsdUD7bcU9Y3lfKYAAAAASUVORK5CYII=";
+const days = (rows) => rows.filter((row) => row.high !== undefined);
+const seeded = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+// Rain (or snow) scattered over a box.
+const fall = (n, x, y, w, h, { dx = -14, dy = 56, weight = 9, fill = "#000", seed = 5, snow } = {}) => {
+  const next = seeded(seed * 7919), spots = Array.from({ length: n }, (_, i) => [x + (w * (i + next())) / n, y + h * ((i * 0.618) % 1)]);
+  return snow ? spots.map(([a, b], i) => `<circle cx="${a.toFixed(0)}" cy="${b.toFixed(0)}" r="${5 + (i % 3) * 3}" fill="${fill === "#000" ? "#000" : "#fff"}"/>`).join("") : `<path d="${spots.map(([a, b]) => `M${a.toFixed(0)} ${b.toFixed(0)}l${dx} ${dy}`).join("")}" stroke="${fill}" stroke-width="${weight}" fill="none"/>`;
+};
+// A small 1-bit picture with an ordered dither: tone(x, y) from 0 (black) to 1 (white).
+const bayer = (w, h, tone) => {
+  const canvas = Object.assign(document.createElement("canvas"), { width: w, height: h }), ctx = canvas.getContext("2d"), image = ctx.createImageData(w, h), B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = (y * w + x) * 4; image.data.fill(tone(x, y) > (B[(y % 4) * 4 + (x % 4)] + 0.5) / 16 ? 255 : 0, j, j + 3); image.data[j + 3] = 255; }
+  ctx.putImageData(image, 0, 0);
+  return canvas.toDataURL();
+};
+// One solid picture of the weather, about 440 wide around x 262.
+const shape = (art, sub) => {
+  const drops = (y) => Array.from({ length: 9 }, (_, i) => `M${56 + i * 52 + (i > 3 ? 14 : 0)} ${y + (i % 3) * 30}l-14 56`).join("");
+  if (/snow/i.test(sub)) return `<path transform="translate(-20 -10)" d="${CLOUD}"/>${[[70, 340], [160, 390], [250, 335], [340, 395], [430, 345]].map(([x, y]) => [0, 60, 120].map((a) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M0 -34V34" stroke="#000" stroke-width="10"/>`).join("")).join("")}`;
+  if (art === "sun") return `<circle cx="262" cy="240" r="108"/>${Array.from({ length: 12 }, (_, i) => `<path transform="translate(262 240) rotate(${i * 30})" d="M0 -138V-204" stroke="#000" stroke-width="28"/>`).join("")}`;
+  if (art === "sky") return `<path d="M230 40A200 200 0 1 0 450 330A176 176 0 0 1 230 40z"/>${[[390, 120, 44], [470, 230, 28], [330, 210, 20]].map(([x, y, r]) => `<path transform="translate(${x} ${y}) scale(${r / 20})" d="M0 -20Q3 -3 20 0Q3 3 0 20Q-3 3 -20 0Q-3 -3 0 -20z"/>`).join("")}`;
+  if (art === "cloud") return `<path transform="translate(150 20) scale(.62)" d="${CLOUD}" fill="none" stroke="#000" stroke-width="22"/><path transform="translate(-34 110)" d="${CLOUD}" stroke="#fff" stroke-width="16"/>`;
+  if (art === "storm") return `<path transform="translate(-26 -14)" d="${CLOUD}"/><path d="M92 312l-18 74M170 312l-18 74M424 312l-18 74" stroke="#000" stroke-width="14"/><path d="M300 236L196 366H268L228 466L372 316H296L340 236z" stroke="#fff" stroke-width="14"/>`;
+  return `<path d="M40 268C46 118 160 50 262 50S478 118 484 268C460 238 422 238 402 268C380 238 336 238 314 268C294 238 230 238 210 268C188 238 144 238 122 268C102 238 64 238 40 268z"/><path d="M262 50V24" stroke="#000" stroke-width="13"/><path d="${drops(310)}" stroke="#000" stroke-width="10"/><path d="M262 256V400q0 38 -36 38t-34 -36" stroke="#fff" stroke-width="40" fill="none"/><path d="M262 256V400q0 38 -36 38t-34 -36" stroke="#000" stroke-width="20" fill="none"/>`;
+};
+// Pixel landmarks by the water; k is the size of a cloud's pixel and from is where the open sky starts.
+const postcard = ({ W, H, art, sub, grey, sprite, k, from = 0 }) => {
+  const wet = art === "rain" || art === "storm", snow = /snow/i.test(sub), night = art === "sky", z = Math.max(5, Math.floor((W * 0.47) / 40)), base = H - 18, id = `air${k}`;
+  const pixels = (rows, x, y, z, colours) => rows.map((row, j) => [...row].map((c, i) => (colours[c] ? `<rect x="${x + i * z}" y="${y + j * z}" width="${z}" height="${z}" fill="${colours[c]}"/>` : "")).join("")).join("");
+  const cloud = (x, y, z) => pixels([".....####.......", "....#llll###....", "...#llllllll#...", ".##llllllllll##.", "#llllllllllllll#", "#oooooooooooooo#", ".##############."], x, y, z, { "#": "#000", l: art === "storm" ? grey(0.57) : grey(0.86), o: grey(art === "storm" ? 0.29 : 0.57) });
+  const sun = (x, y, z) => pixels(["....#....", ".#.....#.", "...###...", "..#lll#..", "#.#lll#.#", "..#lll#..", "...###...", ".#.....#.", "....#...."], x, y, z, { "#": "#000", l: "#fff" });
+  const moon = (x, y, z) => pixels(["..###..", ".##....", "##.....", "##.....", "##....#", ".##..##", "..####."], x, y, z, { "#": "#fff" });
+  const open = W - from, next = seeded(11);
+  return `<defs><pattern id="${id}" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="${grey(night ? 0.29 : 0.57)}"/></pattern></defs><g shape-rendering="crispEdges"><rect width="${W}" height="${H}" fill="${night ? "#000" : "#fff"}"/>${art === "sun" ? "" : `<rect width="${W}" height="${H}" fill="url(#${id})"/>`}
+    ${art === "sun" ? sun(from + open * 0.62, 24, k * 1.6) + cloud(from + open * 0.08, 60, k * 0.7) : night ? moon(from + open * 0.6, 40, k * 1.8) + Array.from({ length: 26 }, () => `<rect x="${Math.floor((next() * W) / 6) * 6}" y="${Math.floor((next() * H * 0.55) / 6) * 6}" width="6" height="6" fill="#fff"/>`).join("") : cloud(from + open * 0.06, 26, k * 1.25) + cloud(from + open * 0.06 + k * 18, 26 + k * 7, k * 0.8)}
+    ${art === "storm" ? `<path transform="translate(${from + open * 0.06 + k * 8} ${26 + k * 8.5}) scale(${k})" d="M2 0h3v2h-1v1h2v1h-1v1h-1v1h-1v1h-1v-2h1v-1h-2v-2h1z" fill="#fff" stroke="#000" stroke-width=".7"/>` : ""}${wet || snow ? Array.from({ length: Math.round((W * H) / 6500) }, (_, i, n = Math.round((W * H) / 6500)) => `<rect x="${Math.floor((((i + next()) / n) * W) / 6) * 6}" y="${Math.floor((H * 0.32 + next() * H * 0.58) / 6) * 6}" width="6" height="${snow ? 6 : 18}" fill="${snow ? "#000" : grey(0.29)}"/>`).join("") : ""}
+    ${sprite(BRIDGE, W * 0.03, base - 10 * z, 36 * z, 10 * z)}${sprite(OPERA, W * 0.98 - 40 * z, base - 18 * z, 40 * z, 18 * z)}<rect y="${base}" width="${W}" height="18" fill="${grey(0.29)}"/></g>`;
+};
+// A face about 130 wide: happy, joy, sad or sleep.
+const face = (x, y, s, mood, ink = "#000") => {
+  const paper = ink === "#000" ? "#fff" : "#000", stroke = (d, w = 6) => `<path d="${d}" stroke="${ink}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`, eye = (x) => `<circle cx="${x}" cy="-2" r="12" fill="${ink}"/><circle cx="${x + 4}" cy="-6" r="4.5" fill="${paper}"/>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})">${mood === "sleep" ? stroke("M-46 -4q12 14 24 0M22 -4q12 14 24 0") : mood === "joy" ? stroke("M-46 2q12 -16 24 0M22 2q12 -16 24 0", 7) : eye(-34) + eye(34)}${mood === "sad" ? stroke("M-12 24q12 -14 24 0") : mood === "joy" ? `<path d="M-16 12H16Q14 34 0 34T-16 12z" fill="${ink}"/>` : stroke("M-14 14q7 12 14 0q7 12 14 0")}${mood === "sad" ? "" : stroke("M-62 14l-8 10M-50 14l-8 10M50 14l-8 10M62 14l-8 10", 4)}</g>`;
+};
+</script>

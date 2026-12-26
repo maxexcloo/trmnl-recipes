@@ -1,8 +1,67 @@
 {% comment %} The 2x file where xkcd has one; older comics only have the original. {% endcomment %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' }}" data-art="xkcd">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' }}" data-art="xkcd" data-original="{{ img | escape }}" data-alt="{{ alt | escape }}">
   <img data-src="{{ img | replace: '.png', '_2x.png' | escape }}" data-plain data-or="{{ img | escape }}">
   <div class="cap">
     <h1 class="ttl">{{ safe_title | escape }}</h1>
     <p class="sub">No. {{ num }}</p>
   </div>
 </main>
+<script>
+window.designs = {
+  // Chalked up in the lecture theatre.
+  blackboard: {
+    fonts: "Gaegu:wght@700",
+    draw: async ({ photo, title, sub, original }, { W, grey, random, hash, shade, fetchPhoto, line, block, width }) => {
+      photo ||= original && (await fetchPhoto(original)); // older comics have no 2x file
+      if (!photo) return;
+      const T = "700 Gaegu", a = photo.width / photo.height, fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; };
+      const need = Math.max(...title.split(/\s+/).map((word) => width(word, T, 48)));
+      const under = fit(W - 56, 540), beside = fit(W - Math.max(330, need + 90), 626), side = beside[0] * beside[1] > under[0] * under[1], [w, h] = side ? beside : under, x = side ? 28 : (W - w) / 2, y = side ? 20 + (626 - h) / 2 : 20;
+      const small = document.createElement("canvas"), ctx = small.getContext("2d"), cols = Math.round(w * 2), rows = Math.round(h * 2), next = random((hash(title) % 99991) + 1);
+      Object.assign(small, { width: cols, height: rows });
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cols, rows); ctx.drawImage(photo, 0, 0, cols, rows);
+      const { data } = ctx.getImageData(0, 0, cols, rows), wipes = [...Array(9)].map(() => [next() * W, next() * 660, 120 + next() * 200, next() * 0.8 - 0.4]);
+      const board = shade(0, 0, W, 664, (px, py) => {
+        let dust = 0.1;
+        for (const [cx, cy, reach, slope] of wipes) { const dx = px - cx, dy = py - cy - dx * slope; if (Math.abs(dx) < reach && Math.abs(dy) < 30) dust += 0.07 * (1 - Math.abs(dx) / reach) * (0.6 + 0.4 * Math.sin(dy * 0.9)); }
+        const i = px >= x && px < x + w && py >= y && py < y + h ? 4 * (Math.min(rows - 1, Math.floor((py - y) * 2)) * cols + Math.min(cols - 1, Math.floor((px - x) * 2))) : -1;
+        return i < 0 ? dust : dust + (1 - dust) * (1 - data[i + 1] / 255) ** 0.8;
+      });
+      const ledge = `<rect y="664" width="${W}" height="38" fill="${grey(0.55)}"/><path d="M0 666H${W}" stroke="#000" stroke-width="5"/><rect x="${W - 250}" y="642" width="140" height="30" rx="5" fill="#fff" stroke="#000" stroke-width="5"/><path d="M${W - 250} 656h140" stroke="#000" stroke-width="5"/><rect x="${W - 90}" y="656" width="54" height="15" rx="7" fill="#fff" stroke="#000" stroke-width="4"/>`, white = { fill: "#fff" };
+      if (side) { const left = x + w + 34, room = W - left - 26; return `${board}${ledge}${block(left, 40, title, room, 400, 120, T, { ...white, lead: 1 })}${block(left, 470, sub, room, 130, 80, T, { ...white, lead: 1, align: "bottom" })}`; }
+      const number = width(sub, T, 60);
+      return `${board}${ledge}${block(34, h + 26, title, W - 110 - number, 610 - h, 120, T, { ...white, lead: 1, align: "middle" })}${line(W - 34, 350 + h / 2, sub, number + 2, 60, T, { at: "end", ...white })}`;
+    },
+  },
+  // Nothing but the comic, as large as it goes.
+  "just-the-comic": {
+    fonts: "Anton&family=Archivo+Black",
+    draw: async ({ photo, title, sub, original }, { W, photo: print, fetchPhoto, line, block, width }) => {
+      photo ||= original && (await fetchPhoto(original));
+      if (!photo) return;
+      const N = "Anton", T = title.split(/\s+/).some((word) => width(word, "Archivo Black", 48) > 232) ? N : "Archivo Black", white = { fill: "#fff" }, a = photo.width / photo.height, fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; }, number = sub.replace("No. ", "");
+      const under = fit(W - 32, 570), beside = fit(W - 308, 678), side = beside[0] * beside[1] > under[0] * under[1], [w, h] = side ? beside : under;
+      if (side) { const x = Math.max(w + 28, 0), left = x + 24, room = W - left - 24; return `<rect x="${x}" width="${W - x}" height="702"/>${print(photo, 14, (702 - h) / 2, w, h)}${block(left, 34, title, room, 420, 110, T, { ...white, lead: 1.02 })}${line(left, 668, number, room, 200, N, white)}`; }
+      const y = h + 32, high = 702 - y, tall = Math.min(high * 0.7, 200), wide = Math.min(W * 0.4, width(number, N, tall)), mid = y + high / 2;
+      return `<rect y="${y}" width="${W}" height="${high}"/>${print(photo, (W - w) / 2, 16, w, h)}${block(30, y + 8, title, W - 100 - wide, high - 16, 150, T, { ...white, lead: 1, align: "middle" })}${line(W - 30, mid + tall * 0.4, number, wide + 2, tall, N, { at: "end", ...white })}`;
+    },
+  },
+  // The comics page of the morning paper, with the mouse-over joke as its story when there is room.
+  "the-daily-funnies": {
+    fonts: "Playfair+Display:wght@800&family=Literata:wght@600",
+    draw: async ({ photo, title, sub, original, alt = "" }, { W, grey, photo: print, fetchPhoto, line, block, width }) => {
+      photo ||= original && (await fetchPhoto(original));
+      if (!photo) return;
+      const T = "800 Playfair Display", S = "600 Literata", a = photo.width / photo.height, fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; };
+      const need = Math.max(...title.split(/\s+/).map((word) => width(word, T, 48)));
+      const under = fit(W - 76, 462), beside = fit(W - Math.max(370, need + 108), 552), side = beside[0] * beside[1] > under[0] * under[1], [w, h] = side ? beside : under, x = side ? 38 : (W - w) / 2, top = side ? 130 : 128, y = side ? top + (552 - h) / 2 : top;
+      const paper = `<rect width="${W}" height="702" fill="${grey(0.8)}"/>${line(W / 2, 90, "The Daily Funnies", W - 60, 104, T, { at: "middle" })}<path d="M24 108H${W - 24}" stroke="#000" stroke-width="7"/><path d="M24 118H${W - 24}" stroke="#000" stroke-width="3"/><rect x="${x - 12}" y="${y - 2}" width="${w + 24}" height="${h + 4}" fill="#fff"/>${print(photo, x, y, w, h)}`;
+      // Enough lines of 46 for the whole joke, or ruled lines standing in for print.
+      const story = (sx, sy, sw, sh) => alt && (width(alt, S, 46) / sw) * 1.08 + 0.5 < Math.floor(sh / 50) ? block(sx, sy, alt, sw, sh, 66, S, { lead: 1.08 }) : `<path d="${[...Array(Math.max(0, Math.floor((sh - 10) / 25)))].map((_, i, all) => `M${sx} ${sy + 18 + i * 25}h${i === all.length - 1 ? sw * 0.6 : sw}`).join("")}" stroke="${grey(0.5)}" stroke-width="8"/>`;
+      if (side) { const left = x + w + 38, room = W - left - 30; return `${paper}${block(left, 132, title, room, 190, 90, T, { lead: 1.02 })}${width(title, T, 70) < room ? story(left, 246, room, 344) : story(left, 330, room, 260)}${line(left, 664, sub, room, 76, T)}`; }
+      const foot = y + h + 8, number = width(sub, T, 60), tall = foot < 420 ? 110 : 690 - foot;
+      return `${paper}${block(38, foot, title, W - 116 - number, tall, 84, T, { lead: 1, align: "middle" })}${line(W - 38, foot + tall / 2 + 20, sub, number + 2, 60, T, { at: "end" })}${foot < 420 ? story(38, foot + 120, W - 76, 566 - foot) : ""}`;
+    },
+  },
+};
+</script>

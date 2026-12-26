@@ -22,4 +22,13 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Cut in Half: cut-in-half
+      - Word & Meaning: glance
+      - Long Shadow: long-shadow
+      - Letter Tiles: letter-tiles
+      - Eye Chart: eye-chart
+      - Dictionary Page: dictionary-page
+      - Cute Animals: animals
     default: edit

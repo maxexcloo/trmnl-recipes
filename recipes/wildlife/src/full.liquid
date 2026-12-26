@@ -1,9 +1,61 @@
 {% assign pick = results[0] %}{% for r in results %}{% if r.taxon.preferred_common_name %}{% assign pick = r %}{% break %}{% endif %}{% endfor %}
 {% assign taxon = pick.taxon %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="wildlife">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="wildlife" data-latin="{% if taxon.preferred_common_name %}{{ taxon.name | escape }}{% endif %}" data-seen="{{ pick.observed_on | date: '%A' }}">
   <img data-src="{{ pick.photos[0].url | replace: 'square', 'large' | escape }}" data-photo>
   <div class="cap">
     <h1 class="ttl">{{ taxon.preferred_common_name | default: taxon.name | escape }}</h1>
     <p class="sub">Near {{ trmnl.plugin_settings.custom_fields_values.place | escape }}</p>
   </div>
 </main>
+<script>
+window.designs = {
+  // The animal as large as it goes, over or beside a black panel.
+  spotted: {
+    fonts: "Archivo+Black&family=Archivo:wght@800&family=Anton",
+    draw: ({ photo, title, seen, sub }, { W, photo: print, line, block, width }) => {
+      if (!photo) return;
+      const when = seen ? `Seen ${seen}` : sub;
+      // Above or beside the black panel, whichever shows more; edges trim only to fill the space.
+      const a = photo.width / photo.height, place = (w, h) => (Math.max((a * h) / w, w / h / a) < 1.18 ? [w, h] : [Math.min(w, h * a), Math.min(h, w / a)]);
+      const white = { fill: "#fff" }, name = title, fact = when, widest = (s, font) => Math.max(...s.split(" ").map((word) => width(word, font, 48) + 58));
+      const tight = (s, font) => Math.min(widest(s, font), widest(s, "Anton")), panel = Math.max(300, tight(name, "Archivo Black"), tight(fact, "800 Archivo"));
+      const above = place(W, 580), beside = place(W - panel, 702), side = beside[0] * beside[1] > above[0] * above[1], [w, h] = side ? beside : above;
+      // Long words take the narrow face.
+      const T = (side ? widest(name, "Archivo Black") > W - w : width(name, "Archivo Black", 58) > W - 60) ? "Anton" : "Archivo Black", S = side && widest(fact, "800 Archivo") > W - w ? "Anton" : "800 Archivo";
+      const shot = `<rect width="${W}" height="702"/>${print(photo, side ? 0 : (W - w) / 2, side ? (702 - h) / 2 : 0, w, h)}`, room = W - w - 56, size = Math.min(84, Math.max(50, (100 * room) / (width(fact, S) || 1)));
+      if (side) return `${shot}${block(w + 28, 34, name, room, 420, 130, T, { ...white, lead: 1.02 })}${block(w + 28, 466, fact, room + 1, 202, size, S, { ...white, lead: 1.06, align: "bottom" })}`;
+      if (h < 460) return `${shot}${block(30, h + 24, name, W - 60, 550 - h, 150, T, { ...white, lead: 1.02, align: "middle" })}${line(30, 668, fact, W - 60, 72, S, white)}`;
+      const mid = (702 + h) / 2, z = Math.min(100, (100 * (W - (fact ? 100 : 60))) / (width(name, T) + width(fact, S) * 0.85));
+      if (!fact || z >= 58) return `${shot}${line(30, mid + z * 0.35, name, W - 60, z, T, white)}${line(W - 30, mid + z * 0.35, fact, W, z * 0.85, S, { at: "end", ...white })}`;
+      return `${shot}${line(30, mid - 4, name, W - 60, 60, T, white)}${line(30, mid + 48, fact, W - 60, 46, S, white)}`;
+    },
+  },
+  // Through the field glasses.
+  binoculars: {
+    fonts: "Archivo+Black&family=Archivo:wght@800&family=Anton",
+    draw: ({ photo, title, seen, sub }, { W, photo: print, line, block, width }) => {
+      if (!photo) return;
+      // The two circles stand as far apart as the picture is wide; a wide screen has room for the words beside them.
+      const a = Math.max(1.22, Math.min(1.66, photo.width / photo.height)), need = Math.max(...title.split(/\s+/).map((word) => width(word, "Archivo Black", 48))), side = W - 672 * a > Math.max(270, need + 60), r = side ? 336 : Math.min(290, (W - 20) / 2 / a), wide = 2 * r * a, cx = side ? 15 + wide / 2 : W / 2, cy = side ? 351 : 10 + r, white = "#fff", when = seen ? `Seen ${seen}` : sub;
+      const lens = [cx - wide / 2 + r, cx + wide / 2 - r].map((x) => `<circle cx="${x}" cy="${cy}" r="${r}"/>`).join("");
+      const view = `<rect width="${W}" height="702"/><clipPath id="lens">${lens}</clipPath><g clip-path="url(#lens)">${print(photo, cx - wide / 2, cy - r, wide, 2 * r)}</g><g fill="none" stroke="#fff" stroke-width="5">${lens}</g><path d="M${cx} ${cy - 90}V${cy - 26}M${cx} ${cy + 26}V${cy + 90}M${cx - 90} ${cy}H${cx - 26}M${cx + 26} ${cy}H${cx + 90}" stroke="#000" stroke-width="12"/><path d="M${cx} ${cy - 88}V${cy - 28}M${cx} ${cy + 28}V${cy + 88}M${cx - 88} ${cy}H${cx - 28}M${cx + 28} ${cy}H${cx + 88}" stroke="#fff" stroke-width="5"/>`;
+      if (side) { const left = 15 + wide + 26, room = W - left - 28; return `${view}${block(left, 40, title, room, 430, 110, "Archivo Black", { fill: white, lead: 1 })}${block(left, 480, when, room, 180, 70, "800 Archivo", { fill: white, align: "bottom" })}`; }
+      const day = width(when, "800 Archivo", 52), fact = when && width(title, "Archivo Black", 48) + day < W - 100 ? day : 0;
+      return `${view}${line(30, 674, title, W - 60 - (fact ? fact + 36 : 0), 84, "Archivo Black", { fill: white })}${line(W - 30, 674, fact ? when : "", fact + 2, 52, "800 Archivo", { at: "end", fill: white })}`;
+    },
+  },
+  // A plate from the pocket field guide.
+  "field-guide": {
+    fonts: "DM+Serif+Display&family=Literata:ital,wght@0,600;1,600",
+    draw: ({ photo, title, latin = "", seen, sub }, { W, grey, photo: print, line, block, width }) => {
+      if (!photo) return;
+      const T = "DM Serif Display", S = "600 Literata", I = "italic 600 Literata", a = photo.width / photo.height, fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; };
+      const need = Math.max(...title.split(/\s+/).map((word) => width(word, T, 50)), ...latin.split(/\s+/).map((word) => width(word, I, 47)));
+      const under = fit(W - 64, 480), beside = fit(W - Math.max(410, need + 110), 638), side = beside[0] * beside[1] > under[0] * under[1], [w, h] = side ? beside : under, x = side ? 32 : (W - w) / 2, y = side ? (702 - h) / 2 : 32, note = seen ? `Seen ${seen}${sub ? `\n${sub}` : ""}` : sub;
+      const plate = `<rect width="${W}" height="702" fill="${grey(0.8)}"/><rect x="${x - 14}" y="${y - 14}" width="${w + 28}" height="${h + 28}" fill="#fff"/>${print(photo, x, y, w, h)}`, left = x + w + 46, room = W - left - 30;
+      if (side) return `${plate}${block(left, 30, title, room, 270, 120, T, { lead: 1, align: "middle" })}${block(left, 306, latin, room, 110, 54, I, { lead: 1.05 })}<path d="M${left} 434h${room}" stroke="#000" stroke-width="5"/>${block(left, 450, note, room, 220, 66, S, { align: "middle" })}`;
+      return `${plate}${line(32, 612, title, W - 64, 92, T)}${line(32, 676, latin || note.replace("\n", ", "), W - 64, 56, latin ? I : S)}`;
+    },
+  },
+};
+</script>

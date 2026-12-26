@@ -28,6 +28,15 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Warning List: glance
+      - Weather Map: weather-map
+      - Ransom Note: ransom-note
+      - Big Number: big-number
+      - Monster Battle: monster-battle
+      - Road Signs: road-signs
+      - Cute Animals: animals
     default: quiet
   - keyname: home_assistant_url
     name: Home Assistant URL

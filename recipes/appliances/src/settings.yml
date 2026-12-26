@@ -31,6 +31,14 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Three Drums: glance
+      - X-Ray: x-ray
+      - Washing Line: washing-line
+      - Flat-Pack Manual: flat-pack-manual
+      - Control Panel: control-panel
+      - Cute Animals: animals
     default: line
   - keyname: home_assistant_url
     name: Home Assistant URL

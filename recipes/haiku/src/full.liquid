@@ -71,3 +71,97 @@ sky|Winter|Long night, moonlit room|the house creaks as it cools down|a book, a 
     <p>{{ p[4] }}</p>
   </div></div>
 </main>
+<script>
+window.designs = {
+  // Ridges fading into morning mist.
+  "misty-hills": {
+    fonts: "Shippori+Mincho:wght@700",
+    draw: ({ body }, { W, line, shade }) => {
+      const S = "700 Shippori Mincho", [a, b, ...c] = body.split("\n"), ridges = [[316, 34, 0.4, 0.8], [412, 34, 2, 0.6], [506, 30, 4, 0.36], [590, 20, 5.5, 0.05]];
+      const tops = ridges.map(([y, high, shift]) => Float32Array.from({ length: Math.ceil(W) + 2 }, (_, x) => y + high * (Math.sin(x / 90 + shift) + 0.55 * Math.sin(x / 41 + shift * 2.3) + 0.25 * Math.sin(x / 17 + shift * 5)))), sx = 671;
+      const tone = (x, y) => {
+        for (let i = 3; i >= 0; i--) { const deep = y - tops[i][x | 0]; if (deep >= 0) return ridges[i][3] + (i < 3 ? Math.min(0.2, deep / 420) : 0); }
+        return Math.hypot(x - sx, y - 290) < 64 ? 0.5 : 1 - Math.max(0, y - 90) / 2200;
+      };
+      return `${shade(0, 0, W, 702, tone)}${line(40, 108, a, W - 80, 100, S)}${line(40, 208, b, W - 80, 100, S)}${line(W - 40, 676, c.join(" "), W - 80, 86, S, { at: "end", fill: "#fff" })}`;
+    },
+  },
+  // Each line curved across a folding fan.
+  "paper-fan": {
+    fonts: "Shippori+Mincho:wght@700",
+    draw: ({ kick, body }, { W, grey, line, width }) => {
+      const S = "700 Shippori Mincho", cx = W / 2, cy = 688, spread = 78, ribs = 18, pol = (r, deg) => [(cx + r * Math.sin((deg * Math.PI) / 180)).toFixed(1), (cy - r * Math.cos((deg * Math.PI) / 180)).toFixed(1)];
+      const folds = Array.from({ length: ribs + 1 }, (_, i) => -spread + (i * 2 * spread) / ribs), edge = (r) => folds.map((deg) => pol(r, deg)).join("L");
+      const curve = (s, r, size) => {
+        const half = Math.min(1.24, Math.asin(Math.min(1, (cx - 88) / r))), z = Math.max(44, Math.min(size, ((2 * half * r) * 100) / width(s, S)));
+        return [...s].map((ch, i) => { const from = width(s.slice(0, i), S, z), to = width(s.slice(0, i + 1), S, z), deg = (((from + to) / 2 - width(s, S, z) / 2) / r) * (180 / Math.PI), [x, y] = pol(r, deg); return ch === " " ? "" : `<g transform="translate(${x} ${y}) rotate(${deg.toFixed(2)})">${line(0, 0, ch, 200, z, S, { at: "middle" })}</g>`; }).join("");
+      };
+      const [a, b, ...c] = body.split("\n");
+      return `<rect width="${W}" height="702" fill="${grey(0.8)}"/><path d="M${edge(660)}L${edge(196).split("L").reverse().join("L")}z" fill="#fff" stroke="#000" stroke-width="9" stroke-linejoin="round"/>
+        ${folds.map((deg, i) => `<path d="M${pol(196, deg)}L${cx} ${cy}" stroke="#000" stroke-width="9"/>${i % ribs ? `<path d="M${pol(660, deg)}L${pol(630, deg)}M${pol(196, deg)}L${pol(216, deg)}" stroke="#000" stroke-width="7"/>` : ""}`).join("")}<circle cx="${cx}" cy="${cy}" r="24"/>
+        ${curve(a, 528, 104)}${curve(b, 396, 92)}${curve(c.join(" "), 262, 72)}${line(W - 20, 687, kick, W * 0.36, 45, S, { at: "end" })}`;
+    },
+  },
+  // Three big lines and a black sun.
+  glance: {
+    fonts: "Shippori+Mincho:wght@700",
+    draw: ({ kick, body }, { W, line, block }) => {
+      const S = "700 Shippori Mincho", [a, b, ...c] = body.split("\n");
+      return `<circle cx="${W - 176}" cy="176" r="150"/>${block(36, 24, a, W - 400, 300, 150, S, { lead: 1.08, align: "middle", min: 60 })}
+        ${line(36, 432, b, W - 72, 124, S)}${line(36, 558, c.join(" "), W - 72, 124, S)}<path d="M36 606H${W - 36}" stroke="#000" stroke-width="7"/>${line(W - 36, 672, kick, W * 0.6, 62, S, { at: "end" })}`;
+    },
+  },
+  // Gravel raked around three stones.
+  "sand-garden": {
+    fonts: "Shippori+Mincho:wght@700",
+    draw: ({ body }, { W, line }) => {
+      const S = "700 Shippori Mincho", big = W / 936, stones = [[W * 0.2, 218, 96 * big, 66], [W * 0.68, 236, 128 * big, 76], [W * 0.9, 90, 48 * big, 34]], paths = [];
+      for (let k = -8; k < 60; k++) {
+        const y0 = k * 14, points = [];
+        for (let x = -10; x <= W + 10; x += 6) points.push(`${x} ${stones.reduce((y, [sx, sy, w, h]) => { const dy = y0 - sy, R = h * 1.25; return y + Math.sign(dy || 1) * Math.exp(-(((x - sx) / w) ** 2) * 0.32) * R * Math.exp(-Math.abs(dy) / (R * 1.5)); }, y0).toFixed(1)}`);
+        paths.push(`M${points.join("L")}`);
+      }
+      return `<path d="${paths.join("")}" fill="none" stroke="#000" stroke-width="5"/>
+        ${stones.map(([x, y, w, h]) => `<g transform="translate(${x} ${y}) scale(${w / 100} ${h / 70})"><path d="M-98 24C-104 -20 -60 -66 -10 -68C44 -72 96 -34 100 14C102 54 50 66 -4 66C-58 68 -94 58 -98 24z" stroke="#fff" stroke-width="16" paint-order="stroke"/><path d="M-60 -20C-40 -46 -10 -52 16 -50M-70 0C-66 -8 -64 -12 -60 -14" stroke="#fff" stroke-width="6" fill="none"/></g>`).join("")}
+        ${body.split("\n").slice(0, 3).map((s, i) => line(44 + i * W * 0.03, 456 + i * 98, s, W * 0.91 - 50, 84, S, { extra: 'stroke="#fff" stroke-width="30" stroke-linejoin="round" paint-order="stroke"' })).join("")}`;
+    },
+  },
+  // A pixel bird on a blossoming branch.
+  "bird-and-sun": {
+    fonts: "Jersey+15",
+    draw: ({ kick, body }, { W, line, block, width, sprite }) => {
+      const x = Math.round((W - 1248) / 2 + 642), w = W - x - 36, S = "Jersey 15", lines = body.split("\n").slice(0, 3), h = 402 / lines.length;
+      return `${sprite("data:image/png;base64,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", (W - 1248) / 2, 0, 1248, 702)}<rect x="${x + 6}" y="66" width="${w}" height="546"/><rect x="${x + 3}" y="63" width="${w - 6}" height="540" fill="#fff" stroke="#000" stroke-width="6"/>
+        ${lines.map((s, i) => block(x + 32, 92 + i * h, s, w - 56, h - 16, fits(width, s, S, w - 56, 50, 76), S, { lead: 0.86, min: 44, align: "middle" })).join("")}<path d="M${x + 30} 500H${x + w - 30}" stroke="#000" stroke-width="6" stroke-dasharray="6 6"/>
+        <rect x="${x + w - 96}" y="522" width="60" height="60"/>${line(x + w - 66, 568, kick.split(" ").at(-1)[0], 60, 58, S, { at: "middle", fill: "#fff" })}${line(x + w - 116, 568, kick, w - 150, 62, S, { at: "end" })}`;
+    },
+  },
+  // A hanging scroll with a brushed circle and a seal.
+  "ink-scroll": {
+    fonts: "Shippori+Mincho:wght@700",
+    draw: async ({ kick, body }, { W, grey, line, block, width }) => {
+      const S = "700 Shippori Mincho", seal = { Spring: "春", Summer: "夏", Autumn: "秋", Winter: "冬" }[kick.split(" ").at(-1)], x = 470 + (W - 936) * 0.24, w = W - 78 - x, k = 1 + (W - 936) / 1800;
+      if (seal) await document.fonts.load("700 50px 'Shippori Mincho'", seal);
+      return `<defs><filter id="ink"><feTurbulence baseFrequency=".035 .02" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="16"/></filter></defs><rect width="${W}" height="702" fill="${grey(0.8)}"/><rect x="44" y="40" width="${W - 88}" height="622" fill="#fff"/><rect x="20" y="16" width="${W - 40}" height="28" rx="14"/><rect x="20" y="658" width="${W - 40}" height="28" rx="14"/>
+        <g transform="translate(${(x + 44) / 2} 351) scale(${k}) translate(-272 -300)"><g filter="url(#ink)" fill="none" stroke="#000"><path d="M330 170A170 170 0 1 0 396 410" stroke-width="36" stroke-linecap="round"/><path d="M300 176A160 160 0 0 0 150 420" stroke-width="12" stroke="${grey(0.29)}"/></g>
+          <g transform="translate(-20 -20)" fill="none" stroke="#000" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"><path d="M196 398Q290 360 420 356"/><path d="M252 372q-16 -56 22 -80q40 -20 62 14l30 12l-29 8q-8 40 -41 40z" fill="${grey(0.29)}"/><path d="M290 364v16M308 362v15"/><circle cx="314" cy="308" r="5" fill="#fff" stroke="none"/></g></g>
+        ${body.split("\n").slice(0, 3).map((s, i) => block(x, 66 + i * 150, s, w, width(s, S, 46) > w * 1.4 ? 150 : 132, fits(width, s, S, w, 50, 78), S, { align: "middle", lead: 1.05 })).join("")}
+        ${line(W - 84 - (seal ? 92 : 0), 610, kick, w - 100, 54, S, { at: "end" })}${seal ? `<g transform="translate(${W - 156} 552) rotate(-4)"><rect width="78" height="78" rx="8"/><g data-decor="">${line(39, 58, seal, 80, 54, S, { at: "middle", fill: "#fff" })}</g></g>` : ""}`;
+    },
+  },
+  // A content frog on a lily pad.
+  animals: {
+    fonts: "Gaegu:wght@700",
+    draw: ({ body }, { W, line, block, width }) => {
+      const S = "700 Gaegu", [a, b, ...c] = body.split("\n"), K = 'stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"', x = W - 236;
+      return `<rect y="440" width="${W}" height="262"/><circle cx="${W - 146}" cy="130" r="98"/>
+        <g transform="translate(${x} 0)"><ellipse cx="0" cy="528" rx="216" ry="36" fill="#fff"/><path d="M-10 532L150 554" stroke="#000" stroke-width="6"/><path d="M150 506q-18 -30 8 -44q26 14 8 44q26 -22 42 0q-14 26 -58 14z" fill="#fff" ${K.replace("9", "6")}/>
+          <g transform="translate(0 430) scale(1.15)" fill="none" ${K}><g fill="#fff"><path d="M-96 40q-34 20 -26 36h52M96 40q34 20 26 36h-52"/><circle cx="-46" cy="-62" r="34"/><circle cx="46" cy="-62" r="34"/><ellipse rx="100" ry="78"/></g><path d="M-58 -60q12 12 24 0M34 -60q12 12 24 0" stroke-width="7"/><path d="M-36 0q36 30 72 0" stroke-width="8"/><path d="M-70 -14l-6 9M-58 -14l-6 9M58 -14l-6 9M70 -14l-6 9" stroke-width="4"/></g></g>
+        <path d="M40 500q50 -16 100 0t100 0M${W * 0.38} 520q40 -14 80 0" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+        ${block(36, 22, a, W - 320, 176, fits(width, a, S, W - 320, 74, 118), S, { lead: 0.94, align: "middle", min: 60 })}${block(36, 206, b, W - 430, 220, 118, S, { lead: 0.94, align: "middle", min: 56 })}${line(36, 660, c.join(" "), W - 72, 108, S, { fill: "#fff" })}`;
+    },
+  },
+};
+// The size that keeps a line of verse on one row if that is at least min, else max to wrap from.
+const fits = (width, s, font, w, min, max) => (width(s, font, min) <= w ? Math.min(max, Math.floor((99 * w) / width(s, font))) : Math.min(max, 70));
+</script>

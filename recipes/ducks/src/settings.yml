@@ -23,4 +23,9 @@ custom_fields:
       - Ink: ink
       - Woodcut: lino
       - Contrast: bold
+      - Pixel: pixel
+      - Cute: cute
+      - Quack: quack
+      - Halftone: halftone
+      - Wanted Poster: wanted-poster
     default: grain
