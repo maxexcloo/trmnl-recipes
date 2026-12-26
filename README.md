@@ -5,13 +5,13 @@ E-paper recipes for [Kuroshiro](https://github.com/usetrmnl/kuroshiro) and
 Every recipe comes in 16 styles plus designs of its own, fits screens from 800 × 480
 to 1872 × 1404 and shows one big thing you can read from across a room.
 
-| ![Alerts](previews/alerts.png)<br>Alerts, Road Signs                      | ![Weather](previews/weather.png)<br>Weather, Rain on the Bridge                   | ![Departures](previews/departures.png)<br>Departures, Pixel Scene      |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| ![Rooms](previews/rooms.png)<br>Rooms, Cute Animals                       | ![Fuel](previews/fuel.png)<br>Fuel, Slot Machine                                  | ![City Weather](previews/city-weather.png)<br>City Weather, Op Art     |
-| ![Sky](previews/sky.png)<br>Sky, Visit the Moon                           | ![Coffee](previews/coffee.png)<br>Coffee, Chalkboard                              | ![Calendar](previews/calendar.png)<br>Calendar, Page of a Novel        |
-| ![Haiku](previews/haiku.png)<br>Haiku, Misty Hills                        | ![Appliances](previews/appliances.png)<br>Appliances, Washing Line                | ![Services](previews/services.png)<br>Services, Wobbly Tower           |
-| ![Network](previews/network.png)<br>Network, Ticket                       | ![Shopping List](previews/shopping-list.png)<br>Shopping List, Receipt            | ![Engravings](previews/engravings.png)<br>Engravings, Quiet            |
-| ![Year Progress](previews/year-progress.png)<br>Year Progress, Tree Rings | ![Word of the Day](previews/word-of-the-day.png)<br>Word of the Day, Letter Tiles | ![Bible Verse](previews/bible-verse.png)<br>Bible Verse, Stained Glass |
+| ![Alerts](https://maxexcloo.github.io/trmnl-recipes/alerts/road-signs-800x480.webp)<br>Alerts, Road Signs                      | ![Weather](https://maxexcloo.github.io/trmnl-recipes/weather/rain-on-the-bridge-800x480.webp)<br>Weather, Rain on the Bridge             | ![Departures](https://maxexcloo.github.io/trmnl-recipes/departures/pixel-scene-800x480.webp)<br>Departures, Pixel Scene        |
+| ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| ![Rooms](https://maxexcloo.github.io/trmnl-recipes/rooms/animals-800x480.webp)<br>Rooms, Cute Animals                          | ![Fuel](https://maxexcloo.github.io/trmnl-recipes/fuel/slot-machine-800x480.webp)<br>Fuel, Slot Machine                                  | ![City Weather](https://maxexcloo.github.io/trmnl-recipes/city-weather/op-800x480.webp)<br>City Weather, Op Art                |
+| ![Sky](https://maxexcloo.github.io/trmnl-recipes/sky/visit-the-moon-800x480.webp)<br>Sky, Visit the Moon                       | ![Coffee](https://maxexcloo.github.io/trmnl-recipes/coffee/chalkboard-800x480.webp)<br>Coffee, Chalkboard                                | ![Calendar](https://maxexcloo.github.io/trmnl-recipes/calendar/page-of-a-novel-800x480.webp)<br>Calendar, Page of a Novel      |
+| ![Haiku](https://maxexcloo.github.io/trmnl-recipes/haiku/misty-hills-800x480.webp)<br>Haiku, Misty Hills                       | ![Appliances](https://maxexcloo.github.io/trmnl-recipes/appliances/washing-line-800x480.webp)<br>Appliances, Washing Line                | ![Services](https://maxexcloo.github.io/trmnl-recipes/services/wobbly-tower-800x480.webp)<br>Services, Wobbly Tower            |
+| ![Network](https://maxexcloo.github.io/trmnl-recipes/network/ticket-800x480.webp)<br>Network, Ticket                           | ![Shopping List](https://maxexcloo.github.io/trmnl-recipes/shopping-list/receipt-800x480.webp)<br>Shopping List, Receipt                 | ![Engravings](https://maxexcloo.github.io/trmnl-recipes/engravings/quiet-800x480.webp)<br>Engravings, Quiet                    |
+| ![Year Progress](https://maxexcloo.github.io/trmnl-recipes/year-progress/tree-rings-800x480.webp)<br>Year Progress, Tree Rings | ![Word of the Day](https://maxexcloo.github.io/trmnl-recipes/word-of-the-day/letter-tiles-800x480.webp)<br>Word of the Day, Letter Tiles | ![Bible Verse](https://maxexcloo.github.io/trmnl-recipes/bible-verse/stained-glass-800x480.webp)<br>Bible Verse, Stained Glass |
 
 See every design in the [gallery](https://maxexcloo.github.io/trmnl-recipes/).
 
@@ -67,9 +67,9 @@ CATALOG_URL=https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes
 | [Year Progress](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/year-progress.zip)       | How much of the year has passed            |                                                   |
 
 Recipes for Home Assistant need its URL and a long-lived access token; use a
-read-only user. Appliances, Departures, Planes Overhead and Rooms also need
-LaraPaper's JavaScript
-[transforms](https://github.com/usetrmnl/larapaper/blob/main/docs/docs/usage/transform.md).
+read-only user. Appliances, Departures, Planes Overhead and Rooms also run a
+JavaScript transform, which works as is in Kuroshiro and has to be
+[enabled in LaraPaper](https://github.com/usetrmnl/larapaper/blob/main/docs/docs/usage/transform.md#enable-transforms).
 
 ## Development
 

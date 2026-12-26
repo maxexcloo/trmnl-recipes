@@ -525,7 +525,7 @@ const all = (selector, root = poster) => [...root.querySelectorAll(selector)];
 const one = (selector, root = poster) => root.querySelector(selector);
 const has = (name) => poster.classList.contains(name);
 
-// Even greys that LaraPaper's quantiser keeps: 4 on the 2-bit panel, 8 on the 16-grey panels.
+// Even greys: 4 on the 2-bit panel and 8 on the 16-grey panels, all of which LaraPaper's quantiser keeps.
 const levels = clientHeight <= 500 ? 4 : 8;
 const grey = (v) => { const c = Math.round((Math.round(v * (levels - 1)) / (levels - 1)) * 255); return `rgb(${c},${c},${c})`; };
 poster.style.setProperty("--w", W + "px");
@@ -621,7 +621,7 @@ const sharp = (canvas, w, h) => {
   return canvas.getContext("2d");
 };
 
-// Floyd–Steinberg to the panel's exact greys, so LaraPaper's quantiser has nothing left to band.
+// Floyd–Steinberg to those same greys, so servers that do not dither leave no bands.
 const dither = (ctx, g, w, h) => {
   const step = 255 / (levels - 1), image = ctx.createImageData(w, h);
   for (let y = 0; y < h; y++) {

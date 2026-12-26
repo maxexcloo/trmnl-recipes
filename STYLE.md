@@ -40,8 +40,8 @@ Every recipe is checked at three sizes:
 | M5 PaperS3, 4.7"   | 960 × 540   | 16    | 1 m       |
 | Seeed E1001, 7.5"  | 800 × 480   | 4     | 0.6 m     |
 
-LaraPaper does not dither, so the script draws photos and glows at the panel's own
-pixels in greys its quantiser keeps, and picks interface greys from the same set.
+Not every server dithers, so the script draws photos and glows at the panel's own
+pixels in a few even greys, and picks interface greys from the same set.
 
 ## Rules
 
