@@ -45,7 +45,7 @@ set -eu
 rm -rf dist
 mkdir dist
 for recipe in recipes/*; do
-  (cd "$recipe/src" && python3 -m zipfile -c "../../../dist/${recipe#recipes/}.zip" *)
+  (cd "$recipe" && python3 -m zipfile -c "../../dist/${recipe#recipes/}.zip" .trmnlp.yml src)
 done
 python3 - <<'PY'
 import json, pathlib, re
