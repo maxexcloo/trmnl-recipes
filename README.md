@@ -1,15 +1,17 @@
 # TRMNL Recipes
 
 E-paper recipes for [LaraPaper](https://github.com/usetrmnl/larapaper), the
-self-hosted TRMNL server. Every recipe comes in 14 styles, fits screens from
-800 × 480 to 1872 × 1404 and shows one big thing you can read from across a room.
+self-hosted TRMNL server. Every recipe comes in 16 styles plus designs of its own,
+fits screens from 800 × 480 to 1872 × 1404 and shows one big thing you can read from
+across a room.
 
-| ![Alerts](previews/alerts.png)<br>Alerts, Contrast                          | ![Weather](previews/weather.png)<br>Weather, Ink            | ![Departures](previews/departures.png)<br>Departures, Route        |
-| --------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------ |
-| ![Appliances](previews/appliances.png)<br>Appliances, Blueprint             | ![Fuel](previews/fuel.png)<br>Fuel, Woodcut                 | ![City Weather](previews/city-weather.png)<br>City Weather, Op Art |
-| ![Network](previews/network.png)<br>Network, Ticket                         | ![Sky](previews/sky.png)<br>Sky, Glow                       | ![Coffee](previews/coffee.png)<br>Coffee, Soft                     |
-| ![Calendar](previews/calendar.png)<br>Calendar, Editorial                   | ![Rooms](previews/rooms.png)<br>Rooms, Line                 | ![Services](previews/services.png)<br>Services, Dot Matrix         |
-| ![Generative Art](previews/generative-art.png)<br>Generative Art, Geometric | ![Engravings](previews/engravings.png)<br>Engravings, Quiet | ![Haiku](previews/haiku.png)<br>Haiku, Ink                         |
+| ![Alerts](previews/alerts.png)<br>Alerts, Road Signs                      | ![Weather](previews/weather.png)<br>Weather, Rain on the Bridge                   | ![Departures](previews/departures.png)<br>Departures, Pixel Scene      |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| ![Rooms](previews/rooms.png)<br>Rooms, Cute Animals                       | ![Fuel](previews/fuel.png)<br>Fuel, Slot Machine                                  | ![City Weather](previews/city-weather.png)<br>City Weather, Op Art     |
+| ![Sky](previews/sky.png)<br>Sky, Visit the Moon                           | ![Coffee](previews/coffee.png)<br>Coffee, Chalkboard                              | ![Calendar](previews/calendar.png)<br>Calendar, Page of a Novel        |
+| ![Haiku](previews/haiku.png)<br>Haiku, Misty Hills                        | ![Appliances](previews/appliances.png)<br>Appliances, Washing Line                | ![Services](previews/services.png)<br>Services, Wobbly Tower           |
+| ![Network](previews/network.png)<br>Network, Ticket                       | ![Shopping List](previews/shopping-list.png)<br>Shopping List, Receipt            | ![Engravings](previews/engravings.png)<br>Engravings, Quiet            |
+| ![Year Progress](previews/year-progress.png)<br>Year Progress, Tree Rings | ![Word of the Day](previews/word-of-the-day.png)<br>Word of the Day, Letter Tiles | ![Bible Verse](previews/bible-verse.png)<br>Bible Verse, Stained Glass |
 
 ## Usage
 
