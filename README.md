@@ -67,9 +67,9 @@ CATALOG_URL=https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes
 | [Year Progress](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/year-progress.zip)       | How much of the year has passed            |                                                   |
 
 Recipes for Home Assistant need its URL and a long-lived access token; use a
-read-only user. Appliances, Departures, Planes Overhead and Rooms also need
-LaraPaper's JavaScript
-[transforms](https://github.com/usetrmnl/larapaper/blob/main/docs/docs/usage/transform.md).
+read-only user. Appliances, Departures, Planes Overhead and Rooms also run a
+JavaScript transform, which works as is in Kuroshiro and has to be
+[enabled in LaraPaper](https://github.com/usetrmnl/larapaper/blob/main/docs/docs/usage/transform.md#enable-transforms).
 
 ## Development
 
