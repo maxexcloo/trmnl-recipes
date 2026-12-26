@@ -108,7 +108,7 @@ description = "Update Recipes In Kuroshiro"
 usage = 'arg "<recipe>" var=#true'
 run = '''
 python3 - <<'PY'
-import io, json, os, pathlib, re, urllib.request, uuid, zipfile
+import io, json, os, pathlib, re, sys, urllib.request, uuid, zipfile
 
 api = os.environ["KUROSHIRO_URL"].rstrip("/") + "/api"
 
@@ -122,6 +122,7 @@ def call(path, archive=None, method=None):
         return response.read()
 
 # Kuroshiro only adds a recipe zip as a new plugin, so copy that over the installed one, keeping its values, and delete it.
+# Its PATCH /plugins/:id refuses bodies over 100 KiB, which every recipe's template is, so go through a config import.
 for recipe in os.environ["usage_recipe"].split():
     name = re.search(r"^name: (.+)$", pathlib.Path("recipes", recipe, "src/settings.yml").read_text(), re.MULTILINE)[1].strip("\"'")
     [old] = [plugin["id"] for plugin in json.loads(call("/plugins")) if plugin["name"] == name]
@@ -134,6 +135,7 @@ for recipe in os.environ["usage_recipe"].split():
             ids = {item[label]: item["id"] for item in installed[key]}
             installed[key] = [{**item, "id": ids.get(item[label], item["id"])} for item in update[key]]
         installed["frameworkVersion"] = update["frameworkVersion"]
+        installed["fieldValues"] = {key: value for key, value in installed["fieldValues"].items() if key in {field["keyname"] for field in update["fields"]}}
         archive = io.BytesIO()
         with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as target:
             for entry in export.namelist():
@@ -145,6 +147,10 @@ for recipe in os.environ["usage_recipe"].split():
                     target.writestr(entry, json.dumps([installed] if entry == "plugins.json" else []))
     finally:
         call(f"/plugins/{new}", method="DELETE")
+    # A check runs the whole import and rolls it back, so nothing is saved unless it would only update this plugin.
+    check = json.loads(call("/config/import/check", archive.getvalue()))
+    if check["warnings"] or check["adds"].get("plugins") or check["overwrites"].get("plugins") != 1 or any(check["devices"].values()):
+        sys.exit(f"Stopped before changing {recipe}: {json.dumps(check)}")
     call("/config/import", archive.getvalue())
     print("Updated", recipe)
 PY
