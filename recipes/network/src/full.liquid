@@ -1,16 +1,20 @@
 {% assign silent = true %}{% if IDX_3.state == 'on' or IDX_3.state == 'off' %}{% assign silent = false %}{% endif %}
+{% assign down = IDX_0.state %}{% if down == 'unavailable' or down == 'unknown' %}{% assign down = nil %}{% endif %}{% if IDX_3.state == 'on' and down == nil %}{% assign silent = true %}{% endif %}
+{% assign up = IDX_1.state %}{% if up == 'unavailable' or up == 'unknown' %}{% assign up = nil %}{% endif %}
+{% assign ping = IDX_2.state %}{% if ping == 'unavailable' or ping == 'unknown' %}{% assign ping = nil %}{% endif %}
+{% assign battery = IDX_5.state %}{% if battery == 'unavailable' or battery == 'unknown' %}{% assign battery = nil %}{% endif %}
 <main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'dot' | json | escape }}" data-art="network">
   {% if IDX_3.state == 'on' %}<p class="kick">Online{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
-  <h1 class="big">{{ IDX_0.state | plus: 0 | round }}</h1>
-  <p class="sub">Mbps down</p>
+  <h1 class="big">{% if silent %}No Data{% else %}{{ down | plus: 0 | round }}{% endif %}</h1>
+  <p class="sub">{% if silent %}Download sensor not reporting{% else %}Mbps down{% endif %}</p>
   {% else %}<p class="kick">Network{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{% if silent %}No Data{% else %}Offline{% endif %}</h1>
   <p class="sub">{% if silent %}Internet sensor not reporting{% elsif IDX_3.last_changed %}Since {{ IDX_3.last_changed | date: '%s' | date: '%H:%M' }}{% endif %}</p>{% endif %}
   <div class="rows">
     {% if IDX_6.state == 'on' %}<p class="row on"><b>Backups</b><i>Stale</i></p>{% endif %}
-    {% if IDX_3.state == 'on' %}<p class="row"><b>Up</b><i>{{ IDX_1.state | plus: 0 | round }}</i></p>
-    <p class="row"><b>Ping</b><i>{{ IDX_2.state | plus: 0 | round }} ms</i></p>{% endif %}
-    {% if IDX_5.state %}<p class="row{% unless IDX_4.state contains 'Online' or IDX_4.state contains 'OL' %} on{% endunless %}"><b>Battery</b><i>{{ IDX_5.state | plus: 0 | round }}%</i></p>{% endif %}
+    {% if IDX_3.state == 'on' %}{% if up %}<p class="row"><b>Up</b><i>{{ up | plus: 0 | round }}</i></p>{% endif %}
+    {% if ping %}<p class="row"><b>Ping</b><i>{{ ping | plus: 0 | round }} ms</i></p>{% endif %}{% endif %}
+    {% if battery %}<p class="row{% unless IDX_4.state contains 'Online' or IDX_4.state contains 'OL' %} on{% endunless %}"><b>Battery</b><i>{{ battery | plus: 0 | round }}%</i></p>{% endif %}
   </div>
 </main>
 {% unless silent %}<script>
