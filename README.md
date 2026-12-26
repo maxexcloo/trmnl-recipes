@@ -1,9 +1,9 @@
 # TRMNL Recipes
 
-E-paper recipes for [LaraPaper](https://github.com/usetrmnl/larapaper), the
-self-hosted TRMNL server. Every recipe comes in 16 styles plus designs of its own,
-fits screens from 800 × 480 to 1872 × 1404 and shows one big thing you can read from
-across a room.
+E-paper recipes for [Kuroshiro](https://github.com/usetrmnl/kuroshiro) and
+[LaraPaper](https://github.com/usetrmnl/larapaper), the self-hosted TRMNL servers.
+Every recipe comes in 16 styles plus designs of its own, fits screens from 800 × 480
+to 1872 × 1404 and shows one big thing you can read from across a room.
 
 | ![Alerts](previews/alerts.png)<br>Alerts, Road Signs                      | ![Weather](previews/weather.png)<br>Weather, Rain on the Bridge                   | ![Departures](previews/departures.png)<br>Departures, Pixel Scene      |
 | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -19,12 +19,13 @@ To see every design, download and open the
 ## Usage
 
 1. Download a recipe below.
-2. In LaraPaper's recipes, choose **Import Recipe Archive**, then fill in the
-   recipe's settings.
+2. Import it as a plugin in Kuroshiro, or with **Import Recipe Archive** in
+   LaraPaper's recipes, then fill in the recipe's settings.
 3. Tick a **Style** in the settings, or several for a random one on each refresh, then
    add it to a playlist.
 
-Importing a newer zip updates the recipe and keeps its settings.
+In LaraPaper, importing a newer zip updates the recipe and keeps its settings.
+Kuroshiro adds a second copy; use `mise run upload` to update one there.
 
 To browse the recipes in LaraPaper's catalogue instead, set this on the server. It
 replaces the community catalogue, and installing a recipe again adds a second copy.
@@ -81,7 +82,7 @@ and Podman or Docker.
 mise run preview weather  # live preview with trmnlp on http://localhost:4567
 mise run build            # build every zip and the catalogue into dist/
 mise run gallery          # build dist/gallery.html, every design on one page to browse and pick
-mise run upload weather   # update LaraPaper; set LARAPAPER_URL and LARAPAPER_TOKEN
+mise run upload weather   # update Kuroshiro; set KUROSHIRO_URL to an address that needs no sign-in
 ```
 
 Pick a screen size in the preview. Recipes that need your own services preview

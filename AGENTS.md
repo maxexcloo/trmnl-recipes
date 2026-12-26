@@ -2,7 +2,7 @@
 
 ## Scope
 
-Public recipes for LaraPaper and TRMNL. Follow `STYLE.md` for every recipe.
+Public recipes for Kuroshiro, LaraPaper and TRMNL. Follow `STYLE.md` for every recipe.
 
 - Keep personal details (names, places, hosts, entity IDs, tokens) out of every
   file: use custom fields with neutral defaults, and made-up sample data in
@@ -10,7 +10,8 @@ Public recipes for LaraPaper and TRMNL. Follow `STYLE.md` for every recipe.
 - `src/shared.liquid` links to the root `shared.liquid`, and some
   `src/transform.js` files link to `home-assistant.js`. `mise run build` resolves
   the links, so import the zips rather than running `trmnlp push`.
-- A recipe's `id` never changes: LaraPaper uses it to update an installed copy.
+- A recipe's `id` never changes: LaraPaper uses it to update an installed copy, and
+  `mise run upload` matches Kuroshiro's by `name`.
 - LaraPaper sends a recipe's headers to every URL it polls, so never mix Home
   Assistant with other hosts in one recipe.
 - `trmnlp` runs in UTC and LaraPaper in its own time zone; poll for ISO dates
