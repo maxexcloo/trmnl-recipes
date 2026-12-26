@@ -69,6 +69,33 @@ pathlib.Path("dist/catalog.yaml").write_text(json.dumps(catalog, ensure_ascii=Fa
 PY
 '''
 
+[tasks.gallery]
+description = "Build dist/gallery.html, Every Design On One Page"
+run = '''
+set -eu
+engine=$(command -v podman || command -v docker)
+"$engine" run --rm --init --security-opt label=disable --volume "$PWD:/repo" --workdir /repo/recipes --entrypoint sh \
+  docker.io/trmnl/trmnlp -c 'ls | xargs -P 4 -I{} sh -c "cd {} && trmnlp build >/dev/null"'
+python3 - <<'PY'
+import json, pathlib, re
+
+recipes = []
+for recipe in sorted(pathlib.Path("recipes").iterdir()):
+    settings = (recipe / "src/settings.yml").read_text()
+    options = re.search(r"keyname: style\n.*?    options:\n(.*?)    default:", settings, re.DOTALL)[1]
+    recipes.append({
+        "slug": recipe.name,
+        "name": re.search(r"^name: (.+)$", settings, re.MULTILINE)[1].strip("\"'"),
+        "styles": re.findall(r"- (.+): (\S+)", options),
+        "html": (recipe / "_build/full.html").read_text(),
+    })
+data = json.dumps(recipes, ensure_ascii=False).replace("<", "\\u003c")
+pathlib.Path("dist").mkdir(exist_ok=True)
+pathlib.Path("dist/gallery.html").write_text(pathlib.Path("gallery.html").read_text().replace("__RECIPES__", data))
+PY
+echo "Open dist/gallery.html"
+'''
+
 [tasks.preview]
 description = "Preview A Recipe On http://localhost:4567"
 usage = 'arg "<recipe>"'

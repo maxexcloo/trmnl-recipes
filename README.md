@@ -13,6 +13,9 @@ across a room.
 | ![Network](previews/network.png)<br>Network, Ticket                       | ![Shopping List](previews/shopping-list.png)<br>Shopping List, Receipt            | ![Engravings](previews/engravings.png)<br>Engravings, Quiet            |
 | ![Year Progress](previews/year-progress.png)<br>Year Progress, Tree Rings | ![Word of the Day](previews/word-of-the-day.png)<br>Word of the Day, Letter Tiles | ![Bible Verse](previews/bible-verse.png)<br>Bible Verse, Stained Glass |
 
+To see every design, download and open the
+[gallery](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/gallery.html).
+
 ## Usage
 
 1. Download a recipe below.
@@ -77,6 +80,7 @@ and Podman or Docker.
 ```sh
 mise run preview weather  # live preview with trmnlp on http://localhost:4567
 mise run build            # build every zip and the catalogue into dist/
+mise run gallery          # build dist/gallery.html, every design on one page to browse and pick
 mise run upload weather   # update LaraPaper; set LARAPAPER_URL and LARAPAPER_TOKEN
 ```
 
