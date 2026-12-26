@@ -71,33 +71,12 @@ PY
 
 [tasks.gallery]
 depends = ["build"]
-description = "Build dist/gallery.html, Every Design On One Page"
+description = "Draw Every Design & Build The Gallery In dist/gallery"
+usage = 'arg "[recipe]" var=#true help="Only these recipes"'
 run = '''
-set -eu
 engine=$(command -v podman || command -v docker)
-"$engine" run --rm --init --security-opt label=disable --volume "$PWD:/repo" --workdir /repo/recipes --entrypoint sh \
-  docker.io/trmnl/trmnlp -c 'ls | xargs -P 4 -I{} sh -c "cd {} && trmnlp build >/dev/null"'
-python3 - <<'PY'
-import json, pathlib, re
-
-catalog = json.loads(pathlib.Path("dist/catalog.yaml").read_text())
-recipes = []
-for recipe in sorted(pathlib.Path("recipes").iterdir()):
-    settings = (recipe / "src/settings.yml").read_text()
-    entry = catalog[f"maxexcloo-{recipe.name}"]
-    options = re.search(r"keyname: style\n.*?    options:\n(.*?)    default:", settings, re.DOTALL)[1]
-    recipes.append({
-        "slug": recipe.name,
-        "name": entry["name"],
-        "about": entry["author_bio"]["description"],
-        "zip": entry["trmnlp"]["zip_url"],
-        "styles": re.findall(r"- (.+): (\S+)", options),
-        "html": (recipe / "_build/full.html").read_text(),
-    })
-data = json.dumps(recipes, ensure_ascii=False).replace("<", "\\u003c")
-pathlib.Path("dist/gallery.html").write_text(pathlib.Path("gallery.html").read_text().replace("__RECIPES__", data))
-PY
-echo "Open dist/gallery.html"
+"$engine" run --rm --init --security-opt label=disable --volume "$PWD:/repo" --workdir /repo --entrypoint ruby \
+  docker.io/trmnl/trmnlp gallery/build.rb ${usage_recipe:-}
 '''
 
 [tasks.preview]

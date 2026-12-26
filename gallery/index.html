@@ -17,8 +17,6 @@
       --line: light-dark(#d9d9d9, #363636);
       --wash: light-dark(#f1f1f1, #1f1f1f);
       --seal: light-dark(#c4242f, #e5484d);
-      --w: 800;
-      --h: 480;
     }
     * {
       box-sizing: border-box;
@@ -208,8 +206,7 @@
     .button:hover {
       background: var(--wash);
     }
-    .button.primary,
-    .button[aria-pressed="true"] {
+    .button.primary {
       background: var(--ink);
       color: var(--paper);
     }
@@ -250,49 +247,32 @@
       color: var(--soft);
     }
     .plate {
-      position: relative;
       display: block;
+      width: 100%;
+      height: auto;
       border-radius: 2px;
       outline: 2px solid var(--ink);
+      background: #fff;
     }
     .open:hover .plate {
       outline-width: 4px;
     }
-    .picked .plate::after {
-      position: absolute;
-      top: -14px;
-      right: -14px;
-      width: 30px;
-      border-radius: 3px;
-      background: var(--seal);
-      color: #fff;
-      content: "✓" / "";
-      font-size: 22px;
-      font-weight: 800;
-      line-height: 30px;
-      text-align: center;
-      rotate: -4deg;
-    }
-    .screen {
-      display: block;
-      overflow: hidden;
-      aspect-ratio: var(--w) / var(--h);
-      border-radius: 2px;
-      background: #fff;
-    }
-    iframe {
-      display: block;
-      border: 0;
-      pointer-events: none;
-      transform: scale(var(--k));
-      transform-origin: 0 0;
-    }
-    .label {
+    .tick {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
-      justify-content: space-between;
-      margin-top: 12px;
+      margin-top: 8px;
+      padding: 6px 0;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tick input {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--seal);
+      cursor: inherit;
     }
     .turn {
       display: flex;
@@ -319,13 +299,8 @@
       align-items: center;
       justify-content: center;
     }
-    .stage {
-      display: flex;
-      justify-content: center;
-      width: 100%;
-    }
     dialog .plate {
-      width: min(100%, (100vh - 130px) * var(--w) / var(--h));
+      width: min(100%, (100vh - 130px) * var(--ratio));
     }
     .actions {
       display: flex;
@@ -334,9 +309,10 @@
       align-items: center;
       justify-content: center;
     }
-    dialog h2 {
+    dialog .tick {
+      justify-content: center;
       min-width: 300px;
-      text-align: center;
+      margin: 0;
     }
 
     @media (max-width: 820px) {
@@ -350,7 +326,7 @@
       h1 {
         font-size: 38px;
       }
-      dialog h2 {
+      dialog .tick {
         order: -1;
         width: 100%;
       }
@@ -377,123 +353,99 @@
     <p class="about"></p>
     <div class="tools">
       <input id="search" type="search" placeholder="Search Recipes" aria-label="Search Recipes" />
-      <fieldset aria-label="Screen Size">
-        <label><input type="radio" name="size" value="800x480" checked />800 × 480</label>
-        <label><input type="radio" name="size" value="960x540" />960 × 540</label>
-        <label><input type="radio" name="size" value="1872x1404" />1872 × 1404</label>
-      </fieldset>
+      <fieldset aria-label="Screen Size"></fieldset>
     </div>
     <div id="content"></div>
   </main>
-  <dialog>
-    <div class="stage"></div>
-    <div class="actions">
-      <button id="previous" class="button">Previous</button>
-      <h2></h2>
-      <button id="next" class="button">Next</button>
-      <button id="pick" class="button" autofocus></button>
-      <button id="close" class="button">Close</button>
-    </div>
-  </dialog>
+  <dialog></dialog>
   <script>
-    const recipes = __RECIPES__; // filled in by `mise run gallery`
+    const { recipes, shared, sizes } = __DATA__; // filled in by build.rb
     const $ = (selector) => document.querySelector(selector),
       make = (tag, props, ...children) => {
         const element = Object.assign(document.createElement(tag), props);
         element.append(...children);
         return element;
       };
-    const root = document.documentElement.style,
-      dialog = $("dialog"),
+    const dialog = $("dialog"),
       picks = JSON.parse(localStorage.picks || "{}"),
-      shared = recipes[0].styles.filter(([, key]) =>
-        recipes.every((r) => r.styles.some((s) => s[1] === key)),
-      ),
       isShared = ([, key]) => shared.some((s) => s[1] === key);
-    let size = [800, 480],
-      shown = [], // the designs on the page, in order, for Previous and Next
-      current = 0;
+    let size = sizes[0],
+      shown = []; // the designs on the page, in order, for Previous and Next
 
-    // Draw a screen only once it scrolls into view, and scale it to its frame, a pixel over so no edge shows.
-    const seen = new IntersectionObserver(
-        (entries) =>
-          entries.forEach(({ isIntersecting, target }) => {
-            if (!isIntersecting) return;
-            seen.unobserve(target);
-            target.firstChild.srcdoc = target.html;
-          }),
-        { rootMargin: "300px" },
-      ),
-      fit = new ResizeObserver((entries) =>
-        entries.forEach(({ target, contentRect }) =>
-          target.style.setProperty("--k", (contentRect.width + 1) / size[0]),
-        ),
-      );
-    const frame = ({ recipe, style: [name, key] }) => {
+    const plate = ({ recipe, style: [name, key] }, loading) => {
       const [width, height] = size,
-        view = make(
-          "span",
-          {
-            className: "screen",
-            html: recipe.html.replace(/data-style="[^"]*"/, `data-style="&quot;${key}&quot;"`),
-          },
-          make("iframe", { width, height, title: `${recipe.name}, ${name}`, tabIndex: -1 }),
-        );
-      seen.observe(view);
-      fit.observe(view);
-      return make("span", { className: "plate" }, view);
+        src = `${recipe.slug}/${key}-${width}x${height}.webp`;
+      return make("img", {
+        className: "plate",
+        loading,
+        width,
+        height,
+        alt: `${recipe.name}, ${name}`,
+        src,
+      });
     };
 
     const picked = ({ recipe, style }) => (picks[recipe.slug] || []).includes(style[1]);
-    const toggle = (design) => {
-      const { slug } = design.recipe,
-        key = design.style[1],
-        keys = picks[slug] || [];
-      picks[slug] = picked(design) ? keys.filter((k) => k !== key) : [...keys, key];
-      if (!picks[slug].length) delete picks[slug];
+    const pick = ({ recipe: { slug }, style: [, key] }, on) => {
+      const keys = (picks[slug] || []).filter((k) => k !== key);
+      if (on) keys.push(key);
+      if (keys.length) picks[slug] = keys;
+      else delete picks[slug];
       localStorage.picks = JSON.stringify(picks);
-      mark();
+      count();
     };
-    const mark = () => {
-      const set = (button, on) => {
-        button.textContent = on ? "Picked" : "Pick";
-        button.setAttribute("aria-pressed", on);
-      };
-      shown.forEach((design) => {
-        design.card.classList.toggle("picked", picked(design));
-        set(design.button, picked(design));
-      });
-      if (dialog.open) {
-        set($("#pick"), picked(shown[current]));
-        $(".stage").classList.toggle("picked", picked(shown[current]));
-      }
+    const count = () => {
       const total = Object.values(picks).flat().length;
       $("#count").hidden = !total;
       $("#count").textContent = `${total} ${total === 1 ? "Pick" : "Picks"}`;
     };
+    const tick = (design, label, onchange) =>
+      make(
+        "label",
+        { className: "tick" },
+        make("input", { type: "checkbox", checked: picked(design), onchange }),
+        label,
+      );
 
     const open = (index) => {
-      current = (index + shown.length) % shown.length;
-      const design = shown[current];
+      const design = shown.at(index % shown.length),
+        at = shown.indexOf(design),
+        button = (text, onclick) => make("button", { className: "button", onclick }, text);
+      dialog.style.setProperty("--ratio", size[0] / size[1]);
+      dialog.replaceChildren(
+        plate(design, "eager"),
+        make(
+          "div",
+          { className: "actions" },
+          button("Previous", () => open(at - 1)),
+          tick(design, `${design.recipe.name}, ${design.style[0]}`, () => design.box.click()),
+          button("Next", () => open(at + 1)),
+          button("Close", () => dialog.close()),
+        ),
+      );
       if (!dialog.open) dialog.showModal();
-      $(".stage").replaceChildren(frame(design));
-      $("dialog h2").textContent = `${design.recipe.name}, ${design.style[0]}`;
-      mark();
+      dialog.querySelector("input").focus();
+      dialog.onkeydown = ({ key }) => {
+        if (key === "ArrowLeft") open(at - 1);
+        if (key === "ArrowRight") open(at + 1);
+      };
+      dialog.onclose = () => design.box.focus(); // back to the design last looked at
+      plate(shown.at((at + 1) % shown.length), "eager"); // fetch the next one early
     };
     const card = (design, label) => {
-      const index = shown.push(design) - 1;
-      design.button = make("button", { className: "button", onclick: () => toggle(design) });
-      design.card = make(
+      const index = shown.push(design) - 1,
+        name = tick(design, label, ({ target }) => pick(design, target.checked));
+      design.box = name.firstChild;
+      return make(
         "article",
         {},
         make(
           "button",
           { className: "open", ariaLabel: `Enlarge ${label}`, onclick: () => open(index) },
-          frame(design),
+          plate(design, "lazy"),
         ),
-        make("div", { className: "label" }, make("h3", {}, label), design.button),
+        name,
       );
-      return design.card;
     };
     const section = (title, cards) =>
       make(
@@ -506,7 +458,7 @@
       make(
         "a",
         { className: "open", href: `#${page}` },
-        frame(design),
+        plate(design, "lazy"),
         make("h3", {}, name),
         make("p", {}, text),
       );
@@ -515,7 +467,7 @@
     const pages = {
       "": () => ({
         title: "Recipes",
-        about: "Open a recipe to see every design it comes in, and pick the ones you like.",
+        about: "Open a recipe to see every design it comes in, and tick the ones you like.",
         content: [
           section(
             "",
@@ -535,7 +487,10 @@
           section(
             "",
             shared.map((style, i) =>
-              tile(`style-${style[1]}`, style[0], "", { recipe: recipes[i], style }),
+              tile(`style-${style[1]}`, style[0], "", {
+                recipe: recipes[i % recipes.length],
+                style,
+              }),
             ),
           ),
         ],
@@ -551,7 +506,7 @@
           title: "Picks",
           about: cards.length
             ? "Kept in this browser. With several for one recipe, each refresh draws one at random."
-            : "Nothing picked yet. Open a recipe and press Pick under the designs you like.",
+            : "Nothing picked yet. Open a recipe and tick the designs you like.",
           content: [section("", cards)],
         };
       },
@@ -597,12 +552,8 @@
     };
     const draw = () => {
       const name = location.hash.slice(1);
-      seen.disconnect();
-      fit.disconnect();
       shown = [];
       dialog.close();
-      root.setProperty("--w", size[0]);
-      root.setProperty("--h", size[1]);
       const page = (pages[name] || pages[""])();
       $("h1").textContent = page.title;
       $(".about").textContent = page.about;
@@ -621,15 +572,29 @@
           link.setAttribute("aria-current", "page");
         else link.removeAttribute("aria-current");
       });
-      mark();
+      count();
       search();
     };
 
     $("#search").oninput = search;
-    $("fieldset").onchange = ({ target }) => {
-      size = target.value.split("x").map(Number);
-      draw();
-    };
+    $("fieldset").append(
+      ...sizes.map((option) =>
+        make(
+          "label",
+          {},
+          make("input", {
+            type: "radio",
+            name: "size",
+            checked: option === size,
+            onchange: () => {
+              size = option;
+              draw();
+            },
+          }),
+          option.join(" × "),
+        ),
+      ),
+    );
     $("#copy").onclick = async () => {
       await navigator.clipboard.writeText(
         Object.entries(picks)
@@ -639,16 +604,6 @@
       $("#copy").textContent = "Copied";
       setTimeout(() => ($("#copy").textContent = "Copy Picks"), 2000);
     };
-    $("#previous").onclick = () => open(current - 1);
-    $("#next").onclick = () => open(current + 1);
-    $("#pick").onclick = () => toggle(shown[current]);
-    $("#close").onclick = () => dialog.close();
-    dialog.onkeydown = ({ key }) => {
-      if (key === "ArrowLeft") open(current - 1);
-      if (key === "ArrowRight") open(current + 1);
-    };
-    // Return to the design last looked at.
-    dialog.onclose = () => shown[current]?.card.querySelector(".open").focus();
     onhashchange = () => {
       draw();
       scrollTo(0, 0);
