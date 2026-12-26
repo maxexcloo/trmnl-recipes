@@ -3,9 +3,7 @@ name: Dogs
 strategy: polling
 refresh_interval: 1440
 no_screen_padding: "yes"
-polling_url: |-
-  https://dogapi.dog/api/v2/breeds?page[size]=1&page[number]={{ 'now' | date: '%j' | plus: 0 | modulo: 283 | plus: 1 }}
-  https://dogapi.dog/api/v2/facts?limit=5
+polling_url: "https://dogapi.dog/api/v2/breeds?page[size]=1&page[number]={{ 'now' | date: '%j' | plus: 0 | modulo: 283 | plus: 1 }}"
 polling_verb: get
 custom_fields:
   - keyname: style

@@ -34,7 +34,7 @@ installed one.
 | [City Weather](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/city-weather.zip)         | Sydney and Seoul side by side              |                                                   |
 | [Coffee](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/coffee.zip)                     | A coffee drink a day                       |                                                   |
 | [Departures](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/departures.zip)             | Next trains and ferries                    | Home Assistant, Transport NSW integration         |
-| [Dogs](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/dogs.zip)                         | Breed and fact of the day                  |                                                   |
+| [Dogs](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/dogs.zip)                         | Breed of the day                           |                                                   |
 | [Ducks](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/ducks.zip)                       | Duck of the day                            |                                                   |
 | [Engravings](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/engravings.zip)             | Public domain engravings                   |                                                   |
 | [Fuel](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/fuel.zip)                         | Nearby fuel prices                         | A location in New South Wales                     |
