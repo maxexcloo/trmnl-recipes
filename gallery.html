@@ -1,81 +1,187 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TRMNL Recipes Gallery</title>
-<style>
-  body { margin: 0; background: #e4e5e2; color: #181a17; font: 16px/1.4 system-ui, sans-serif }
-  header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; padding: 12px 20px; background: #e4e5e2; border-bottom: 1px solid #b9bcb5 }
-  select, button { font: inherit; padding: 6px 10px }
-  output { margin-left: auto }
-  main { display: grid; grid-template-columns: repeat(auto-fill, calc(var(--w) * 1px)); gap: 24px 20px; padding: 20px }
-  .screen { display: block; overflow: hidden; background: #fff; height: calc(var(--h) * var(--k) * 1px); outline: 1px solid #b9bcb5 }
-  label:has(:checked) .screen { outline: 4px solid #1f4fd8 }
-  iframe { border: 0; pointer-events: none; transform-origin: 0 0; transform: scale(var(--k)) }
-  .name { display: flex; gap: 8px; align-items: center; padding-top: 8px }
-</style>
-<header>
-  <select id="show" aria-label="Recipe or Style"></select>
-  <select id="screen" aria-label="Screen">
-    <option value="800x480">800 × 480</option>
-    <option value="960x540">960 × 540</option>
-    <option value="1872x1404">1872 × 1404</option>
-  </select>
-  <label>Size <input id="size" type="range" min="200" max="1000" value="400"></label>
-  <output></output>
-  <button id="copy">Copy Picks</button>
-</header>
-<main></main>
-<script>
-  const recipes = __RECIPES__; // filled in by `mise run gallery`
-  const $ = (selector) => document.querySelector(selector), show = $("#show"), size = $("#size"), screen_ = $("#screen");
-  const picks = JSON.parse(localStorage.picks || "{}"), shared = recipes[0].styles.filter(([, key]) => recipes.every((r) => r.styles.some((s) => s[1] === key)));
-  const group = (label, options) => { const g = Object.assign(document.createElement("optgroup"), { label }); g.append(...options); show.append(g); };
-  group("Recipes", recipes.map((r) => new Option(r.name, r.slug)));
-  group("Every Recipe In", shared.map(([name, key]) => new Option(name, `style:${key}`)));
-
-  // Draw a screen only once it scrolls into view.
-  const seen = new IntersectionObserver((entries) => entries.forEach(({ isIntersecting, target }) => {
-    if (!isIntersecting) return;
-    seen.unobserve(target);
-    target.srcdoc = recipes.find((r) => r.slug === target.dataset.slug).html.replace(/data-style="[^"]*"/, `data-style="&quot;${target.dataset.key}&quot;"`);
-  }), { rootMargin: "200px" });
-
-  const scale = () => {
-    const [w, h] = screen_.value.split("x"), style = document.documentElement.style;
-    style.setProperty("--w", size.value); style.setProperty("--h", h); style.setProperty("--k", size.value / w);
-  };
-  const count = () => {
-    const chosen = Object.values(picks).flat().length;
-    $("output").textContent = chosen ? `${chosen} Picked` : "Tick Any You Like";
-    $("#copy").disabled = !chosen;
-  };
-  const card = (recipe, [name, key], label) => {
-    const [width, height] = screen_.value.split("x"), root = document.createElement("label"), view = Object.assign(document.createElement("span"), { className: "screen" }), text = Object.assign(document.createElement("span"), { className: "name" });
-    const frame = Object.assign(document.createElement("iframe"), { width, height, title: `${recipe.name}, ${name}`, tabIndex: -1 }), box = Object.assign(document.createElement("input"), { type: "checkbox", checked: (picks[recipe.slug] || []).includes(key) });
-    Object.assign(frame.dataset, { slug: recipe.slug, key });
-    box.onchange = () => {
-      const kept = (picks[recipe.slug] || []).filter((k) => k !== key);
-      if (box.checked) kept.push(key);
-      if (kept.length) picks[recipe.slug] = kept; else delete picks[recipe.slug];
-      localStorage.picks = JSON.stringify(picks);
-      count();
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TRMNL Recipes Gallery</title>
+  <style>
+    body {
+      margin: 0;
+      background: #e4e5e2;
+      color: #181a17;
+      font:
+        16px/1.4 system-ui,
+        sans-serif;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 20px;
+      align-items: center;
+      padding: 12px 20px;
+      background: #e4e5e2;
+      border-bottom: 1px solid #b9bcb5;
+    }
+    select,
+    button {
+      font: inherit;
+      padding: 6px 10px;
+    }
+    output {
+      margin-left: auto;
+    }
+    main {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, calc(var(--w) * 1px));
+      gap: 24px 20px;
+      padding: 20px;
+    }
+    .screen {
+      display: block;
+      overflow: hidden;
+      background: #fff;
+      height: calc(var(--h) * var(--k) * 1px);
+      outline: 1px solid #b9bcb5;
+    }
+    label:has(:checked) .screen {
+      outline: 4px solid #1f4fd8;
+    }
+    iframe {
+      border: 0;
+      pointer-events: none;
+      transform-origin: 0 0;
+      transform: scale(var(--k));
+    }
+    .name {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding-top: 8px;
+    }
+  </style>
+  <header>
+    <select id="show" aria-label="Recipe or Style"></select>
+    <select id="screen" aria-label="Screen">
+      <option value="800x480">800 × 480</option>
+      <option value="960x540">960 × 540</option>
+      <option value="1872x1404">1872 × 1404</option>
+    </select>
+    <label>Size <input id="size" type="range" min="200" max="1000" value="400" /></label>
+    <output></output>
+    <button id="copy">Copy Picks</button>
+  </header>
+  <main></main>
+  <script>
+    const recipes = __RECIPES__; // filled in by `mise run gallery`
+    const $ = (selector) => document.querySelector(selector),
+      show = $("#show"),
+      size = $("#size"),
+      screen_ = $("#screen");
+    const picks = JSON.parse(localStorage.picks || "{}"),
+      shared = recipes[0].styles.filter(([, key]) =>
+        recipes.every((r) => r.styles.some((s) => s[1] === key)),
+      );
+    const group = (label, options) => {
+      const g = Object.assign(document.createElement("optgroup"), { label });
+      g.append(...options);
+      show.append(g);
     };
-    view.append(frame); text.append(box, label); root.append(view, text); seen.observe(frame);
-    return root;
-  };
-  const draw = () => {
-    seen.disconnect(); scale(); count();
-    const [, key] = show.value.split("style:");
-    $("main").replaceChildren(...(key ? recipes.map((r) => card(r, r.styles.find((s) => s[1] === key), r.name)) : recipes.filter((r) => r.slug === show.value).flatMap((r) => r.styles.map((s) => card(r, s, s[0])))));
-    scrollTo(0, 0);
-  };
-  show.onchange = screen_.onchange = draw;
-  size.oninput = scale;
-  $("#copy").onclick = async () => {
-    await navigator.clipboard.writeText(Object.entries(picks).map(([slug, keys]) => `${slug}: ${keys.join(", ")}`).join("\n"));
-    $("output").textContent = "Copied";
-  };
-  draw();
-</script>
+    group(
+      "Recipes",
+      recipes.map((r) => new Option(r.name, r.slug)),
+    );
+    group(
+      "Every Recipe In",
+      shared.map(([name, key]) => new Option(name, `style:${key}`)),
+    );
+
+    // Draw a screen only once it scrolls into view.
+    const seen = new IntersectionObserver(
+      (entries) =>
+        entries.forEach(({ isIntersecting, target }) => {
+          if (!isIntersecting) return;
+          seen.unobserve(target);
+          target.srcdoc = recipes
+            .find((r) => r.slug === target.dataset.slug)
+            .html.replace(/data-style="[^"]*"/, `data-style="&quot;${target.dataset.key}&quot;"`);
+        }),
+      { rootMargin: "200px" },
+    );
+
+    const scale = () => {
+      const [w, h] = screen_.value.split("x"),
+        style = document.documentElement.style;
+      style.setProperty("--w", size.value);
+      style.setProperty("--h", h);
+      style.setProperty("--k", size.value / w);
+    };
+    const count = () => {
+      const chosen = Object.values(picks).flat().length;
+      $("output").textContent = chosen ? `${chosen} Picked` : "Tick Any You Like";
+      $("#copy").disabled = !chosen;
+    };
+    const card = (recipe, [name, key], label) => {
+      const [width, height] = screen_.value.split("x"),
+        root = document.createElement("label"),
+        view = Object.assign(document.createElement("span"), { className: "screen" }),
+        text = Object.assign(document.createElement("span"), { className: "name" });
+      const frame = Object.assign(document.createElement("iframe"), {
+          width,
+          height,
+          title: `${recipe.name}, ${name}`,
+          tabIndex: -1,
+        }),
+        box = Object.assign(document.createElement("input"), {
+          type: "checkbox",
+          checked: (picks[recipe.slug] || []).includes(key),
+        });
+      Object.assign(frame.dataset, { slug: recipe.slug, key });
+      box.onchange = () => {
+        const kept = (picks[recipe.slug] || []).filter((k) => k !== key);
+        if (box.checked) kept.push(key);
+        if (kept.length) picks[recipe.slug] = kept;
+        else delete picks[recipe.slug];
+        localStorage.picks = JSON.stringify(picks);
+        count();
+      };
+      view.append(frame);
+      text.append(box, label);
+      root.append(view, text);
+      seen.observe(frame);
+      return root;
+    };
+    const draw = () => {
+      seen.disconnect();
+      scale();
+      count();
+      const [, key] = show.value.split("style:");
+      $("main").replaceChildren(
+        ...(key
+          ? recipes.map((r) =>
+              card(
+                r,
+                r.styles.find((s) => s[1] === key),
+                r.name,
+              ),
+            )
+          : recipes
+              .filter((r) => r.slug === show.value)
+              .flatMap((r) => r.styles.map((s) => card(r, s, s[0])))),
+      );
+      scrollTo(0, 0);
+    };
+    show.onchange = screen_.onchange = draw;
+    size.oninput = scale;
+    $("#copy").onclick = async () => {
+      await navigator.clipboard.writeText(
+        Object.entries(picks)
+          .map(([slug, keys]) => `${slug}: ${keys.join(", ")}`)
+          .join("\n"),
+      );
+      $("output").textContent = "Copied";
+    };
+    draw();
+  </script>
 </html>
