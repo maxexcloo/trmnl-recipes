@@ -1,6 +1,9 @@
+[tools]
+oxlint = "latest"
+
 # Checks
 [tasks.check]
-depends = ["check:base", "check:recipes"]
+depends = ["check:base", "check:recipes", "check:scripts"]
 description = "Run All Checks"
 
 [tasks."check:recipes"]
@@ -37,16 +40,47 @@ if linked != recipes:
 PY
 '''
 
+[tasks."check:scripts"]
+description = "Lint The Scripts Inside Templates & Pages"
+run = '''
+python3 - <<'PY'
+import pathlib, re, subprocess, sys, tempfile
+
+with tempfile.TemporaryDirectory() as scripts:
+    for page in [pathlib.Path("shared.liquid"), pathlib.Path("gallery/index.html"), *pathlib.Path("recipes").glob("*/src/full.liquid")]:
+        # Blank out everything around the scripts, so a finding's line number is the template's own.
+        parts = re.split(r"<script[^>]*>(.*?)</script>", page.read_text(), flags=re.DOTALL)
+        target = pathlib.Path(scripts, page).with_suffix(".mjs")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text("".join(part if i % 2 else "\n" * part.count("\n") for i, part in enumerate(parts)))
+    sys.exit(subprocess.run(["oxlint", "--config", pathlib.Path(".oxlintrc.json").resolve(), "--deny-warnings", "."], cwd=scripts).returncode)
+PY
+'''
+
 # Operations
 [tasks.build]
 description = "Build An Importable Zip Of Every Recipe"
 run = '''
-set -eu
 rm -rf dist
 mkdir dist
-for recipe in recipes/*; do
-  (cd "$recipe" && python3 -m zipfile -c "../../dist/${recipe#recipes/}.zip" .trmnlp.yml src)
-done
+python3 - <<'PY'
+import pathlib, re, sys, zipfile
+
+# Every recipe offers the styles in STYLE.md, ahead of its own designs.
+styles = re.findall(r"^\| (.+?) +\| `(.+?)` +\|", pathlib.Path("STYLE.md").read_text(), re.MULTILINE)
+shared = "".join(f"      - {name}: {value}\n" for name, value in styles)
+for recipe in pathlib.Path("recipes").iterdir():
+    with zipfile.ZipFile(f"dist/{recipe.name}.zip", "w") as archive:
+        archive.write(recipe / ".trmnlp.yml", ".trmnlp.yml")
+        for file in sorted((recipe / "src").iterdir()):
+            if file.name != "settings.yml":
+                archive.write(file, f"src/{file.name}")
+                continue
+            settings, found = re.subn(r"(  - keyname: style\n(?:    .*\n)*?    options:\n)", lambda match: match[1] + shared, file.read_text())
+            if not (styles and found):
+                sys.exit(f"No style options in {file}")
+            archive.writestr("src/settings.yml", settings)
+PY
 '''
 
 [tasks.gallery]

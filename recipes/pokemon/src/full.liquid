@@ -32,7 +32,7 @@ window.designs = {
   // Fresh from the packet.
   "trading-card": {
     fonts: "Anton&family=Archivo+Black",
-    draw: ({ photo, title, sub }, { W, grey, photo: print, line, block, width }) => {
+    draw: ({ photo, title, sub }, { W, grey, photo: print, line, width }) => {
       if (!photo) return;
       const T = "Anton", S = "Archivo Black", a = photo.width / photo.height, cw = 500, cx = 24 + cw / 2, k = Math.min((cw - 64) / a, 500), w = k * a, number = sub.replace(/^No\. (\d+).*/, "$1"), left = cw + 60, room = W - left - 34;
       const rays = [...Array(24)].map((_, i) => { const p = (t) => `${cx + 1600 * Math.cos(t)} ${351 + 1600 * Math.sin(t)}`; return `M${cx} 351L${p((i * Math.PI) / 12)}L${p(((i + 0.5) * Math.PI) / 12)}z`; }).join("");

@@ -34,7 +34,7 @@ window.designs = {
   // Four squares, each filled by its minutes.
   "giant-minutes": {
     fonts: "Anton&family=Archivo:wght@800",
-    draw: (c, { W, line, width }) => {
+    draw: (c, { W, line }) => {
       const list = services(c).slice(0, 4), S = "800 Archivo", n = list.length, w = n > 1 ? W / 2 : W;
       if (!n) return `<rect width="${W}" height="702"/>${line(W / 2, 500, "None", W - 80, 460, "Anton", { at: "middle", fill: "#fff" })}${line(W / 2, 640, c.sub, W - 100, 90, S, { at: "middle", fill: "#fff" })}`;
       // Two or three departures: the first takes the full height.

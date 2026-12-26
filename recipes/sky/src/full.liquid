@@ -101,7 +101,7 @@ window.designs = {
         const k = h / 234, fill = (tone, ...points) => { ctx.fillStyle = tone; ctx.beginPath(); points.forEach(([x, y]) => ctx.lineTo(x, y)); ctx.fill(); }, oval = (tone, x, y, a, b) => { ctx.fillStyle = tone; ctx.beginPath(); ctx.ellipse(x, y, a, b, 0, 0, 7); ctx.fill(); };
         ctx.translate(w - 312 * k, 0); ctx.scale(k, k);
         ctx.lineCap = "round";
-        for (const [tone, wide, up] of [["#fff", 8, 0], ["#000", 6, 0]]) { ctx.strokeStyle = tone; ctx.lineWidth = wide; ctx.beginPath(); ctx.moveTo(316, 200); ctx.quadraticCurveTo(262, 192, 236, 200); ctx.lineTo(196, 190); ctx.stroke(); }
+        for (const [tone, wide] of [["#fff", 8], ["#000", 6]]) { ctx.strokeStyle = tone; ctx.lineWidth = wide; ctx.beginPath(); ctx.moveTo(316, 200); ctx.quadraticCurveTo(262, 192, 236, 200); ctx.lineTo(196, 190); ctx.stroke(); }
         for (const [tone, o] of [["#fff", 1.4], ["#000", 0]]) {
           oval(tone, 258, 184, 14 + o, 20 + o); oval(tone, 258, 160, 14 + o, 12 + o);
           fill(tone, [245 - o, 156], [244 - o, 142 - o * 2], [256 + o, 151]); fill(tone, [271 + o, 156], [272 + o, 142 - o * 2], [260 - o, 151]);

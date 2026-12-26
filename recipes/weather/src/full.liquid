@@ -61,7 +61,7 @@ window.designs = {
   // A white umbrella wide enough to hold the temperature, out in the weather.
   umbrella: {
     fonts: "Archivo+Black&family=Archivo:wght@800",
-    draw: ({ kick, big, sub, art, rain, rows }, { W, line, block }) => {
+    draw: ({ kick, big, sub, art, rows }, { W, line, block }) => {
       const wet = art === "rain" || art === "storm", snow = /snow/i.test(sub), c = W / 2, k = W > 1000 ? 1.13 : 1, wide = W > 1000 ? 1.4 : 1.12, S = "800 Archivo", shown = days(rows).slice(0, 2), left = c - 60 - 18;
       const edge = { fill: "#fff", extra: 'stroke="#000" stroke-width="16" stroke-linejoin="round" paint-order="stroke"' };
       const sky = art === "sun" ? Array.from({ length: 28 }, (_, i) => { const a = (i * Math.PI) / 14, b = a + Math.PI / 28; return `<path d="M${c} 400L${c + 1400 * Math.cos(a)} ${400 + 1400 * Math.sin(a)}L${c + 1400 * Math.cos(b)} ${400 + 1400 * Math.sin(b)}z" fill="#fff"/>`; }).join("") + `<rect y="372" width="${W}" height="330"/>`
@@ -115,7 +115,7 @@ window.designs = {
   // Tonight's paper, with a halftone picture and the days ahead.
   "front-page": {
     fonts: "UnifrakturCook:wght@700&family=Playfair+Display:ital,wght@0,800;1,600&family=Old+Standard+TT:wght@700",
-    draw: ({ kick, big, sub, art, rain, feels, rows }, { W, grey, line }) => {
+    draw: ({ big, sub, art, rain, feels, rows }, { W, grey, line }) => {
       const P = "800 Playfair Display", O = "700 Old Standard TT", c = W / 2, snow = /snow/i.test(sub), some = /\d/.test(big), list = days(rows).slice(0, 4), split = list.length ? W * 0.47 : W - 34, h = 306;
       const [paper, mood] = snow ? ["Snowflake", "White"] : { rain: ["Drizzle", "Damp"], storm: ["Thunder", "Wild"], sun: ["Sunshine", "Bright"], sky: ["Moon", "Clear"], cloud: ["Cloud", "Grey"] }[art] || ["News", "Fair"];
       const deck = [sub, rain && sub.length < 18 && `${rain}% chance of rain`, W > 1000 && sub.length < 18 && feels && `feels like ${feels}°`].filter(Boolean).join(", "), hills = split - 34;

@@ -19,7 +19,7 @@ window.designs = {
   // Whoever said it, beside what they said.
   "quote-first": {
     fonts: "Archivo+Black&family=Archivo+Narrow:wght@700",
-    draw: async ({ kick, big, body, sub, picture }, { W, line, block, photo, fetchPhoto }) => {
+    draw: async ({ kick, big, body, picture }, { W, line, block, photo, fetchPhoto }) => {
       const S = "Archivo Black", face = picture && (await fetchPhoto(picture)), quote = body ? `“${body}”` : big;
       if (!face) return `${block(36, 30, quote, W - 72, 480, 210, S, { lead: 1.04, align: "middle" })}<rect y="540" width="${W}" height="162"/>${line(36, 658, kick, W * 0.9, 116, S, { fill: "#fff" })}`;
       // A landscape still fills the side; a cut-out portrait stands whole on the bottom edge.

@@ -74,7 +74,7 @@ window.designs = {
   // Wordless assembly instructions, nearly.
   "flat-pack-manual": {
     fonts: "Archivo+Black&family=Archivo+Narrow:wght@700",
-    draw: (data, { W, line, block, width }) => {
+    draw: (data, { W, line, block }) => {
       const { list, watts, bill } = machinesNow(data), { vacuum } = data, state = data.rows.find((row) => row.name === vacuum)?.value || "", AB = "Archivo Black", N = "700 Archivo Narrow", K = 'fill="#fff" stroke="#000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"';
       if (!list.length) return;
       const panels = [...list, ...(vacuum ? [{ name: vacuum, state, robot: true }] : [])], cols = panels.length > 1 ? 2 : 1, lines = Math.ceil(panels.length / cols), w = (W - 48 - (cols - 1) * 16) / cols, h = (586 - (lines - 1) * 16) / lines;

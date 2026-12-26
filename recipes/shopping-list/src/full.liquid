@@ -16,7 +16,7 @@ window.designs = {
   // Bold stripes from edge to edge, two columns when the list is long.
   "big-stripes": {
     fonts: "Anton",
-    draw: ({ big, sub, rows, total }, { W, line, trim }) => {
+    draw: ({ big, sub, rows, total }, { W, line }) => {
       if (!rows.length) return `${[...Array(8)].map((_, i) => (i % 2 ? "" : `<rect y="${i * 87.75}" width="${W}" height="88"/>`)).join("")}<rect x="60" y="150" width="${W - 120}" height="402"/><rect x="74" y="164" width="${W - 148}" height="374" fill="#fff"/>${line(W / 2, 400, big.toUpperCase(), W - 240, 220, "Anton", { at: "middle" })}${line(W / 2, 498, sub.toUpperCase(), W - 240, 72, "Anton", { at: "middle" })}`;
       const { shown, more } = listed(rows, total, 16), cols = shown.length + (more ? 1 : 0) > 8 ? 2 : 1, items = [...shown, ...(more ? [{ name: `+${more} more`, more }] : [])], n = Math.ceil(items.length / cols), high = 702 / n, w = W / cols, size = Math.min(high * 0.88, 230), r = Math.min(high * 0.28, 46);
       return [...Array(n * cols)].map((_, i) => {

@@ -54,7 +54,7 @@ window.designs = {
   // A service station late at night; its sign carries the prices.
   "night-servo": {
     fonts: "Jersey+15",
-    draw: ({ big, sub, rows, fuel, station, nearby }, { W, line, block, sprite, width }) => {
+    draw: ({ big, sub, rows, fuel, station, nearby }, { W, line, block, sprite }) => {
       const k = document.documentElement.clientHeight / 702, u = Math.round(3 * k) / k, snap = (v) => Math.round(v * k) / k, X = snap((W - 480 * u) / 2), Y = 702 - 270 * u, T = "Jersey 15", w = Math.min(480, X + 202 * u - 26), white = { fill: "#fff" };
       const list = nearbyStations(nearby).slice(0, 2), others = rows.slice(0, 3), foot = list.length ? 128 : 0, head = others.length ? 176 : 300, high = head + 16 + others.length * 78;
       return `<g shape-rendering="crispEdges">${sprite(servo, X, Y, 480 * u, 270 * u)}<rect x="${22 + w * 0.2}" y="${high}" width="24" height="${702 - high}" fill="#fff"/><rect x="${w * 0.8 - 14}" y="${high}" width="24" height="${702 - high}" fill="#fff"/><rect x="${28 + w * 0.2}" y="${high}" width="12" height="${702 - high}"/><rect x="${w * 0.8 - 8}" y="${high}" width="12" height="${702 - high}"/>
