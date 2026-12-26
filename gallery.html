@@ -3,14 +3,96 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>TRMNL Recipes Gallery</title>
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap"
+  />
   <style>
+    :root {
+      --wall: #2c5f6b;
+      --shade: #234e58;
+      --pick: #ffd34d;
+      --w: 800;
+      --h: 480;
+    }
+    * {
+      box-sizing: border-box;
+    }
     body {
+      display: grid;
+      grid-template-columns: 232px minmax(0, 1fr);
       margin: 0;
-      background: #e4e5e2;
-      color: #181a17;
+      background: var(--wall);
+      color: #fff;
       font:
-        16px/1.4 system-ui,
+        500 16px/1.4 "Schibsted Grotesk",
         sans-serif;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 34px;
+      font-weight: 750;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    :focus-visible {
+      outline: 3px solid var(--pick);
+      outline-offset: 3px;
+    }
+
+    nav {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 24px 12px;
+      background: var(--shade);
+      scrollbar-color: #ffffff55 transparent;
+    }
+    nav h2 {
+      padding: 24px 12px 6px;
+      font-size: 16px;
+    }
+    nav a {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 12px;
+      border-radius: 6px;
+      color: #dcebee;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    nav a:hover {
+      background: #ffffff1a;
+    }
+    nav a[aria-current] {
+      background: #fff;
+      color: var(--shade);
+      font-weight: 700;
+    }
+    nav b {
+      min-width: 22px;
+      border-radius: 11px;
+      background: var(--pick);
+      color: #000;
+      font-size: 14px;
+      line-height: 22px;
+      text-align: center;
+    }
+    nav b:empty {
+      display: none;
+    }
+
+    main {
+      padding: 0 32px 64px;
     }
     header {
       position: sticky;
@@ -18,169 +100,444 @@
       z-index: 1;
       display: flex;
       flex-wrap: wrap;
-      gap: 12px 20px;
+      gap: 12px 16px;
       align-items: center;
-      padding: 12px 20px;
-      background: #e4e5e2;
-      border-bottom: 1px solid #b9bcb5;
+      padding: 20px 0 16px;
+      background: var(--wall);
     }
-    select,
+    h1 {
+      margin-right: auto;
+    }
+    fieldset {
+      display: flex;
+      margin: 0;
+      padding: 4px;
+      border: 0;
+      border-radius: 8px;
+      background: var(--shade);
+    }
+    fieldset label {
+      padding: 5px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    fieldset input {
+      position: absolute;
+      opacity: 0;
+    }
+    fieldset label:has(:checked) {
+      background: #fff;
+      color: var(--shade);
+    }
+    fieldset label:has(:focus-visible) {
+      outline: 3px solid var(--pick);
+    }
     button {
+      padding: 7px 14px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--shade);
+      color: #fff;
       font: inherit;
-      padding: 6px 10px;
+      cursor: pointer;
     }
-    output {
-      margin-left: auto;
+    button:hover {
+      background: #1a3e47;
     }
-    main {
+    button[aria-pressed="true"],
+    #copy {
+      background: var(--pick);
+      color: #000;
+    }
+
+    section {
+      padding-top: 12px;
+    }
+    section + section {
+      padding-top: 48px;
+    }
+    .wall {
       display: grid;
-      grid-template-columns: repeat(auto-fill, calc(var(--w) * 1px));
-      gap: 24px 20px;
-      padding: 20px;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+      gap: 32px 28px;
+      padding-top: 14px;
+    }
+    .open {
+      display: block;
+      width: 100%;
+      padding: 0;
+      background: none;
+      color: inherit;
+      text-decoration: none;
+    }
+    .open:hover {
+      background: none;
+    }
+    .frame {
+      display: block;
+      padding: 9px;
+      border-radius: 9px;
+      background: #f4f5f3;
+      box-shadow:
+        inset 0 0 0 1px #fff,
+        0 2px 3px #0004,
+        0 14px 22px -10px #0007;
+    }
+    .open:hover .frame {
+      background: #fff;
+      outline: 3px solid #fff;
+    }
+    .picked .frame {
+      background: var(--pick);
     }
     .screen {
       display: block;
       overflow: hidden;
+      aspect-ratio: var(--w) / var(--h);
       background: #fff;
-      height: calc(var(--h) * var(--k) * 1px);
-      outline: 1px solid #b9bcb5;
-    }
-    label:has(:checked) .screen {
-      outline: 4px solid #1f4fd8;
+      box-shadow: 0 0 0 1px #0003;
     }
     iframe {
+      display: block;
       border: 0;
       pointer-events: none;
-      transform-origin: 0 0;
       transform: scale(var(--k));
+      transform-origin: 0 0;
     }
-    .name {
+    .label {
       display: flex;
-      gap: 8px;
+      gap: 12px;
       align-items: center;
-      padding-top: 8px;
+      justify-content: space-between;
+      min-height: 36px;
+      margin-top: 12px;
+      font-size: 17px;
+      font-weight: 600;
+    }
+    .label small {
+      color: #dcebee;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    dialog {
+      width: 100%;
+      max-width: none;
+      height: 100%;
+      max-height: none;
+      padding: 20px;
+      border: 0;
+      background: var(--wall);
+      color: #fff;
+    }
+    dialog[open] {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      align-items: center;
+      justify-content: center;
+    }
+    .stage {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+    }
+    dialog .frame {
+      width: min(100%, (100vh - 150px) * var(--w) / var(--h));
+      padding: 14px;
+    }
+    dialog .bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: center;
+    }
+    dialog h2 {
+      min-width: 300px;
+      text-align: center;
+    }
+
+    @media (max-width: 800px) {
+      body {
+        display: block;
+      }
+      nav {
+        position: static;
+        display: flex;
+        gap: 4px;
+        height: auto;
+        padding: 10px 16px;
+        overflow-x: auto;
+      }
+      nav h2 {
+        padding: 5px 4px 5px 16px;
+      }
+      nav a {
+        gap: 8px;
+      }
+      main {
+        padding: 0 16px 48px;
+      }
+      header {
+        position: static;
+      }
+      h1 {
+        width: 100%;
+      }
+      dialog h2 {
+        order: -1;
+        width: 100%;
+      }
     }
   </style>
-  <header>
-    <select id="show" aria-label="Recipe or Style"></select>
-    <select id="screen" aria-label="Screen">
-      <option value="800x480">800 × 480</option>
-      <option value="960x540">960 × 540</option>
-      <option value="1872x1404">1872 × 1404</option>
-    </select>
-    <label>Size <input id="size" type="range" min="200" max="1000" value="400" /></label>
-    <output></output>
-    <button id="copy">Copy Picks</button>
-  </header>
-  <main></main>
+  <nav aria-label="Gallery"></nav>
+  <main>
+    <header>
+      <h1></h1>
+      <fieldset aria-label="Screen Size">
+        <label><input type="radio" name="size" value="800x480" checked />800 × 480</label>
+        <label><input type="radio" name="size" value="960x540" />960 × 540</label>
+        <label><input type="radio" name="size" value="1872x1404" />1872 × 1404</label>
+      </fieldset>
+      <button id="copy"></button>
+    </header>
+    <div id="content"></div>
+  </main>
+  <dialog>
+    <div class="stage"></div>
+    <div class="bar">
+      <button id="previous">Previous</button>
+      <h2></h2>
+      <button id="next">Next</button>
+      <button id="pick" autofocus></button>
+      <button id="close">Close</button>
+    </div>
+  </dialog>
   <script>
     const recipes = __RECIPES__; // filled in by `mise run gallery`
     const $ = (selector) => document.querySelector(selector),
-      show = $("#show"),
-      size = $("#size"),
-      screen_ = $("#screen");
-    const picks = JSON.parse(localStorage.picks || "{}"),
+      make = (tag, props, ...children) => {
+        const element = Object.assign(document.createElement(tag), props);
+        element.append(...children);
+        return element;
+      };
+    const root = document.documentElement.style,
+      dialog = $("dialog"),
+      picks = JSON.parse(localStorage.picks || "{}"),
       shared = recipes[0].styles.filter(([, key]) =>
         recipes.every((r) => r.styles.some((s) => s[1] === key)),
-      );
-    const group = (label, options) => {
-      const g = Object.assign(document.createElement("optgroup"), { label });
-      g.append(...options);
-      show.append(g);
-    };
-    group(
-      "Recipes",
-      recipes.map((r) => new Option(r.name, r.slug)),
-    );
-    group(
-      "Every Recipe In",
-      shared.map(([name, key]) => new Option(name, `style:${key}`)),
-    );
+      ),
+      isShared = ([, key]) => shared.some((s) => s[1] === key);
+    let size = [800, 480],
+      shown = [], // the designs on the page, in order, for Previous and Next
+      current = 0;
 
-    // Draw a screen only once it scrolls into view.
+    // Draw a screen only once it scrolls into view, and scale it to its frame.
     const seen = new IntersectionObserver(
-      (entries) =>
-        entries.forEach(({ isIntersecting, target }) => {
-          if (!isIntersecting) return;
-          seen.unobserve(target);
-          target.srcdoc = recipes
-            .find((r) => r.slug === target.dataset.slug)
-            .html.replace(/data-style="[^"]*"/, `data-style="&quot;${target.dataset.key}&quot;"`);
-        }),
-      { rootMargin: "200px" },
+        (entries) =>
+          entries.forEach(({ isIntersecting, target }) => {
+            if (!isIntersecting) return;
+            seen.unobserve(target);
+            target.firstChild.srcdoc = target.html;
+          }),
+        { rootMargin: "300px" },
+      ),
+      fit = new ResizeObserver((entries) =>
+        entries.forEach(({ target, contentRect }) =>
+          target.style.setProperty("--k", contentRect.width / size[0]),
+        ),
+      );
+    const frame = ({ recipe, style: [name, key] }) => {
+      const [width, height] = size,
+        view = make(
+          "span",
+          {
+            className: "screen",
+            html: recipe.html.replace(/data-style="[^"]*"/, `data-style="&quot;${key}&quot;"`),
+          },
+          make("iframe", { width, height, title: `${recipe.name}, ${name}`, tabIndex: -1 }),
+        );
+      seen.observe(view);
+      fit.observe(view);
+      return make("span", { className: "frame" }, view);
+    };
+
+    const picked = ({ recipe, style }) => (picks[recipe.slug] || []).includes(style[1]);
+    const toggle = (design) => {
+      const { slug } = design.recipe,
+        key = design.style[1],
+        keys = picks[slug] || [];
+      picks[slug] = picked(design) ? keys.filter((k) => k !== key) : [...keys, key];
+      if (!picks[slug].length) delete picks[slug];
+      localStorage.picks = JSON.stringify(picks);
+      mark();
+    };
+    const mark = () => {
+      const set = (button, on) => {
+        button.textContent = on ? "Picked" : "Pick";
+        button.setAttribute("aria-pressed", on);
+      };
+      shown.forEach((design) => {
+        design.card.classList.toggle("picked", picked(design));
+        set(design.button, picked(design));
+      });
+      if (dialog.open) {
+        set($("#pick"), picked(shown[current]));
+        $(".stage").classList.toggle("picked", picked(shown[current]));
+      }
+      const total = Object.values(picks).flat().length;
+      document.querySelectorAll("nav b").forEach((badge) => {
+        badge.textContent = (badge.dataset.slug ? picks[badge.dataset.slug]?.length : total) || "";
+      });
+      $("#copy").hidden = !total;
+      $("#copy").textContent = `Copy ${total} ${total === 1 ? "Pick" : "Picks"}`;
+    };
+
+    const open = (index) => {
+      current = (index + shown.length) % shown.length;
+      const design = shown[current];
+      if (!dialog.open) dialog.showModal();
+      $(".stage").replaceChildren(frame(design));
+      $("dialog h2").textContent = `${design.recipe.name}, ${design.style[0]}`;
+      mark();
+    };
+    const card = (design, label) => {
+      const index = shown.push(design) - 1;
+      design.button = make("button", { onclick: () => toggle(design) });
+      design.card = make(
+        "article",
+        {},
+        make(
+          "button",
+          { className: "open", ariaLabel: `Enlarge ${label}`, onclick: () => open(index) },
+          frame(design),
+        ),
+        make("div", { className: "label" }, label, design.button),
+      );
+      return design.card;
+    };
+    const section = (title, cards) =>
+      make(
+        "section",
+        {},
+        ...(title ? [make("h2", { textContent: title })] : []),
+        make("div", { className: "wall" }, ...cards),
+      );
+
+    const pages = {
+      "": () => [
+        "All Recipes",
+        section(
+          "",
+          recipes.map((recipe) =>
+            make(
+              "a",
+              { className: "open", href: `#${recipe.slug}` },
+              frame({ recipe, style: recipe.styles.find((s) => !isShared(s)) }),
+              make(
+                "div",
+                { className: "label" },
+                recipe.name,
+                make("small", { textContent: `${recipe.styles.length} designs` }),
+              ),
+            ),
+          ),
+        ),
+      ],
+      picks: () => {
+        const cards = recipes.flatMap((recipe) =>
+          recipe.styles
+            .map((style) => ({ recipe, style }))
+            .filter(picked)
+            .map((design) => card(design, `${recipe.name}, ${design.style[0]}`)),
+        );
+        return [
+          "My Picks",
+          cards.length
+            ? section("", cards)
+            : make("p", {
+                textContent:
+                  "Nothing picked yet. Open a recipe and press Pick under the designs you like.",
+              }),
+        ];
+      },
+    };
+    for (const recipe of recipes)
+      pages[recipe.slug] = () => {
+        const cards = (styles) => styles.map((style) => card({ recipe, style }, style[0]));
+        return [
+          recipe.name,
+          section(`Only for ${recipe.name}`, cards(recipe.styles.filter((s) => !isShared(s)))),
+          section("Shared Styles", cards(recipe.styles.filter(isShared))),
+        ];
+      };
+    for (const style of shared)
+      pages[`style-${style[1]}`] = () => [
+        style[0],
+        section(
+          "",
+          recipes.map((recipe) => card({ recipe, style }, recipe.name)),
+        ),
+      ];
+
+    const draw = () => {
+      const page = location.hash.slice(1);
+      seen.disconnect();
+      fit.disconnect();
+      shown = [];
+      dialog.close();
+      root.setProperty("--w", size[0]);
+      root.setProperty("--h", size[1]);
+      const [title, ...content] = (pages[page] || pages[""])();
+      $("h1").textContent = title;
+      $("#content").replaceChildren(...content);
+      document.querySelectorAll("nav a").forEach((link) => {
+        if (link.hash.slice(1) === page) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+      mark();
+    };
+
+    const link = (name, page, slug) => {
+      const badge = make("b", {});
+      if (slug) badge.dataset.slug = slug;
+      return make("a", { href: `#${page}` }, name, ...(slug || page === "picks" ? [badge] : []));
+    };
+    $("nav").append(
+      link("All Recipes", ""),
+      link("My Picks", "picks"),
+      make("h2", { textContent: "Recipes" }),
+      ...recipes.map((r) => link(r.name, r.slug, r.slug)),
+      make("h2", { textContent: "Styles" }),
+      ...shared.map(([name, key]) => link(name, `style-${key}`)),
     );
 
-    const scale = () => {
-      const [w, h] = screen_.value.split("x"),
-        style = document.documentElement.style;
-      style.setProperty("--w", size.value);
-      style.setProperty("--h", h);
-      style.setProperty("--k", size.value / w);
+    $("fieldset").onchange = ({ target }) => {
+      size = target.value.split("x").map(Number);
+      draw();
     };
-    const count = () => {
-      const chosen = Object.values(picks).flat().length;
-      $("output").textContent = chosen ? `${chosen} Picked` : "Tick Any You Like";
-      $("#copy").disabled = !chosen;
-    };
-    const card = (recipe, [name, key], label) => {
-      const [width, height] = screen_.value.split("x"),
-        root = document.createElement("label"),
-        view = Object.assign(document.createElement("span"), { className: "screen" }),
-        text = Object.assign(document.createElement("span"), { className: "name" });
-      const frame = Object.assign(document.createElement("iframe"), {
-          width,
-          height,
-          title: `${recipe.name}, ${name}`,
-          tabIndex: -1,
-        }),
-        box = Object.assign(document.createElement("input"), {
-          type: "checkbox",
-          checked: (picks[recipe.slug] || []).includes(key),
-        });
-      Object.assign(frame.dataset, { slug: recipe.slug, key });
-      box.onchange = () => {
-        const kept = (picks[recipe.slug] || []).filter((k) => k !== key);
-        if (box.checked) kept.push(key);
-        if (kept.length) picks[recipe.slug] = kept;
-        else delete picks[recipe.slug];
-        localStorage.picks = JSON.stringify(picks);
-        count();
-      };
-      view.append(frame);
-      text.append(box, label);
-      root.append(view, text);
-      seen.observe(frame);
-      return root;
-    };
-    const draw = () => {
-      seen.disconnect();
-      scale();
-      count();
-      const [, key] = show.value.split("style:");
-      $("main").replaceChildren(
-        ...(key
-          ? recipes.map((r) =>
-              card(
-                r,
-                r.styles.find((s) => s[1] === key),
-                r.name,
-              ),
-            )
-          : recipes
-              .filter((r) => r.slug === show.value)
-              .flatMap((r) => r.styles.map((s) => card(r, s, s[0])))),
-      );
-      scrollTo(0, 0);
-    };
-    show.onchange = screen_.onchange = draw;
-    size.oninput = scale;
     $("#copy").onclick = async () => {
       await navigator.clipboard.writeText(
         Object.entries(picks)
           .map(([slug, keys]) => `${slug}: ${keys.join(", ")}`)
           .join("\n"),
       );
-      $("output").textContent = "Copied";
+      $("#copy").textContent = "Copied";
+    };
+    $("#previous").onclick = () => open(current - 1);
+    $("#next").onclick = () => open(current + 1);
+    $("#pick").onclick = () => toggle(shown[current]);
+    $("#close").onclick = () => dialog.close();
+    dialog.onkeydown = ({ key }) => {
+      if (key === "ArrowLeft") open(current - 1);
+      if (key === "ArrowRight") open(current + 1);
+    };
+    // Return to the design last looked at.
+    dialog.onclose = () => shown[current]?.card.querySelector(".open").focus();
+    onhashchange = () => {
+      draw();
+      scrollTo(0, 0);
     };
     draw();
   </script>
