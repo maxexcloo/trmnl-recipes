@@ -59,7 +59,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view recipes > /dev/null 2>&1 ||
-            gh release create recipes --title Recipes --notes "The current version of every recipe, ready to import into LaraPaper."
+            gh release create recipes --title Recipes --notes "The current version of every recipe, ready to import into Kuroshiro or LaraPaper."
           gh release upload recipes dist/catalog.yaml dist/gallery.html dist/*.zip --clobber
           existing=$(gh release view recipes --json assets --jq '.assets[].name' | grep '\.zip$' || true)
           for asset in $existing; do

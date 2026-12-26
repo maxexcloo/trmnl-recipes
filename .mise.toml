@@ -107,15 +107,48 @@ engine=$(command -v podman || command -v docker)
 
 [tasks.upload]
 depends = ["build"]
-description = "Update Recipes In LaraPaper"
+description = "Update Recipes In Kuroshiro"
 usage = 'arg "<recipe>" var=#true'
 run = '''
-set -eu
-for recipe in $usage_recipe; do
-  id=$(sed -n 's/^id: //p' "recipes/$recipe/src/settings.yml")
-  printf 'header = "Authorization: Bearer %s"\n' "$LARAPAPER_TOKEN" |
-    curl --config - --fail --silent --show-error --output /dev/null --header "Accept: application/json" \
-      --form "file=@dist/$recipe.zip;type=application/zip" "$LARAPAPER_URL/api/plugin_settings/$id/archive"
-  echo "Updated $recipe"
-done
+python3 - <<'PY'
+import io, json, os, pathlib, re, urllib.request, uuid, zipfile
+
+api = os.environ["KUROSHIRO_URL"].rstrip("/") + "/api"
+
+def call(path, archive=None, method=None):
+    headers, body = {}, None
+    if archive:
+        mark = uuid.uuid4().hex
+        headers["Content-Type"] = f"multipart/form-data; boundary={mark}"
+        body = f'--{mark}\r\nContent-Disposition: form-data; name="file"; filename="a.zip"\r\nContent-Type: application/zip\r\n\r\n'.encode() + archive + f"\r\n--{mark}--\r\n".encode()
+    with urllib.request.urlopen(urllib.request.Request(api + path, body, headers, method=method)) as response:
+        return response.read()
+
+# Kuroshiro only adds a recipe zip as a new plugin, so copy that over the installed one, keeping its values, and delete it.
+for recipe in os.environ["usage_recipe"].split():
+    name = re.search(r"^name: (.+)$", pathlib.Path("recipes", recipe, "src/settings.yml").read_text(), re.MULTILINE)[1].strip("\"'")
+    [old] = [plugin["id"] for plugin in json.loads(call("/plugins")) if plugin["name"] == name]
+    new = json.loads(call("/plugins/import", pathlib.Path("dist", f"{recipe}.zip").read_bytes()))["plugin"]["id"]
+    try:
+        export = zipfile.ZipFile(io.BytesIO(call("/config/export")))
+        plugins = {plugin["id"]: plugin for plugin in json.loads(export.read("plugins.json"))}
+        installed, update = plugins[old], plugins[new]
+        for key, label in ("dataSources", "name"), ("fields", "keyname"), ("templates", "layout"):
+            ids = {item[label]: item["id"] for item in installed[key]}
+            installed[key] = [{**item, "id": ids.get(item[label], item["id"])} for item in update[key]]
+        installed["frameworkVersion"] = update["frameworkVersion"]
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as target:
+            for entry in export.namelist():
+                if entry.startswith(f"plugins/{new}/"):
+                    target.writestr(entry.replace(new, old), export.read(entry))
+                elif entry in ("manifest.json", "settings.json"):
+                    target.writestr(entry, export.read(entry))
+                elif "/" not in entry:
+                    target.writestr(entry, json.dumps([installed] if entry == "plugins.json" else []))
+    finally:
+        call(f"/plugins/{new}", method="DELETE")
+    call("/config/import", archive.getvalue())
+    print("Updated", recipe)
+PY
 '''
