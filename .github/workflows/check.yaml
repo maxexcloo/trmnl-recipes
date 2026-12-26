@@ -37,35 +37,6 @@ jobs:
           name: recipes
           path: dist/
 
-  gallery:
-    name: Gallery
-    if: github.ref == 'refs/heads/main'
-    needs: check
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    permissions:
-      contents: read
-      id-token: write
-      pages: write
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Set Up Shared Tools & Tasks
-        uses: maxexcloo/dotfiles/.github/actions/mise@main
-      - name: Build Gallery
-        run: mise run gallery
-      - name: Upload Gallery
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist/gallery/
-      - name: Deploy Gallery
-        id: deploy
-        uses: actions/deploy-pages@v5
-
   publish:
     name: Publish
     if: github.ref == 'refs/heads/main'
