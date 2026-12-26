@@ -23,30 +23,37 @@ FileUtils.mkdir_p(OUT)
 page = File.read("gallery/index.html")
 File.write("#{OUT}/index.html", page.sub("__DATA__") { JSON.generate({ recipes:, shared:, sizes: SIZES }).gsub("<", '\u003c') })
 
-Thread.abort_on_exception = true
-recipes.each_slice(8) do |some|
-  some.map { |recipe| Thread.new { system("trmnlp", "build", "--quiet", "--dir", "recipes/#{recipe[:slug]}", exception: true) } }.each(&:join)
+# Runs the block for each item, a few at a time in processes of their own.
+def share(items, workers)
+  items.each_with_index.group_by { |_, i| i % workers }.each_value { |some| fork { yield some.map(&:first) } }
+  abort "Could not build the gallery" unless Process.waitall.all? { |_, status| status.success? }
 end
 
-queue = Queue.new(recipes.product(SIZES)).close
-# Mostly waits for fonts, so more browsers than cores; they clash if started together.
-drivers = Array.new([queue.size, 8].min) { TRMNLP::FirefoxDriver.build }
-drivers.map do |driver|
-  Thread.new do
-    screenshot = TRMNLP::Screenshot.new(pool: nil)
-    while (recipe, (width, height) = queue.pop)
-      folder = "#{OUT}/#{recipe[:slug]}"
-      html = File.read("recipes/#{recipe[:slug]}/_build/full.html")
-      FileUtils.mkdir_p(folder)
-      recipe[:styles].each do |_, key|
-        design = html.sub(/data-style="[^"]*"/, %(data-style="&quot;#{key}&quot;"))
+share(recipes, 4) do |some|
+  some.each { system("trmnlp", "build", "--quiet", "--dir", "recipes/#{it[:slug]}", exception: true) }
+end
+
+# Drawing mostly waits for fonts and photos, so there are more browsers than cores.
+share(recipes.product(SIZES).shuffle, 8) do |some|
+  driver = TRMNLP::FirefoxDriver.build
+  screenshot = TRMNLP::Screenshot.new(pool: nil)
+  some.each do |recipe, (width, height)|
+    folder = "#{OUT}/#{recipe[:slug]}"
+    html = File.read("recipes/#{recipe[:slug]}/_build/full.html")
+    FileUtils.mkdir_p(folder)
+    recipe[:styles].each do |_, key|
+      design = html.sub(/data-style="[^"]*"/, %(data-style="&quot;#{key}&quot;"))
+      tries = 0
+      begin
         screenshot.show(driver, design, width, height, wait_for: "document.readyState === 'complete'", wait_for_timeout: 20)
-        image = screenshot.capture(driver)
-        system("magick", image.path, "-colorspace", "Gray", "-define", "webp:lossless=true",
-               "#{folder}/#{key}-#{width}x#{height}.webp", exception: true)
-        image.unlink
+      rescue TRMNLP::RenderError # a photo or font that never arrived
+        (tries += 1) < 3 ? retry : raise
       end
-      puts "Drew #{recipe[:name]} at #{width} × #{height}"
+      image = screenshot.capture(driver)
+      system("magick", image.path, "-colorspace", "Gray", "-define", "webp:lossless=true",
+             "#{folder}/#{key}-#{width}x#{height}.webp", exception: true)
+      image.unlink
     end
+    puts "Drew #{recipe[:name]} at #{width} × #{height}"
   end
-end.each(&:join)
+end
