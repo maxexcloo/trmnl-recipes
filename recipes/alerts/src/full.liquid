@@ -16,6 +16,7 @@
     {% if IDX_1.attributes.fire_danger %}<p class="row" data-kind="now"><b>Fire Danger</b><i>{{ IDX_1.attributes.fire_danger }}</i></p>{% endif %}
   </div>
 </main>
+{% comment %} Kuroshiro shows this screen only while there are warnings. {% endcomment %}{% if warnings.size == 0 %}<script>window.TRMNL_SKIP_DISPLAY = true;</script>{% endif %}
 <script>
 window.designs = {
   // Every warning as big as it goes, under one triangle.
