@@ -13,8 +13,7 @@ to 1872 × 1404 and shows one big thing you can read from across a room.
 | ![Network](previews/network.png)<br>Network, Ticket                       | ![Shopping List](previews/shopping-list.png)<br>Shopping List, Receipt            | ![Engravings](previews/engravings.png)<br>Engravings, Quiet            |
 | ![Year Progress](previews/year-progress.png)<br>Year Progress, Tree Rings | ![Word of the Day](previews/word-of-the-day.png)<br>Word of the Day, Letter Tiles | ![Bible Verse](previews/bible-verse.png)<br>Bible Verse, Stained Glass |
 
-To see every design, download and open the
-[gallery](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/gallery.html).
+See every design in the [gallery](https://maxexcloo.github.io/trmnl-recipes/).
 
 ## Usage
 
