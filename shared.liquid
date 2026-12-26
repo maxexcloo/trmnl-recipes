@@ -509,6 +509,10 @@
 .poster.edit .half .n, .poster.edit .half .d { padding-bottom: 0.1em }
 </style>
 <script type="module">
+// An open document in a hidden frame holds back the page's load event, which some servers take as the moment to draw.
+const held = document.body.appendChild(Object.assign(document.createElement("iframe"), { hidden: true })).contentDocument;
+held.open();
+setTimeout(() => held.close(), 10000); // in case the drawing fails
 // Lays out one poster (see STYLE.md): measured on a canvas 702 units high, then scaled to the panel.
 const poster = document.querySelector(".poster");
 document.body.append(poster); // out of the framework's own scaling
@@ -1269,6 +1273,7 @@ else {
   await build();
 }
 poster.style.transform = `scale(${scale})`;
+held.close();
 </script>
 {% template stale %}{% assign at = fetched | date: '%s' | plus: 0 %}{% assign age = 'now' | date: '%s' | plus: 0 | minus: at %}{% if at > 0 and age > 5400 %}, updated {{ fetched | date: '%H:%M' }}{% endif %}{% endtemplate %}
 {% template weather_name %}{% if code == 0 %}Clear{% elsif code == 1 %}Mostly Clear{% elsif code == 2 %}Partly Cloudy{% elsif code == 3 %}Overcast{% elsif code < 50 %}Fog{% elsif code < 60 %}Drizzle{% elsif code < 70 %}Rain{% elsif code < 80 %}Snow{% elsif code < 85 %}Showers{% elsif code < 90 %}Snow Showers{% elsif code == 95 %}Thunderstorms{% else %}Thunderstorms with Hail{% endif %}{% endtemplate %}
