@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  cancel-in-progress: true
+  cancel-in-progress: false
   group: gallery-${{ github.ref }}
 
 jobs:
