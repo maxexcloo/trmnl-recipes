@@ -23,6 +23,11 @@ or drawings of its own.
 | Ink        | `ink`    | Brush rings and misty mountains         |
 | Woodcut    | `lino`   | Carved drawings beside slab type        |
 | Contrast   | `bold`   | Half black, half white, huge type       |
+| Pixel      | `pixel`  | Windows and icons in square pixels      |
+| Cute       | `cute`   | Stickers on spotted paper               |
+
+Most recipes also have **designs of their own**, such as Calendar's Bookshelf or
+Fuel's Slot Machine, listed after these in the same setting.
 
 ## Panels
 
@@ -73,3 +78,30 @@ pixels in greys its quantiser keeps, and picks interface greys from the same set
   add `night` to darken one.
 - `data-seed` alone draws a pattern.
 - `{% render 'stale' %}` after the short line adds the time of old data.
+
+## A Recipe's Own Designs
+
+A design draws the whole screen as one SVG from the markup above, so it gets the
+same live words and empty states as the styles. Define it in a script at the end of
+the recipe's `full.liquid` and add its key to the `style` options:
+
+```html
+<script>
+  window.designs = {
+    // The minutes, as large as they go.
+    minutes: {
+      fonts: "Anton&family=Archivo:wght@800",
+      draw: ({ kick, big, rows }, { W, line }) =>
+        `${line(40, 110, kick, W - 80, 72, "800 Archivo")}${line(40, 620, big, W - 80, 520, "Anton")}`,
+    },
+  };
+</script>
+```
+
+- The canvas is 702 high and `W` wide: 936, 1170 or 1248. Use the whole width.
+- Pass every word through `line` or `block`, which escape it and shrink it to fit.
+- Take greys from `grey`, textures from `shade` and pictures from `photo`: they match
+  what the panel can show. `tools` in `shared.liquid` lists the rest.
+- Any `data-` attribute on `<main>` or a row reaches `draw`, for facts the styles do
+  not show.
+- Return nothing to fall back to Quiet, for example when there is no data to draw.

@@ -15,7 +15,7 @@
 .poster .m .f { fill: var(--f, var(--pale)); stroke: none }
 .poster .m .b { fill: currentColor; stroke: none }
 .poster .m .lit { fill: #fff; stroke: none }
-.poster canvas { display: block }
+.poster canvas, .poster > svg { display: block }
 .poster .half { top: 0; height: 702px; width: 50%; overflow: hidden }
 .poster .half:first-child { left: 0 }
 .poster .half:last-child { left: 50% }
@@ -514,7 +514,8 @@ const poster = document.querySelector(".poster");
 document.body.append(poster); // out of the framework's own scaling
 const { clientWidth, clientHeight } = document.documentElement;
 const H = 702, scale = clientHeight / H, W = Math.round(clientWidth / scale);
-const style = poster.dataset.style, art = poster.dataset.art;
+const name = poster.dataset.style, art = poster.dataset.art;
+
 const all = (selector, root = poster) => [...root.querySelectorAll(selector)];
 const one = (selector, root = poster) => root.querySelector(selector);
 const has = (name) => poster.classList.contains(name);
@@ -525,30 +526,33 @@ const grey = (v) => { const c = Math.round((Math.round(v * (levels - 1)) / (leve
 poster.style.setProperty("--w", W + "px");
 for (const [name, v] of levels === 4 ? [["dim", 0.33], ["rule", 0.33], ["mid", 1], ["pale", 0.67]] : [["dim", 0.29], ["rule", 0.43], ["mid", 0.71], ["pale", 0.86]]) poster.style.setProperty("--" + name, grey(v));
 
-// Fonts: only the family this style needs, plus Hangul if the text has any.
+// Fonts: only the families the style needs, plus Hangul if the text has any.
 const FONTS = {
-  quiet: ["Inter+Tight:wght@600", "600 9px 'Inter Tight'"],
-  edit: ["Instrument+Serif:ital@0;1", "9px 'Instrument Serif'", "italic 9px 'Instrument Serif'"],
-  soft: ["Figtree:wght@700", "700 9px Figtree"],
-  line: ["Zen+Maru+Gothic:wght@700;900", "700 9px 'Zen Maru Gothic'", "900 9px 'Zen Maru Gothic'"],
-  geo: ["Schibsted+Grotesk:wght@800;900", "800 9px 'Schibsted Grotesk'", "900 9px 'Schibsted Grotesk'"],
-  grain: ["Bricolage+Grotesque:wght@700", "700 9px 'Bricolage Grotesque'"],
-  op: ["Archivo:wght@700&family=Archivo+Black", "700 9px Archivo", "9px 'Archivo Black'"],
-  ticket: ["Barlow+Semi+Condensed:wght@600;700&family=Big+Shoulders:wght@800;900&family=Chivo+Mono:wght@500", "600 9px 'Barlow Semi Condensed'", "700 9px 'Barlow Semi Condensed'", "900 9px 'Big Shoulders'", "800 9px 'Big Shoulders'", "500 9px 'Chivo Mono'"],
-  route: ["Overpass:wght@800;900", "800 9px Overpass", "900 9px Overpass"],
-  plan: ["Saira+Semi+Condensed:wght@600", "600 9px 'Saira Semi Condensed'"],
-  ink: ["Shippori+Mincho:wght@700;800", "700 9px 'Shippori Mincho'", "800 9px 'Shippori Mincho'"],
-  lino: ["Bitter:wght@700&family=Passion+One:wght@700", "700 9px Bitter", "700 9px 'Passion One'"],
-  bold: ["Anton&family=Archivo:wght@700", "9px Anton", "700 9px Archivo"],
-  dot: ["DM+Mono:wght@500&family=Doto:wght@900", "500 9px 'DM Mono'", "900 9px Doto"],
+  quiet: "Inter+Tight:wght@600",
+  edit: "Instrument+Serif:ital@0;1",
+  soft: "Figtree:wght@700",
+  line: "Zen+Maru+Gothic:wght@700;900",
+  geo: "Schibsted+Grotesk:wght@800;900",
+  grain: "Bricolage+Grotesque:wght@700",
+  op: "Archivo:wght@700&family=Archivo+Black",
+  ticket: "Barlow+Semi+Condensed:wght@600;700&family=Big+Shoulders:wght@800;900&family=Chivo+Mono:wght@500",
+  route: "Overpass:wght@800;900",
+  plan: "Saira+Semi+Condensed:wght@600",
+  ink: "Shippori+Mincho:wght@700;800",
+  lino: "Bitter:wght@700&family=Passion+One:wght@700",
+  bold: "Anton&family=Archivo:wght@700",
+  dot: "DM+Mono:wght@500&family=Doto:wght@900",
 };
-const [family, ...faces] = FONTS[style];
-const text = poster.textContent + "+0123456789", hangul = /[\uac00-\ud7a3]/.test(text);
-const sheet = document.createElement("link");
-sheet.rel = "stylesheet";
-sheet.href = `https://fonts.googleapis.com/css2?family=${family}${hangul ? "&family=Noto+Sans+KR:wght@700" : ""}&display=swap`;
-await new Promise((done) => { sheet.onload = sheet.onerror = done; document.head.append(sheet); });
-await Promise.allSettled([...faces, ...(hangul ? ["700 9px 'Noto Sans KR'"] : [])].map((face) => document.fonts.load(face, text)));
+const style = FONTS[name] ? name : "quiet"; // stands in when a design has nothing to draw
+const text = poster.textContent + "+0123456789°%…", hangul = /[\uac00-\ud7a3]/.test(text);
+const loadFonts = async (families) => {
+  const before = new Set(document.fonts), sheet = document.createElement("link");
+  sheet.rel = "stylesheet";
+  sheet.href = `https://fonts.googleapis.com/css2?family=${families}${hangul ? "&family=Noto+Sans+KR:wght@700" : ""}&display=swap`;
+  await new Promise((done) => { sheet.onload = sheet.onerror = done; document.head.append(sheet); });
+  const faces = new Set([...document.fonts].filter((face) => !before.has(face)).map((face) => `${face.style} ${face.weight} 9px "${face.family.replace(/"/g, "")}"`));
+  await Promise.allSettled([...faces].map((face) => document.fonts.load(face, text)));
+};
 
 /* Drawings */
 
@@ -1111,9 +1115,159 @@ const build = async () => {
   if (one(".row")) fitRows();
 };
 
-poster.classList.add(style);
+/* Designs drawn as one SVG, from the same words and rows */
+
+const escape = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const pen = document.createElement("canvas").getContext("2d");
+// A font is "Anton", "800 Archivo" or "italic 600 Literata".
+const face = (font) => { const [, slant = "", weight = "400 ", family] = font.match(/^(italic )?(\d+ )?(.+)$/); return { slant: slant.trim() || "normal", weight: weight.trim(), family: `'${family}', 'Noto Sans KR', sans-serif` }; };
+const width = (s, font, size = 100) => { const { slant, weight, family } = face(font); pen.font = `${slant} ${weight} 100px ${family}`; return (pen.measureText(s).width * size) / 100; };
+const shorten = (s, w, font, size) => { if (width(s, font, size) <= w) return s; let cut = s; while (cut && width(cut.trimEnd() + "…", font, size) > w) cut = cut.slice(0, -1); return cut.trimEnd().replace(/[,;:.]$/, "") + "…"; };
+const glyphs = (x, y, s, size, font, { at = "start", fill = "#000", extra = "" } = {}) => { const { slant, weight, family } = face(font); return `<text x="${x}" y="${y}" style="font:${slant} ${weight} ${size}px ${family}" text-anchor="${at}" fill="${fill}" ${extra}>${escape(s)}</text>`; };
+// One line on baseline y: shrinks from size to min to fit w, then shortens.
+const line = (x, y, s, w, size, font, { min = 44, ...rest } = {}) => {
+  if (!s) return "";
+  const z = Math.max(Math.min(min, size), Math.min(size, Math.floor((100 * w) / width(s, font))));
+  return glyphs(x, y, shorten(s, w, font, z), z, font, rest);
+};
+// Wrapped text in a w × h box from the top y: shrinks from size to min, then shortens. align: "top", "middle" or "bottom".
+const block = (x, y, s, w, h, size, font, { min = 46, lead = 1.14, align = "top", ...rest } = {}) => {
+  const wrap = (z) => String(s || "").split("\n").flatMap((part) => part.split(/\s+/).filter(Boolean).reduce((out, word) => {
+    const last = out.at(-1);
+    if (last !== undefined && width(last + " " + word, font, z) <= w) out[out.length - 1] += " " + word; else out.push(word);
+    return out;
+  }, []));
+  let z = size, rows = wrap(z);
+  while (z > min && (rows.length * z * lead > h || rows.some((row) => width(row, font, z) > w))) rows = wrap((z -= 2));
+  const room = Math.max(1, Math.floor(h / (z * lead)));
+  if (rows.length > room) rows = [...rows.slice(0, room - 1), shorten(rows.slice(room - 1).join(" "), w, font, z)];
+  const top = y + (h - rows.length * z * lead) * { top: 0, middle: 0.5, bottom: 1 }[align];
+  return rows.map((row, i) => glyphs(x, (top + z * lead * (i + 0.5) + z * 0.35).toFixed(1), shorten(row, w, font, z), z, font, rest)).join("");
+};
+const canvasImage = (canvas, x, y, w, h) => `<image x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none" style="image-rendering:pixelated" href="${canvas.toDataURL()}"/>`;
+// The first rows; lists marked data-count say how many are left.
+const trim = (rows, room) => {
+  const counted = one("[data-count]") && rows.length > room, shown = rows.slice(0, counted ? room - 1 : room);
+  if (shown.at(-1)?.head) shown.pop();
+  return counted ? [...shown, { name: `+${rows.slice(shown.length).filter((row) => !row.head).length} more`, value: "", head: true }] : shown;
+};
+const tools = {
+  W, H, levels, grey, hash, random, line, block, width, trim, fetchPhoto,
+  // A photo filling w × h, printed and dithered at the panel's own pixels.
+  photo: (photo, x, y, w, h) => { const canvas = document.createElement("canvas"); print(canvas, photo, w, h); return canvasImage(canvas, x, y, w, h); },
+  // A dithered drawing: tone(x, y) gives 0 (black) to 1 (white).
+  shade: (x, y, w, h, tone) => { const canvas = document.createElement("canvas"); paint(canvas, w, h, tone); return canvasImage(canvas, x, y, w, h); },
+  // A bitmap whose pixels stay square.
+  sprite: (href, x, y, w, h) => `<image x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none" style="image-rendering:pixelated" href="${href}"/>`,
+  // One of the line drawings above, size units square.
+  drawing: (name, x, y, size, { stroke = "#000", fill = grey(0.8), weight = 6 } = {}) => `<g transform="translate(${x} ${y}) scale(${size / 200})" class="m" style="color:${stroke};--f:${fill};stroke-width:${weight}">${drawing(name)}</g>`,
+};
+const content = async () => {
+  const words = (selector, root) => one(selector, root)?.textContent.trim().replace(/\s+/g, " ") || "", picture = one("img");
+  const { src, or } = picture?.dataset || {}, photo = src && ((await fetchPhoto(src)) || (or && (await fetchPhoto(or)))), missing = picture && !photo; // then its words stand alone
+  return {
+    ...poster.dataset, photo, kick: words(".kick"), big: missing ? words(".ttl") || "No Picture" : words(".big"), sub: words(".sub") || (missing ? "Try again later" : ""), by: words(".by"), title: words(".ttl"),
+    body: all(".body > div").map((e) => (e.children.length ? [...e.children].map((line) => line.textContent.trim()).filter(Boolean).join("\n") : e.textContent.trim().replace(/\s+/g, " "))).join("\n"),
+    rows: all(".row").map((e) => ({ ...e.dataset, name: words("b", e), value: words("i", e), on: e.classList.contains("on"), head: e.classList.contains("head") })),
+    halves: all(".half").map((e) => ({ ...e.dataset, name: words(".n", e), value: words(".t", e), text: words(".d", e), night: e.classList.contains("night") })),
+  };
+};
+
+const fit = (photo, w, h) => { const k = Math.min(w / photo.width, h / photo.height); return [photo.width * k, photo.height * k]; };
+// The same drawing on a coarse grid of n × n square pixels, its soft fill as a checkerboard.
+const pixelate = async (name, x, y, size, { n = 32, on = "#000", off = "#fff" } = {}) => {
+  const small = document.createElement("canvas"), ctx = small.getContext("2d", { willReadFrequently: true });
+  small.width = small.height = n;
+  const source = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="400" height="400" fill="none" stroke="#000" stroke-width="10" stroke-linecap="square"><style>.f{fill:#c8c8c8;stroke:none}.b{fill:#000}.lit{fill:#fff}</style>${drawing(name)}</svg>`;
+  ctx.drawImage(await load("data:image/svg+xml," + encodeURIComponent(source)), 0, 0, n, n);
+  const { data } = ctx.getImageData(0, 0, n, n), z = size / n, dark = [], light = [];
+  for (let i = 0; i < n * n; i++) {
+    const cx = i % n, cy = (i / n) | 0, alpha = data[i * 4 + 3], ink = (alpha * (255 - data[i * 4])) / 255;
+    if (alpha < 90) continue;
+    (ink > 105 || (ink > 25 && (cx + cy) % 2) ? dark : light).push(`M${cx} ${cy}h1v1h-1z`);
+  }
+  return `<g transform="translate(${x} ${y}) scale(${z})" shape-rendering="crispEdges"><path d="${light.join("")}" fill="${off}"/><path d="${dark.join("")}" fill="${on}"/></g>`;
+};
+const general = {
+  // Windows on an old desktop.
+  pixel: {
+    fonts: "Jersey+15",
+    draw: async ({ kick, big, sub, by, title, body, rows, halves, photo, seed }) => {
+      const S = "Jersey 15";
+      const box = (x, y, w, h, fill = "#fff") => `<rect x="${x + 12}" y="${y + 12}" width="${w}" height="${h}"/><rect x="${x + 3}" y="${y + 3}" width="${w - 6}" height="${h - 6}" fill="${fill}" stroke="#000" stroke-width="6"/>`;
+      const desk = `<defs><pattern id="desk" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 0h6v6H0zM6 6h6v6H6z" fill="${grey(0.6)}"/></pattern></defs><rect width="${W}" height="702" fill="#fff"/><rect width="${W}" height="702" fill="url(#desk)" shape-rendering="crispEdges"/>`;
+      const frame = (x, y, w, h, label) => `${box(x, y, w, h)}<rect x="${x}" y="${y}" width="${w}" height="84"/>${[0, 1, 2].map((i) => `<rect x="${x + w - 50 - i * 42}" y="${y + 30}" width="24" height="24" fill="${i ? "#000" : "#fff"}" stroke="#fff" stroke-width="6"/>`).join("")}${line(x + 26, y + 60, label, w - 190, 58, S, { fill: "#fff" })}`;
+      if (seed) {
+        const next = random((+seed % 99991) + 1), z = 12, cells = [];
+        for (let y = 0; y < 5; y++) for (let x = 0; x < Math.floor(W / 144) + 1; x++) {
+          const flip = next() < 0.3, left = (W % 144) / 2 - (W % 144 ? 72 : 0) + x * 144, top = -9 + y * 144;
+          if (flip) cells.push(`<rect x="${left}" y="${top}" width="144" height="144"/>`);
+          for (let r = 0; r < 8; r++) for (let q = 0; q < 4; q++) if (next() < 0.52) for (const col of [q, 7 - q]) cells.push(`<rect x="${left + 24 + col * z}" y="${top + 24 + r * z}" width="${z}" height="${z}" fill="${flip ? "#fff" : "#000"}"/>`);
+        }
+        return `<g shape-rendering="crispEdges">${cells.join("")}</g>`;
+      }
+      if (photo) {
+        const [w, h] = fit(photo, W - 48, 702 - (title || sub ? 132 : 48)), x = (W - w) / 2, y = title || sub ? Math.max(18, (582 - h) / 2) : (702 - h) / 2, credit = Math.min(width(sub, S, 54), W * 0.42);
+        return `${desk}${box(x - 6, y - 6, w + 12, h + 12)}${tools.photo(photo, x, y, w, h)}${title || sub ? `${box(18, 602, W - 48, 76)}${line(42, 657, title || sub, W - 100 - (title && sub ? credit + 40 : 0), 58, S)}${title ? line(W - 54, 657, sub, credit + 2, 54, S, { at: "end", fill: grey(0.29) }) : ""}` : ""}`;
+      }
+      if (halves.length) return desk + (await Promise.all(halves.map(async (half, i) => {
+        const x = 18 + (i * W) / 2, w = W / 2 - 48;
+        return `${frame(x, 18, w, 654, half.name)}${await pixelate(half.art, x + w / 2 - 128, 112, 256)}${line(x + w / 2, 550, half.value, w - 40, 230, S, { at: "middle" })}${line(x + w / 2, 640, half.text, w - 40, 62, S, { at: "middle" })}`;
+      }))).join("");
+      if (body) return `${desk}${frame(18, 18, W - 48, 654, kick)}${big ? line(48, 216, big, W - 330, 140, S) : ""}${block(48, big ? 240 : 124, body, W - 108, (by ? 580 : 650) - (big ? 240 : 124), big ? 74 : 100, S, { min: 50, lead: 1, align: "middle" })}${by ? line(48, 642, by, W - 330, 58, S, { fill: grey(0.29) }) : ""}${big ? await pixelate(art, W - 222, 108, 168) : ""}`;
+      if (!rows.length) return `${desk}${frame(18, 18, W - 48, 654, kick)}${await pixelate(art, W - 48 - 352, 150, 352)}${block(48, 170, big, W - 490, 300, /^\S{1,5}$/.test(big) ? 300 : 160, S, { min: 60, lead: 1, align: "middle" })}${block(48, 480, sub, W - 490, 150, 66, S, { lead: 1 })}`;
+      const z = 256, shown = trim(rows, 4);
+      return `${desk}${frame(18, 18, W - 48, 654, kick)}${await pixelate(art, W - 48 - z, 112, z)}${block(48, 112, big, W - 116 - z, 190, /^\S{1,5}$/.test(big) ? 260 : 150, S, { min: 56, lead: 0.98, align: "middle" })}${line(48, 372, sub, W - 116 - z, 64, S, { fill: grey(0.29) })}${shown.map((row, i) => { const y = 390 + i * (270 / Math.max(3, shown.length)) + 48, side = Math.min(W * 0.4, width(row.value, S, 62)); return `<path d="M48 ${y - 48}H${W - 60}" stroke="#000" stroke-width="6" stroke-dasharray="6 6"/>${row.on && row.value ? `<rect x="${W - 72 - side}" y="${y - 38}" width="${side + 18}" height="50"/>` : ""}${line(48, y + 4, row.name, W - 150 - side, 62, S, { fill: row.head ? grey(0.29) : "#000" })}${line(W - 62, y + 4, row.value, side + 1, 62, S, { at: "end", fill: row.on ? "#fff" : "#000" })}`; }).join("")}`;
+    },
+  },
+  // Stickers on spotted paper.
+  cute: {
+    fonts: "Fredoka:wght@600;700",
+    draw: async ({ kick, big, sub, by, title, body, rows, halves, photo, seed }) => {
+      const T = "700 Fredoka", S = "600 Fredoka", soft = grey(0.8);
+      const paper = `<defs><pattern id="spots" width="52" height="52" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="8" fill="#fff"/><circle cx="39" cy="39" r="8" fill="#fff"/></pattern></defs><rect width="${W}" height="702" fill="${soft}"/><rect width="${W}" height="702" fill="url(#spots)"/>`;
+      const card = (x, y, w, h, r = 44) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#fff" stroke="#000" stroke-width="7"/>`;
+      const heart = (x, y, z, fill = "#000") => `<path transform="translate(${x} ${y}) scale(${z / 20})" d="M0 9C-22 -6 -9 -19 0 -9C9 -19 22 -6 0 9z" fill="${fill}"/>`;
+      const spark = (x, y, z) => `<path transform="translate(${x} ${y}) scale(${z / 20})" d="M0 -20Q3 -3 20 0Q3 3 0 20Q-3 3 -20 0Q-3 -3 0 -20z" fill="#fff" stroke="#000" stroke-width="${(5 * 20) / z}" stroke-linejoin="round"/>`;
+      const sticker = (name, cx, cy, z, turn = -7) => `<g transform="rotate(${turn} ${cx} ${cy})">${tools.drawing(name, cx - z / 2 + 5, cy - z / 2 + 9, z, { stroke: grey(0.3), fill: grey(0.3), weight: 40 })}${tools.drawing(name, cx - z / 2, cy - z / 2, z, { stroke: "#fff", fill: "#fff", weight: 36 })}${tools.drawing(name, cx - z / 2, cy - z / 2, z, { weight: 9 })}</g>`;
+      const label = (x, y, s, w) => { const z = Math.min(w, width(s, S, 52) + 68); return s ? `<rect x="${x}" y="${y}" width="${z}" height="76" rx="38"/>${heart(x + 34, y + 41, 16, "#fff")}${line(x + 58, y + 56, s, z - 78, 52, S, { fill: "#fff" })}` : ""; };
+      if (seed) {
+        const next = random((+seed % 99991) + 1), names = Object.keys(motif), out = [];
+        for (let y = 0; y < 4; y++) for (let x = 0; x < Math.ceil(W / 190); x++) { const cx = (x + 0.5) * (W / Math.ceil(W / 190)), cy = 88 + y * 176; out.push(sticker(names[Math.floor(next() * names.length)], cx, cy, 128, next() * 30 - 15)); if (next() < 0.6) out.push(next() < 0.5 ? heart(cx + 92, cy + 84, 18) : spark(cx + 92, cy + 84, 18)); }
+        return paper + out.join("");
+      }
+      if (photo) {
+        const words = title || sub, [w, h] = fit(photo, W - 52, 702 - (words ? 134 : 52)), x = (W - w) / 2, y = words ? Math.max(22, (584 - h) / 2) : (702 - h) / 2, both = title && sub, credit = both ? Math.min(width(sub, S, 48), W * 0.4) : 0, main = Math.min(W - 150 - credit, width(title || sub, T, 56) + 8), wide = main + credit + (both ? 28 : 0) + 104;
+        return `${paper}<rect x="${x - 12}" y="${y - 12}" width="${w + 24}" height="${h + 24}" rx="34" fill="#fff" stroke="#000" stroke-width="7"/><clipPath id="round"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="24"/></clipPath><g clip-path="url(#round)">${tools.photo(photo, x, y, w, h)}</g>${words ? `${card((W - wide) / 2, 602, wide, 82, 41)}${heart((W - wide) / 2 + 40, 648, 20)}${line((W - wide) / 2 + 68, 663, title || sub, main, 56, T)}${both ? line((W + wide) / 2 - 32, 661, sub, credit + 2, 48, S, { at: "end", fill: grey(0.3) }) : ""}` : ""}`;
+      }
+      if (halves.length) return paper + halves.map((half, i) => {
+        const x = 20 + (i * W) / 2, w = W / 2 - 40, cx = x + w / 2;
+        return `${card(x, 20, w, 662)}${line(cx, 108, half.name, w - 50, 74, T, { at: "middle" })}${sticker(half.art, cx, 252, 220, i ? 6 : -6)}${heart(x + 44, 380, 20)}${spark(x + w - 48, 170, 20)}${line(cx, 556, half.value, w - 40, 210, T, { at: "middle" })}${line(cx, 642, half.text, w - 50, 58, S, { at: "middle", fill: grey(0.3) })}`;
+      }).join("");
+      if (body) return `${paper}<path d="M150 560L120 676L250 574z" fill="#fff" stroke="#000" stroke-width="7" stroke-linejoin="round"/>${card(22, 62, W - 44, 522)}<path d="M156 570L132 654L240 570z" fill="#fff"/>${label(54, 24, kick, W - 340)}${big ? line(60, 218, big, W - 330, 120, T) : ""}${block(60, big ? 244 : 122, body, W - 120, big ? 320 : 440, big ? 70 : 92, S, { min: 48, lead: 1.1, align: "middle" })}${sticker(art, W - 130, big ? 150 : 600, 176, 8)}${by ? line(280, 660, by, W - 510, 56, S) : spark(W - 250, 640, 18)}`;
+      const short = /^\S{1,5}$/.test(big), z = rows.length ? 236 : 330, cx = W - 60 - z / 2;
+      const head = `${paper}${card(22, 62, W - 44, rows.length ? 326 : 616)}${label(54, 24, kick, W - 380)}`;
+      if (!rows.length) return `${head}${sticker(art, cx, 360, z)}${heart(cx - z / 2 - 6, 560, 26)}${spark(cx + z / 2 - 10, 180, 24)}${block(60, 130, big, W - 160 - z, 350, short ? 280 : 130, T, { min: 60, lead: 1.02, align: "middle" })}${block(60, 500, sub, W - 160 - z, 150, 62, S, { fill: grey(0.3) })}`;
+      const shown = trim(rows, 4);
+      const two = shown.length === 4 && shown.every((row) => width(row.name, S, 50) + width(row.value, T, 50) < W / 2 - 110), high = two || shown.length < 3 ? 124 : shown.length === 3 ? 84 : 62;
+      return `${head}${sticker(art, cx, 226, z)}${heart(cx - z / 2 - 10, 330, 22)}${spark(W - 52, 110, 20)}${block(60, 108, big, W - 140 - z, 176, short ? 220 : 116, T, { min: 56, lead: 1, align: "middle" })}${line(60, 350, sub, W - 140 - z, 58, S, { fill: grey(0.3) })}${shown.map((row, i) => {
+        const w = two ? W / 2 - 32 : W - 44, x = 22 + (two ? (i % 2) * (W / 2 - 12) : 0), y = 410 + (two ? i >> 1 : i) * (high + 12), size = high < 70 ? 50 : 56, side = Math.min(w * 0.5, width(row.value, T, size));
+        return `<rect x="${x + 3}" y="${y}" width="${w - 6}" height="${high}" rx="${Math.min(40, high / 2)}" fill="${row.on ? "#000" : "#fff"}" stroke="#000" stroke-width="6"/>${line(x + 34, y + high / 2 + size * 0.35, row.name, w - 90 - side, size, S, { fill: row.on ? "#fff" : row.head ? grey(0.3) : "#000" })}${line(x + w - 34, y + high / 2 + size * 0.35, row.value, side + 1, size, T, { at: "end", fill: row.on ? "#fff" : "#000" })}`;
+      }).join("")}`;
+    },
+  },
+};
+
 all("p,h1,h2,i").reverse().forEach((e) => e.textContent.trim() || e.remove());
-await build();
+const design = window.designs?.[name] || general[name];
+if (design) await loadFonts(design.fonts);
+const drawn = design && (await design.draw(await content(), tools));
+if (drawn) poster.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${drawn}</svg>`;
+else {
+  await loadFonts(FONTS[style]);
+  poster.classList.add(style);
+  await build();
+}
 poster.style.transform = `scale(${scale})`;
 </script>
 {% template stale %}{% assign at = fetched | date: '%s' | plus: 0 %}{% assign age = 'now' | date: '%s' | plus: 0 | minus: at %}{% if at > 0 and age > 5400 %}, updated {{ fetched | date: '%H:%M' }}{% endif %}{% endtemplate %}
