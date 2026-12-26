@@ -1,10 +1,11 @@
+{% assign silent = true %}{% if IDX_3.state == 'on' or IDX_3.state == 'off' %}{% assign silent = false %}{% endif %}
 <main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'dot' | json | escape }}" data-art="network">
   {% if IDX_3.state == 'on' %}<p class="kick">Online{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{{ IDX_0.state | plus: 0 | round }}</h1>
   <p class="sub">Mbps down</p>
   {% else %}<p class="kick">Network{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
-  <h1 class="big">Offline</h1>
-  <p class="sub">{% if IDX_3.last_changed %}Since {{ IDX_3.last_changed | date: '%s' | date: '%H:%M' }}{% endif %}</p>{% endif %}
+  <h1 class="big">{% if silent %}No Data{% else %}Offline{% endif %}</h1>
+  <p class="sub">{% if silent %}Internet sensor not reporting{% elsif IDX_3.last_changed %}Since {{ IDX_3.last_changed | date: '%s' | date: '%H:%M' }}{% endif %}</p>{% endif %}
   <div class="rows">
     {% if IDX_6.state == 'on' %}<p class="row on"><b>Backups</b><i>Stale</i></p>{% endif %}
     {% if IDX_3.state == 'on' %}<p class="row"><b>Up</b><i>{{ IDX_1.state | plus: 0 | round }}</i></p>
@@ -12,7 +13,7 @@
     {% if IDX_5.state %}<p class="row{% unless IDX_4.state contains 'Online' or IDX_4.state contains 'OL' %} on{% endunless %}"><b>Battery</b><i>{{ IDX_5.state | plus: 0 | round }}%</i></p>{% endif %}
   </div>
 </main>
-<script>
+{% unless silent %}<script>
 window.designs = {
   // Wi-Fi bars and the speed, with the other readings along the bottom.
   glance: {
@@ -79,4 +80,4 @@ const face = (x, y, s, mood, ink = "#000") => {
   const paper = ink === "#000" ? "#fff" : "#000", stroke = (d, w = 6) => `<path d="${d}" stroke="${ink}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`, eye = (x) => `<circle cx="${x}" cy="-2" r="12" fill="${ink}"/><circle cx="${x + 4}" cy="-6" r="4.5" fill="${paper}"/>`;
   return `<g transform="translate(${x} ${y}) scale(${s})">${mood === "sleep" ? stroke("M-46 -4q12 14 24 0M22 -4q12 14 24 0") : mood === "joy" ? stroke("M-46 2q12 -16 24 0M22 2q12 -16 24 0", 7) : eye(-34) + eye(34)}${mood === "sad" ? stroke("M-12 24q12 -14 24 0") : mood === "joy" ? `<path d="M-16 12H16Q14 34 0 34T-16 12z" fill="${ink}"/>` : stroke("M-14 14q7 12 14 0q7 12 14 0")}${mood === "sad" ? "" : stroke("M-62 14l-8 10M-50 14l-8 10M50 14l-8 10M62 14l-8 10", 4)}</g>`;
 };
-</script>
+</script>{% endunless %}
