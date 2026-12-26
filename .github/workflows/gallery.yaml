@@ -41,8 +41,21 @@ jobs:
           persist-credentials: false
       - name: Set Up Shared Tools & Tasks
         uses: maxexcloo/dotfiles/.github/actions/mise@main
+      # Unchanged recipes are kept from the last build; a manual run draws them all.
+      - name: Restore Gallery
+        if: github.event_name == 'push'
+        uses: actions/cache/restore@v6
+        with:
+          key: gallery-${{ github.run_id }}
+          path: dist/gallery/
+          restore-keys: gallery-
       - name: Build Gallery
         run: mise run gallery
+      - name: Save Gallery
+        uses: actions/cache/save@v6
+        with:
+          key: gallery-${{ github.run_id }}
+          path: dist/gallery/
       - name: Upload Gallery
         uses: actions/upload-pages-artifact@v5
         with:

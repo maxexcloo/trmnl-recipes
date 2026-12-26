@@ -1,7 +1,9 @@
 # Draws every design with trmnlp's own renderer and writes the gallery to dist/gallery.
-# Run it with `mise run gallery`, which starts it inside the trmnlp container.
+# Run it with `mise run gallery`, which starts it inside the trmnlp container. Recipes that have not changed
+# since they were last drawn are kept, unless named; delete dist/gallery to draw everything.
 require "/app/lib/trmnlp/firefox_driver"
 require "/app/lib/trmnlp/screenshot"
+require "digest"
 require "fileutils"
 require "json"
 require "yaml"
@@ -11,8 +13,11 @@ SIZES = [[800, 480], [960, 540], [1872, 1404]]
 OUT = "dist/gallery"
 
 rows = File.read("README.md").scan(/^\| \[(.+?)\]\((\S+\/([^\/]+)\.zip)\)\s*\| (.+?)\s*\| (.*?)\s*\|$/)
+drawn_from = {}
 recipes = rows.sort_by { it[2] }.map do |name, zip, slug, shows, needs|
-  settings = YAML.load(Zip::File.open("dist/#{slug}.zip") { it.read("src/settings.yml") })
+  files = Zip::File.open("dist/#{slug}.zip") { |built| built.entries.sort_by(&:name).to_h { [it.name, it.get_input_stream.read] } }
+  settings = YAML.load(files["src/settings.yml"])
+  drawn_from[slug] = Digest::SHA256.hexdigest([*files.flatten, File.binread(__FILE__)].map(&:b).join("\0"))
   styles = settings["custom_fields"].find { it["keyname"] == "style" }["options"].map { it.first }
   { slug:, name:, about: needs.empty? ? shows : "#{shows}. Needs: #{needs}", zip:, styles: }
 end
@@ -22,6 +27,15 @@ recipes.select! { ARGV.include?(it[:slug]) } if ARGV.any?
 FileUtils.mkdir_p(OUT)
 page = File.read("gallery/index.html")
 File.write("#{OUT}/index.html", page.sub("__DATA__") { JSON.generate({ recipes:, shared:, sizes: SIZES }).gsub("<", '\u003c') })
+
+# A recipe's folder keeps the hash of what it was drawn from, written once all of it is drawn.
+hash_file = ->(slug) { "#{OUT}/#{slug}/.hash" }
+if ARGV.empty?
+  (Dir.children(OUT) - ["index.html"] - drawn_from.keys).each { FileUtils.rm_r("#{OUT}/#{it}") }
+  recipes.reject! { File.exist?(hash_file[it[:slug]]) && File.read(hash_file[it[:slug]]) == drawn_from[it[:slug]] }
+end
+recipes.each { FileUtils.rm_rf("#{OUT}/#{it[:slug]}") }
+puts "Drawing #{recipes.size} of #{drawn_from.size} recipes"
 
 # Runs the block for each item, a few at a time in processes of their own.
 def share(items, workers)
@@ -46,8 +60,11 @@ share(recipes.product(SIZES).shuffle, 8) do |some|
       tries = 0
       begin
         screenshot.show(driver, design, width, height, wait_for: "document.readyState === 'complete'", wait_for_timeout: 20)
-      rescue TRMNLP::RenderError # a photo or font that never arrived
-        (tries += 1) < 3 ? retry : raise
+      rescue TRMNLP::RenderError, Selenium::WebDriver::Error::WebDriverError, IOError # a photo or font that never arrived, or a browser that died
+        raise if (tries += 1) == 3
+        driver.quit rescue nil
+        driver = TRMNLP::FirefoxDriver.build
+        retry
       end
       image = screenshot.capture(driver)
       system("magick", image.path, "-colorspace", "Gray", "-define", "webp:lossless=true",
@@ -57,3 +74,4 @@ share(recipes.product(SIZES).shuffle, 8) do |some|
     puts "Drew #{recipe[:name]} at #{width} × #{height}"
   end
 end
+recipes.each { File.write(hash_file[it[:slug]], drawn_from[it[:slug]]) }
