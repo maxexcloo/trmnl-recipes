@@ -61,8 +61,8 @@ PY
 [tasks.build]
 description = "Build An Importable Zip Of Every Recipe"
 run = '''
-rm -rf dist
-mkdir dist
+mkdir -p dist
+rm -f dist/*.zip
 python3 - <<'PY'
 import pathlib, re, sys, zipfile
 
