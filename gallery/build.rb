@@ -9,12 +9,11 @@ require "yaml"
 SIZES = [[800, 480], [960, 540], [1872, 1404]]
 OUT = "dist/gallery"
 
-catalog = JSON.parse(File.read("dist/catalog.yaml"))
-recipes = Dir.children("recipes").sort.map do |slug|
-  entry = catalog.fetch("maxexcloo-#{slug}")
+rows = File.read("README.md").scan(/^\| \[(.+?)\]\((\S+\/([^\/]+)\.zip)\)\s*\| (.+?)\s*\| (.*?)\s*\|$/)
+recipes = rows.sort_by { it[2] }.map do |name, zip, slug, shows, needs|
   settings = YAML.load_file("recipes/#{slug}/src/settings.yml")
   styles = settings["custom_fields"].find { it["keyname"] == "style" }["options"].map { it.first }
-  { slug:, name: entry["name"], about: entry["author_bio"]["description"], zip: entry["trmnlp"]["zip_url"], styles: }
+  { slug:, name:, about: needs.empty? ? shows : "#{shows}. Needs: #{needs}", zip:, styles: }
 end
 shared = recipes.map { it[:styles] }.reduce(:&)
 recipes.select! { ARGV.include?(it[:slug]) } if ARGV.any?

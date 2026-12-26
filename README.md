@@ -1,7 +1,7 @@
 # TRMNL Recipes
 
-E-paper recipes for [Kuroshiro](https://github.com/usetrmnl/kuroshiro) and
-[LaraPaper](https://github.com/usetrmnl/larapaper), the self-hosted TRMNL servers.
+E-paper recipes for [Kuroshiro](https://github.com/usetrmnl/kuroshiro), the
+self-hosted TRMNL server.
 Every recipe comes in 16 styles plus designs of its own, fits screens from 800 × 480
 to 1872 × 1404 and shows one big thing you can read from across a room.
 
@@ -18,20 +18,12 @@ See every design in the [gallery](https://maxexcloo.github.io/trmnl-recipes/).
 ## Usage
 
 1. Download a recipe below.
-2. Import it as a plugin in Kuroshiro, or with **Import Recipe Archive** in
-   LaraPaper's recipes, then fill in the recipe's settings.
+2. Import it as a plugin in Kuroshiro, then fill in the recipe's settings.
 3. Tick a **Style** in the settings, or several for a random one on each refresh, then
    add it to a playlist.
 
-In LaraPaper, importing a newer zip updates the recipe and keeps its settings.
-Kuroshiro adds a second copy; use `mise run upload` to update one there.
-
-To browse the recipes in LaraPaper's catalogue instead, set this on the server. It
-replaces the community catalogue, and installing a recipe again adds a second copy.
-
-```sh
-CATALOG_URL=https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/catalog.yaml
-```
+Importing a newer zip adds a second copy; use `mise run upload` to update the
+installed one.
 
 | Recipe                                                                                                        | Shows                                      | Needs                                             |
 | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------- |
@@ -67,9 +59,7 @@ CATALOG_URL=https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes
 | [Year Progress](https://github.com/maxexcloo/trmnl-recipes/releases/download/recipes/year-progress.zip)       | How much of the year has passed            |                                                   |
 
 Recipes for Home Assistant need its URL and a long-lived access token; use a
-read-only user. Appliances, Departures, Planes Overhead and Rooms also run a
-JavaScript transform, which works as is in Kuroshiro and has to be
-[enabled in LaraPaper](https://github.com/usetrmnl/larapaper/blob/main/docs/docs/usage/transform.md#enable-transforms).
+read-only user.
 
 ## Development
 
@@ -79,7 +69,7 @@ and Podman or Docker.
 
 ```sh
 mise run preview weather  # live preview with trmnlp on http://localhost:4567
-mise run build            # build every zip and the catalogue into dist/
+mise run build            # build every zip into dist/
 mise run gallery weather  # draw every design into dist/gallery; leave out the recipe for all
 mise run upload weather   # update Kuroshiro; set KUROSHIRO_URL to an address that needs no sign-in
 ```
