@@ -18,7 +18,8 @@ across a room.
 1. Download a recipe below.
 2. In LaraPaper's recipes, choose **Import Recipe Archive**, then fill in the
    recipe's settings.
-3. Pick a **Style** in the settings, then add it to a playlist.
+3. Tick a **Style** in the settings, or several for a random one on each refresh, then
+   add it to a playlist.
 
 Importing a newer zip updates the recipe and keeps its settings.
 

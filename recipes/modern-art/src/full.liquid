@@ -1,4 +1,4 @@
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' }}" data-art="modern-art">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' | json | escape }}" data-art="modern-art">
   <img data-src="{{ image_url | escape }}">
   <div class="cap">
     <h1 class="ttl">{{ title | escape }}</h1>

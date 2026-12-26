@@ -6,7 +6,7 @@
   {% assign src = pic.thumburl | split: '?' | first %}{% assign what = pic.extmetadata.ObjectName.value | strip_html | split: ' -- ' | first %}
   {% assign who = pic.extmetadata.Artist.value | strip_html | strip | truncatewords: 4, '' %}
 {% endif %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="photo-of-the-day" data-date="{{ 'now' | date: '%-d %b' }}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' | json | escape }}" data-art="photo-of-the-day" data-date="{{ 'now' | date: '%-d %b' }}">
   <img data-src="{{ src | escape }}" data-photo>
   <div class="cap">
     <h1 class="ttl">{{ what | escape }}</h1>

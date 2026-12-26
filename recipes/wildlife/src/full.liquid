@@ -1,6 +1,6 @@
 {% assign pick = results[0] %}{% for r in results %}{% if r.taxon.preferred_common_name %}{% assign pick = r %}{% break %}{% endif %}{% endfor %}
 {% assign taxon = pick.taxon %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="wildlife" data-latin="{% if taxon.preferred_common_name %}{{ taxon.name | escape }}{% endif %}" data-seen="{{ pick.observed_on | date: '%A' }}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' | json | escape }}" data-art="wildlife" data-latin="{% if taxon.preferred_common_name %}{{ taxon.name | escape }}{% endif %}" data-seen="{{ pick.observed_on | date: '%A' }}">
   <img data-src="{{ pick.photos[0].url | replace: 'square', 'large' | escape }}" data-photo>
   <div class="cap">
     <h1 class="ttl">{{ taxon.preferred_common_name | default: taxon.name | escape }}</h1>

@@ -11,7 +11,7 @@
 {% assign alerts = IDX_6.data.alerts | where: 'state', 'firing' %}
 {% assign backups = 0 %}{% assign stale_backups = 0 %}
 {% for src in (1..2) %}{% if src == 1 %}{% assign rows = IDX_1.data.result %}{% else %}{% assign rows = IDX_2.data.result %}{% endif %}{% for r in rows %}{% assign hours = r.value[1] | plus: 0 | divided_by: 3600 | round %}{% assign backups = backups | plus: 1 %}{% if hours > 26 %}{% assign stale_backups = stale_backups | plus: 1 %}{% endif %}{% endfor %}{% endfor %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'soft' }}" data-art="services" data-checks="{{ checks }}" data-failing="{{ failing }}" data-date="{{ 'now' | date: '%a %-d %b' }}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'soft' | json | escape }}" data-art="services" data-checks="{{ checks }}" data-failing="{{ failing }}" data-date="{{ 'now' | date: '%a %-d %b' }}">
   <p class="kick">{% if failing > 0 %}Down{% else %}Services{% endif %}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{% if failing > 0 %}{{ failing }}{% elsif checks > 0 %}All Up{% else %}No Data{% endif %}</h1>
   <p class="sub">{% if checks > 0 %}{% if failing > 0 %}of {% endif %}{{ checks }} checks{% else %}Try again later{% endif %}</p>

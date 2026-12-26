@@ -8,7 +8,7 @@
   {% when 'Porco Rosso' %}{% assign year = '1992' %}
   {% when 'Princess Mononoke' %}{% assign year = '1997' %}
 {% endcase %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="ghibli-scenes">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' | json | escape }}" data-art="ghibli-scenes">
   <img data-src="https://raw.githubusercontent.com/aziac/trmnl-ghibli-backgrounds/main/data/{{ scene | replace: ' ', '%20' }}.png" data-photo>
   <div class="cap">
     <h1 class="ttl">{{ film }}</h1>

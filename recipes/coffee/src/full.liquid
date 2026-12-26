@@ -19,7 +19,7 @@
 {% when 15 %}{% assign drink = 'Iced Latte' %}{% assign about = 'Espresso and cold milk poured over ice.' %}{% assign layers = 'Espresso:30,Milk:150,Ice:60' %}
 {% endcase %}
 {% assign layers = layers | split: ',' %}{% assign total = 0 %}{% for layer in layers %}{% assign f = layer | split: ':' %}{% assign total = total | plus: f[1] %}{% endfor %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="coffee" data-about="{{ about | escape }}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' | json | escape }}" data-art="coffee" data-about="{{ about | escape }}">
   <p class="kick">Today</p>
   <h1 class="big">{{ drink }}</h1>
   <p class="sub">{{ total }} ml</p>

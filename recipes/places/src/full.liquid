@@ -7,7 +7,7 @@
   {% assign src = site.artwork.landscape | default: site.artwork.wide | prepend: 'https://raw.githubusercontent.com/michaelkurath/TRMNL-BUILT/main/' %}
   {% assign what = site.name %}{% assign where = site.location %}
 {% endif %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="places" data-where="{{ where | escape }}" data-year="{% if where %}{{ site.year }}{% endif %}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' | json | escape }}" data-art="places" data-where="{{ where | escape }}" data-year="{% if where %}{{ site.year }}{% endif %}">
   <img data-src="{{ src | escape }}" data-photo>
   <div class="cap">
     <h1 class="ttl">{{ what | escape }}</h1>

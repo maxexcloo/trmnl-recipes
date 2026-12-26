@@ -100,7 +100,7 @@ lagniappe|noun|lan·yap|A small gift given with a purchase.|The baker added a bi
 {% assign list = words | strip | split: '
 ' %}{% assign i = 'now' | date: '%j' | plus: 0 | modulo: list.size %}{% assign w = list[i] | split: '|' %}
 {% assign sorted = list | sort %}{% for entry in sorted %}{% if entry == list[i] %}{% assign before = forloop.index0 | minus: 1 %}{% assign after = forloop.index0 | plus: 1 %}{% endif %}{% endfor %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="word" data-example="{{ w[4] | escape }}" data-before="{% if before >= 0 %}{{ sorted[before] | escape }}{% endif %}" data-after="{{ sorted[after] | escape }}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' | json | escape }}" data-art="word" data-example="{{ w[4] | escape }}" data-before="{% if before >= 0 %}{{ sorted[before] | escape }}{% endif %}" data-after="{{ sorted[after] | escape }}">
   <p class="kick">{{ w[1] | capitalize }}</p>
   <h1 class="big">{{ w[0] }}</h1>
   <div class="body"><div>{{ w[3] }}</div></div>

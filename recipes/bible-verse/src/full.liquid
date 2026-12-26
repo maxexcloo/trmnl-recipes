@@ -1,4 +1,4 @@
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="verse">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' | json | escape }}" data-art="verse">
   {% if verse.details.text %}<p class="kick">{{ verse.details.reference | escape }}</p>
   <div class="body"><div>{{ verse.details.text | strip | escape }}</div></div>
   {% else %}<p class="kick">Bible Verse</p>

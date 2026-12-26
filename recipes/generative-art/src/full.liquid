@@ -1,4 +1,4 @@
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-seed="{{ 'now' | date: '%j' | plus: 0 }}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' | json | escape }}" data-seed="{{ 'now' | date: '%j' | plus: 0 }}">
 
 </main>
 <script>

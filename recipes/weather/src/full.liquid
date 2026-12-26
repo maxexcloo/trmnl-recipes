@@ -1,5 +1,5 @@
 {% assign code = current.weather_code | plus: 0 %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="{% render 'weather_art', code: code, is_day: current.is_day %}"{% if current.temperature_2m != nil %} data-rain="{{ daily.precipitation_probability_max[0] | default: 0 }}" data-feels="{{ current.apparent_temperature | round }}" data-humidity="{{ current.relative_humidity_2m }}" data-wind="{{ current.wind_speed_10m | round }}"{% endif %}>
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' | json | escape }}" data-art="{% render 'weather_art', code: code, is_day: current.is_day %}"{% if current.temperature_2m != nil %} data-rain="{{ daily.precipitation_probability_max[0] | default: 0 }}" data-feels="{{ current.apparent_temperature | round }}" data-humidity="{{ current.relative_humidity_2m }}" data-wind="{{ current.wind_speed_10m | round }}"{% endif %}>
   {% if current.temperature_2m == nil %}<p class="kick">Weather</p>
   <h1 class="big">No Data</h1>
   <p class="sub">Try again later</p>

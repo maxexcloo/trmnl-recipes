@@ -9,7 +9,7 @@
 {% else %}
   {% assign name = IDX_1.character %}{% assign line = IDX_1.quote %}{% assign show = 'The Office' %}{% assign src = IDX_1.character_avatar_url %}
 {% endif %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' }}" data-art="tv" data-picture="{{ src | escape }}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'edit' | json | escape }}" data-art="tv" data-picture="{{ src | escape }}">
   <p class="kick">{{ name | escape }}</p>
   <div class="body"><div>{{ line | escape }}</div></div>
   <p class="by">{{ show }}</p>

@@ -1,4 +1,4 @@
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-date="{{ 'now' | date: '%-d %b' }}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' | json | escape }}" data-date="{{ 'now' | date: '%-d %b' }}">
   {% assign names = 'Sydney|Seoul' | split: '|' %}{% for city in names %}{% assign now = data[forloop.index0].current %}{% assign code = now.weather_code | plus: 0 %}
   <section class="half{% if now.is_day == 0 %} night{% endif %}" data-key="{{ city }}" data-art="{% if now %}{% render 'weather_art', code: code, is_day: now.is_day %}{% else %}cloud{% endif %}">
     <h2 class="n">{{ city }}</h2>

@@ -17,6 +17,8 @@ custom_fields:
   - keyname: style
     name: Style
     field_type: select
+    multiple: true
+    description: Tick several for a random one on each refresh.
     options:
       - Quiet: quiet
       - Editorial: edit

@@ -1,4 +1,4 @@
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'dot' }}" data-art="network">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'dot' | json | escape }}" data-art="network">
   {% if IDX_3.state == 'on' %}<p class="kick">Online{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{{ IDX_0.state | plus: 0 | round }}</h1>
   <p class="sub">Mbps down</p>

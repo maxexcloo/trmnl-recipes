@@ -63,7 +63,7 @@ sky|Winter|Long night, moonlit room|the house creaks as it cools down|a book, a 
 {% assign tag = '|' | append: season | append: '|' %}{% assign all = poems | strip | split: '
 ' %}{% assign pool = '' %}{% for line in all %}{% if line contains tag %}{% assign pool = pool | append: line | append: '¶' %}{% endif %}{% endfor %}
 {% assign list = pool | split: '¶' %}{% assign i = 'now' | date: '%j' | plus: 0 | modulo: list.size %}{% assign p = list[i] | split: '|' %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="{{ p[0] }}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' | json | escape }}" data-art="{{ p[0] }}">
   <p class="kick">{{ season }}</p>
   <div class="body"><div>
     <p>{{ p[2] }}</p>

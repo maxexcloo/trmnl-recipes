@@ -11,7 +11,7 @@
   {% else %}{% assign at = 0 %}{% for series in history %}{% if series[0].entity_id == counter %}{% assign previous = -1 %}{% for x in series %}{% assign count = x.state | plus: 0 %}{% if previous >= 0 and count > previous %}{% assign at = x.last_changed | date: '%s' | plus: 0 %}{% endif %}{% assign previous = count %}{% endfor %}{% endif %}{% endfor %}
     {% assign day = at | date: '%Y%m%d' %}<p class="row"><b>{{ name | escape }}</b><i>{% if at == 0 %}Off{% elsif day == today %}Ran {{ at | date: '%H:%M' }}{% else %}Ran {{ at | date: '%a %-d' }}{% endif %}</i></p>{% endif %}
 {% endfor %}{% endcapture %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="appliances" data-machines="{% for machine in machines %}{{ machine | split: ',' | first | strip | escape }}|{% endfor %}" data-on="{{ on | escape }}" data-watts="{{ total | round }}" data-bill="{{ bill | round }}" data-vacuum="{{ vacuum[0] | strip | escape }}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' | json | escape }}" data-art="appliances" data-machines="{% for machine in machines %}{{ machine | split: ',' | first | strip | escape }}|{% endfor %}" data-on="{{ on | escape }}" data-watts="{{ total | round }}" data-bill="{{ bill | round }}" data-vacuum="{{ vacuum[0] | strip | escape }}">
   <p class="kick">{% if running != blank %}Running{% else %}Appliances{% endif %}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{% if running != blank %}{{ running | escape }}{% else %}All Off{% endif %}</h1>
   <p class="sub">{{ total | round | number_with_delimiter }} W right now</p>

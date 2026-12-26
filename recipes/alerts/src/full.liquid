@@ -5,7 +5,7 @@
 {% assign warnings = keys | split: '|' | sort %}
 {% assign aqi = IDX_2.state %}{% if aqi == 'unavailable' or aqi == 'unknown' %}{% assign aqi = nil %}{% endif %}
 {% assign today = 'now' | date: '%Y%m%d' %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' }}" data-art="alerts" data-total="{{ warnings.size }}" data-until="{% if warnings.size > 0 %}{% assign first = warnings[0] | split: '~' %}{% assign until = first[0] | plus: 0 %}{% assign day = until | date: '%Y%m%d' %}{% if day == today %}{{ until | date: '%H:%M' }}{% else %}{{ until | date: '%a' }}{% endif %}{% endif %}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'quiet' | json | escape }}" data-art="alerts" data-total="{{ warnings.size }}" data-until="{% if warnings.size > 0 %}{% assign first = warnings[0] | split: '~' %}{% assign until = first[0] | plus: 0 %}{% assign day = until | date: '%Y%m%d' %}{% if day == today %}{{ until | date: '%H:%M' }}{% else %}{{ until | date: '%a' }}{% endif %}{% endif %}">
   <p class="kick">{% if warnings.size > 0 %}{% assign first = warnings[0] | split: '~' %}Until {% assign until = first[0] | plus: 0 %}{% assign day = until | date: '%Y%m%d' %}{% if day != today %}{{ until | date: '%A' }} {% endif %}{{ until | date: '%H:%M' }}{% else %}Alerts{% endif %}{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{% if warnings.size > 0 %}{{ first[1] | remove: ' Warning' | escape }}{% else %}All Clear{% endif %}</h1>
   <p class="sub">{% if warnings.size > 1 %}{{ warnings.size }} warnings{% endif %}</p>

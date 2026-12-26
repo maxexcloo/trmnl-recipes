@@ -1,5 +1,5 @@
 {% assign breed = IDX_0.data[0].attributes %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' }}" data-art="dogs" data-country="{{ breed.origin.country | escape }}" data-weight="{% if breed.male_weight.max %}{{ breed.female_weight.min | default: breed.male_weight.min }}–{{ breed.male_weight.max }} kg{% endif %}" data-traits="{{ breed.traits.temperament | slice: 0, 3 | join: ', ' | capitalize | escape }}">
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'line' | json | escape }}" data-art="dogs" data-country="{{ breed.origin.country | escape }}" data-weight="{% if breed.male_weight.max %}{{ breed.female_weight.min | default: breed.male_weight.min }}–{{ breed.male_weight.max }} kg{% endif %}" data-traits="{{ breed.traits.temperament | slice: 0, 3 | join: ', ' | capitalize | escape }}">
   <img data-src="{{ breed.images[0].large | default: breed.images[0].url | escape }}" data-photo>
   <div class="cap">
     <h1 class="ttl">{{ breed.name | escape }}</h1>

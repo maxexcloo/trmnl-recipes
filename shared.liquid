@@ -518,7 +518,7 @@ const poster = document.querySelector(".poster");
 document.body.append(poster); // out of the framework's own scaling
 const { clientWidth, clientHeight } = document.documentElement;
 const H = 702, scale = clientHeight / H, W = Math.round(clientWidth / scale);
-const name = poster.dataset.style, art = poster.dataset.art;
+const names = [JSON.parse(poster.dataset.style)].flat(), name = names[Math.floor(Math.random() * names.length)], art = poster.dataset.art; // any one of the ticked styles
 
 const all = (selector, root = poster) => [...root.querySelectorAll(selector)];
 const one = (selector, root = poster) => root.querySelector(selector);

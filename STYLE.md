@@ -27,7 +27,8 @@ or drawings of its own.
 | Cute       | `cute`   | Stickers on spotted paper               |
 
 Most recipes also have **designs of their own**, such as Calendar's Bookshelf or
-Fuel's Slot Machine, listed after these in the same setting.
+Fuel's Slot Machine, listed after these in the same setting. With several ticked, each
+refresh draws one at random.
 
 ## Panels
 

@@ -8,7 +8,7 @@
     {% assign at = t[i] | plus: 0 %}{% assign at = off | times: 3600 | round | plus: at %}
     {% assign marks = marks | append: at | append: '|' | append: kind | append: ';' %}{% endif %}
 {% endfor %}{% assign tides = marks | split: ';' %}
-<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' }}" data-art="moon" data-phase="{{ r.moon_phase_value }}"{% if r.sunset %}{% assign hours = r.day_length | split: ':' %} data-lit="{{ r.moon_illumination | round }}" data-rise="{{ r.sunrise | slice: 0, 5 }}" data-set="{{ r.sunset | slice: 0, 5 }}" data-moonrise="{{ r.moonrise | default: '' | slice: 0, 5 }}" data-length="{{ hours[0] | plus: 0 }} h {{ hours[1] | plus: 0 }} min" data-now="{{ 'now' | date: '%H:%M' }}" data-date="{{ 'now' | date: '%a %-d' }}"{% endif %}>
+<main class="poster" data-style="{{ trmnl.plugin_settings.custom_fields_values.style | default: 'grain' | json | escape }}" data-art="moon" data-phase="{{ r.moon_phase_value }}"{% if r.sunset %}{% assign hours = r.day_length | split: ':' %} data-lit="{{ r.moon_illumination | round }}" data-rise="{{ r.sunrise | slice: 0, 5 }}" data-set="{{ r.sunset | slice: 0, 5 }}" data-moonrise="{{ r.moonrise | default: '' | slice: 0, 5 }}" data-length="{{ hours[0] | plus: 0 }} h {{ hours[1] | plus: 0 }} min" data-now="{{ 'now' | date: '%H:%M' }}" data-date="{{ 'now' | date: '%a %-d' }}"{% endif %}>
   <p class="kick">Tonight{% render 'stale', fetched: trmnl.plugin_settings.data_fetched_utc %}</p>
   <h1 class="big">{{ r.moon_phase | default: 'No Data' | escape }}</h1>
   <p class="sub">{% if r.moon_phase %}{{ r.moon_illumination | round }}% lit{% else %}Try again later{% endif %}</p>
