@@ -5,11 +5,12 @@ on:
   push:
     branches:
       - main
-    # Everything the gallery is drawn from; names and descriptions come from the README.
+    # Everything the gallery is drawn from; names come from the README and shared styles from STYLE.md.
     paths:
       - .github/workflows/gallery.yaml
       - .mise.toml
       - README.md
+      - STYLE.md
       - gallery/**
       - home-assistant.js
       - recipes/**
