@@ -40,7 +40,7 @@ window.designs = {
   // Each room an element, its symbol made from its name.
   "periodic-table": {
     fonts: "Anton&family=Archivo+Black&family=Barlow+Condensed:wght@700",
-    draw: ({ big, sub, rows, open }, { W, line, block }) => {
+    draw: ({ big, sub, rows, open }, { W, line }) => {
       const list = heat(rows), taken = new Set(), max = W > 1000 ? 12 : 8;
       const symbol = (name) => { const s = [...name.replace(/[^\p{L}\p{N}]/gu, "")]; for (const c of [...s.slice(1), ""]) { const two = s[0].toUpperCase() + c.toLowerCase(); if (!taken.has(two)) { taken.add(two); return two; } } return s[0]; };
       let cells = [...list, ...opened(open)].slice(0, max).map((item) => ({ ...item, symbol: symbol(item.name) }));
@@ -74,7 +74,7 @@ window.designs = {
   // A hand of cards: the rooms, an ace for the average and a joker for the doors.
   "playing-cards": {
     fonts: "Playfair+Display:ital,wght@0,800;1,700",
-    draw: ({ big, sub, rows, open }, { W, line, block }) => {
+    draw: ({ big, sub, rows }, { W, line, block }) => {
       const P = "800 Playfair Display", extra = 'font-variant-numeric="lining-nums"', suits = ["M0 -14C-10 -34 -38 -26 -32 -2C-28 16 -8 26 0 38C8 26 28 16 32 -2C38 -26 10 -34 0 -14z", "M0 -36C-6 -20 -34 -8 -32 12C-30 28 -10 28 -5 16L-12 36H12L5 16C10 28 30 28 32 12C34 -8 6 -20 0 -36z", "M0 -38L28 0L0 38L-28 0z", "M0 -36a16 16 0 0 1 13 25a16 16 0 1 1 -8 28l7 19h-24l7 -19a16 16 0 1 1 -8 -28a16 16 0 0 1 13 -25z"];
       const max = W > 1000 ? 8 : 6, cards = [...heat(rows).slice(0, max), { name: "Average", value: big }, { joker: true }], down = cards.length > 4 ? 2 : 1, first = Math.ceil(cards.length / down), k = Math.min(W / first / 226, 702 / down / 348, 1.9);
       const spots = Array.from({ length: Math.ceil(W / 54) + 1 }, (_, i) => Array.from({ length: 14 }, (_, j) => `M${i * 54 + (j % 2) * 27} ${j * 54 - 9}l9 9l-9 9l-9 -9z`).join("")).join("");
@@ -98,11 +98,11 @@ window.designs = {
   // An architect's plan drawn from the list of rooms.
   "floor-plan": {
     fonts: "Architects+Daughter",
-    draw: ({ big, kick, sub, rows, lock, aircon }, { W, grey, line, block, width }) => {
+    draw: ({ big, kick, sub, rows, lock, aircon }, { W, grey, line, width }) => {
       const F = "Architects Daughter", list = heat(rows).slice(0, W > 1000 ? 8 : 6), some = list.length, cells = plan(some ? list : [{ name: kick, value: big }], 46, 84, W - 92, 486, some > 6 ? 4 : 3), pencil = { extra: 'stroke="#000" stroke-width="1.6"' };
       const facts = [["Doors", sub.replace(/^\d+ open: /, "")], lock && ["Front Door", lock], aircon && ["Aircon", aircon]].filter(Boolean), sum = `${big} average`, half = some ? width(sum, F, 52) / 2 + 24 : 0;
       const shares = facts.map(([name, value], i) => Math.max(width(name, F, 44), i ? width(value, F, 50) : Math.min(W * 0.4, width(value, F, 50))) + 44), all = shares.reduce((a, b) => a + b, 0); let x0 = 46;
-      const doors = cells.map(({ x, y, w, h }, i) => {
+      const doors = cells.map(({ x, y, w, h }) => {
         const last = Math.abs(x + w - (W - 46)) < 2, bottom = Math.abs(y + h - 570) < 2, d = Math.min(64, h * 0.4), open = [];
         if (!last) open.push(`<path d="M${x + w} ${y + h - d - 18}v${d}" stroke="#fff" stroke-width="20"/><path d="M${x + w} ${y + h - 18}h${-d}A${d} ${d} 0 0 1 ${x + w} ${y + h - 18 - d}" stroke="#000" stroke-width="4" fill="none"/>`);
         if (!bottom) open.push(`<path d="M${x + 34} ${y + h}h${d}" stroke="#fff" stroke-width="20"/><path d="M${x + 34} ${y + h}v${d}" stroke="#000" stroke-width="0"/>`);
@@ -129,7 +129,7 @@ window.designs = {
   // Split-flap temperatures under enamel signs.
   "station-signs": {
     fonts: "Inter+Tight:wght@700",
-    draw: ({ big, kick, sub, rows, lock, aircon }, { W, grey, line, block, width }) => {
+    draw: ({ big, kick, sub, rows, lock, aircon }, { W, line, block, width }) => {
       const T = "700 Inter Tight", list = heat(rows).slice(0, W > 1000 ? 10 : 8), cells = list.length ? list : [{ name: kick, value: big }], foot = [aircon && `Aircon ${aircon}`, lock && `Front Door ${lock}`].filter(Boolean), down = cells.length > 3 ? 2 : 1, across = Math.ceil(cells.length / down), bottom = foot.length ? 616 : 690, w = (W - 56 - (across - 1) * 18) / across, h = (bottom - 140 - 14) / down;
       const title = Math.min(W * 0.4, width("Rooms 24°", T, 60) + 50), pill = Math.min(W - title - 90, width(sub, T, 50) + 50);
       return `<rect x="28" y="22" width="${title}" height="104" rx="8" fill="#fff" stroke="#000" stroke-width="6"/><rect x="28" y="22" width="${title}" height="22"/>${line(28 + title / 2, 104, list.length ? `Rooms ${big}` : "Rooms", title - 40, 60, T, { at: "middle" })}<rect x="${W - 28 - pill}" y="30" width="${pill}" height="96" rx="10"/>${block(W - 28 - pill / 2, 32, sub, pill - 36, 92, 50, T, { min: 44, lead: 1, align: "middle", at: "middle", fill: "#fff" })}
@@ -155,7 +155,7 @@ window.designs = {
   animals: {
     fonts: "Fredoka:wght@700&family=Chewy",
     draw: ({ big, sub, rows, open }, { W, line, block, width }) => {
-      const T = "700 Fredoka", top = warmest(rows), some = /\d/.test(big), names = (open || "").split("|").filter(Boolean), wide = W > 1000, x = (wide ? 720 : 590), room = W - x - 28, right = W - 28, at = { at: "end" }, degrees = parseFloat(big), look = degrees >= 28 ? 10 : degrees < 17 ? -10 : 0;
+      const T = "700 Fredoka", top = warmest(rows), some = /\d/.test(big), names = (open || "").split("|").filter(Boolean), wide = W > 1000, x = (wide ? 720 : 590), room = W - x - 28, right = W - 28, at = { at: "end" }, degrees = parseFloat(big);
       const eye = (x) => `<rect x="${x - 60}" y="350" width="120" height="120" rx="22" fill="#fff" stroke="#000" stroke-width="9"/><circle cx="${x + 6}" cy="416" r="31"/><circle cx="${x + 17}" cy="405" r="11" fill="#fff"/>`;
       const cat = `<g transform="translate(${wide ? 510 : 450} 606)"><path d="M62 60C120 60 120 -10 92 -34" stroke="#fff" stroke-width="34" fill="none" stroke-linecap="round"/><path d="M62 60C120 60 120 -10 92 -34" stroke="#000" stroke-width="20" fill="none" stroke-linecap="round"/><path d="M-62 76C-66 10 -44 -10 0 -10S66 10 62 76z" stroke="#fff" stroke-width="8"/><path d="M-60 -56L-58 -118L-18 -90zM60 -56L58 -118L18 -90z" stroke="#fff" stroke-width="8"/><ellipse cy="-46" rx="66" ry="56" stroke="#fff" stroke-width="8"/><path d="M-50 -60L-52 -104L-20 -86zM50 -60L52 -104L20 -86z"/>${face(0, -48, 0.82, names.length ? "happy" : "sleep", "#fff")}</g>`;
       return `<g transform="translate(${wide ? 50 : 0} 0)"><path d="M36 300L300 60L564 300z" stroke="#000" stroke-width="8" stroke-linejoin="round"/><path d="M410 70h60v134l-60 -54z" stroke="#000" stroke-width="6" stroke-linejoin="round"/><path d="M440 44q-24 -18 0 -32" stroke="#000" stroke-width="9" fill="none" stroke-linecap="round"/><rect x="90" y="292" width="420" height="380" rx="20" fill="#fff" stroke="#000" stroke-width="9"/>${eye(200)}${eye(400)}<path d="M240 672V566a62 62 0 0 1 124 0V672z"/><circle cx="340" cy="616" r="8" fill="#fff"/><path d="M114 496l-9 15M134 496l-9 15M470 496l-9 15M490 496l-9 15" stroke="#000" stroke-width="6" stroke-linecap="round"/>${line(300, 270, big, some ? 240 : 300, 150, T, { at: "middle", fill: "#fff" })}</g>${cat}<path d="M20 682H${x}" stroke="#000" stroke-width="9" stroke-linecap="round"/>

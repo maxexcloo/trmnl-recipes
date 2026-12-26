@@ -26,7 +26,7 @@ jobs:
       - name: Set Up Shared Tools & Tasks
         uses: maxexcloo/dotfiles/.github/actions/mise@main
         with:
-          tools: arbitre node oxfmt
+          tools: arbitre node oxfmt oxlint
       - name: Run Checks
         run: mise run check
       - name: Build Recipes

@@ -33,7 +33,7 @@ window.designs = {
   // One plane and where it is from.
   glance: {
     fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
-    draw: (plane, { W, grey, line, block, width }) => {
+    draw: (plane, { W, grey, line, block }) => {
       const { late, call, km, next } = overhead(plane), k = Math.min(1.18, W / 936), x = Math.round(560 * k), w = W - 30 - x, end = { at: "end" }, white = { fill: "#fff" };
       if (!call) return `${jet(W * 0.3, 240, 0.78, 62, `fill="none" stroke="${grey(0.57)}" stroke-width="9" stroke-dasharray="26 20"`)}<rect y="484" width="${W}" height="218"/>${block(W - 30, 40, plane.big, W * 0.46, 400, 220, "Anton", { ...end, align: "middle", lead: 1.1 })}${line(30, 626, plane.sub, W - 60, 100, "Archivo Black", white)}`;
       return `<clipPath id="sky"><rect width="${W}" height="484"/></clipPath><g clip-path="url(#sky)">${jet(258 * k, 250, 0.84 * Math.min(1.08, k), 62)}</g>${line(W - 30, 88, plane.way || "Overhead", w, 78, "800 Archivo", end)}${line(W - 30, plane.city ? 340 : 330, plane.big, w, 262, "Anton", end)}${block(W - 30, 356, plane.city || plane.airline, w, 118, 92, "Archivo Black", { ...end, lead: 1, align: "middle", min: 50 })}
@@ -44,7 +44,7 @@ window.designs = {
   "contour-map": {
     fonts: "Abril+Fatface&family=Literata:wght@600",
     draw: (plane, { W, grey, line, block, shade }) => {
-      const { late, call, km } = overhead(plane), cx = W * 0.31, L = "600 Literata", card = Math.round(W * 0.37), x = W - 30 - card, mid = x + card / 2, turn = +(plane.heading || 52);
+      const { late, call } = overhead(plane), cx = W * 0.31, L = "600 Literata", card = Math.round(W * 0.37), x = W - 30 - card, mid = x + card / 2, turn = +(plane.heading || 52);
       const height = (a, i) => (34 + i * 42) * (1 + 0.22 * Math.sin(a * 3 + 1) + 0.12 * Math.sin(a * 5) + 0.05 * Math.sin(a * 2 + i / 3));
       const rings = Array.from({ length: 24 }, (_, i) => `<path d="M${Array.from({ length: 90 }, (_, k) => { const a = (k * Math.PI) / 45, r = height(a, i); return `${(cx + r * Math.cos(a)).toFixed(1)} ${(276 + 0.84 * r * Math.sin(a)).toFixed(1)}`; }).join("L")}z" fill="none" stroke="${grey(i % 4 ? 0.57 : 0.29)}" stroke-width="${i % 4 ? 3 : 7}"/>`).join("");
       return `${shade(0, 0, W, 562, (px, py) => { const r = Math.hypot(px - cx, (py - 276) / 0.84) / (1 + 0.22 * Math.sin(Math.atan2((py - 276) / 0.84, px - cx) * 3 + 1)); return 0.98 - 0.32 * Math.exp(-((r / 260) ** 2)); })}${rings}
@@ -56,7 +56,7 @@ window.designs = {
   // Pixel art: a jet over the rooftops.
   "above-the-rooftops": {
     fonts: "VT323",
-    draw: (plane, { W, line, width, sprite }) => {
+    draw: (plane, { W, line, sprite }) => {
       const { late, call, km } = overhead(plane), F = "VT323", east = +plane.heading > 0 && +plane.heading < 180;
       const ss = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
       const cloudy = (x, y) => noise(x / 60, y / 20, 7) * 0.5 + noise(x / 26, y / 9, 8) * 0.28 + noise(x / 11, y / 4, 9) * 0.14 + noise(x / 5, y / 2, 10) * 0.08;
@@ -101,9 +101,9 @@ window.designs = {
   // A huge white silhouette against black.
   silhouette: {
     fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
-    draw: (plane, { W, grey, line, block, width }) => {
+    draw: (plane, { W, grey, line, block }) => {
       const { late, call, km, next } = overhead(plane), k = W / 936, cx = Math.min(330 * k, 440), P = Math.round(Math.max(360, W * 0.36)), x = W - P, end = { at: "end", fill: "#fff" }, A = "800 Archivo";
-      const codes = plane.from && plane.to ? [plane.from, plane.to] : [plane.big], down = call && plane.trend === "down";
+      const codes = plane.from && plane.to ? [plane.from, plane.to] : [plane.big];
       const facts = call ? [km, plane.feet && `${plane.feet} ft`].filter(Boolean) : [];
       return `<rect width="${W}" height="702"/>${call ? jet(cx, 360, 1.28, 38, 'fill="#fff"') : `${jet(cx, 360, 1, 38, `fill="none" stroke="${grey(0.57)}" stroke-width="10" stroke-dasharray="30 22"`)}`}${call && plane.nextCall ? jet(W - 112, 104, 0.3, -60, 'fill="#fff"') : ""}
         ${call ? `<g transform="translate(${cx} 360) rotate(-52)">${line(20, 18, plane.code ? call : plane.airline || "Overhead", 330, 52, "Archivo Black", { at: "middle" })}</g>` : ""}
@@ -114,13 +114,13 @@ window.designs = {
   // Boarding passes for the two nearest planes.
   "boarding-passes": {
     fonts: "Barlow+Condensed:wght@500;700",
-    draw: (plane, { W, grey, random, hash, line, block, width }) => {
+    draw: (plane, { W, grey, random, hash, line, block }) => {
       const { late, call, km } = overhead(plane), B = "700 Barlow Condensed", M = "500 Barlow Condensed", white = { fill: "#fff" }, tear = W - 266, r = W - 34;
       const icon = (x, y, s) => `<path transform="translate(${x} ${y}) scale(${s})" d="M-34 -4L-6 -5L-20 -30H-10L12 -5L30 -4Q38 0 30 4L12 5L-10 30H-20L-6 5L-34 4L-42 14H-48L-43 0L-48 -14H-42z"/>`, arrow = (x, y, up) => `<path transform="translate(${x} ${y}) scale(1 ${up ? -1 : 1})" d="M0 -20V18M-13 5L0 18L13 5" fill="none" stroke="#000" stroke-width="7"/>`;
       const pass = (y, title, p) => {
         const next = random((hash(p.call || title) % 9999) + 1), bars = []; let at = tear + 32;
         while (at < r - 40) { const w = 3 + Math.floor(next() * 3) * 3; bars.push(`M${at} ${y + 176}h${w}v116h${-w}z`); at += w + 3 + Math.floor(next() * 2) * 3; }
-        const edge = `H${tear - 20}a20 20 0 0 0 40 0H${r - 16}a16 16 0 0 1 16 16V`, mid = (58 + tear - 24) / 2, half = tear - 82, feet = p.feet ? `${p.feet} ft` : "", side = width(feet, B, 62);
+        const edge = `H${tear - 20}a20 20 0 0 0 40 0H${r - 16}a16 16 0 0 1 16 16V`, mid = (58 + tear - 24) / 2, half = tear - 82, feet = p.feet ? `${p.feet} ft` : "";
         const route = p.from && p.to ? `${line(58, y + 118, p.fromCity, half * 0.47, 50, M)}${line(tear - 26, y + 118, p.toCity, half * 0.47, 50, M, { at: "end" })}${line(56, y + 236, p.from, half * 0.36, 146, B)}${line(tear - 26, y + 236, p.to, half * 0.36, 146, B, { at: "end" })}${icon(mid + 4, y + 180, Math.min(1.9, W / 560))}` : `${line(mid, y + (p.call ? 222 : 214), p.big, half, 170, B, { at: "middle" })}`;
         return `<path d="M50 ${y}${edge}${y + 300}a16 16 0 0 1 -16 16H${tear + 20}a20 20 0 0 0 -40 0H50a16 16 0 0 1 -16 -16V${y + 16}a16 16 0 0 1 16 -16z" fill="#fff" stroke="#000" stroke-width="6"/><path d="M34 ${y + 68}V${y + 16}a16 16 0 0 1 16 -16${edge}${y + 68}z"/>${line(58, y + 52, title, half, 54, B, white)}${line(r - 22, y + 52, p.from ? p.call : "", 214, 54, B, { ...white, at: "end" })}<path d="M${tear} ${y + 80}V${y + 288}" stroke="#000" stroke-width="6" stroke-dasharray="1 15" stroke-linecap="round"/>
           ${route}<path d="M58 ${y + 246}H${tear - 26}" stroke="${grey(0.57)}" stroke-width="3"/>${line(58, y + 299, p.sub, half * 0.55, 58, B)}${feet && p.trend ? arrow(tear - 40, y + 280, p.trend === "up") : ""}${line(tear - (p.trend ? 66 : 26), y + 299, feet, half * 0.4, 58, B, { at: "end" })}${block(tear + 32, y + 74, p.airline, 184, 98, 56, B, { lead: 0.95, align: "middle" })}<path d="${bars.join("")}"/>`;

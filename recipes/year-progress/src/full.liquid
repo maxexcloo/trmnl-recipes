@@ -85,7 +85,7 @@ window.designs = {
   // A tree that grows a ring each week, inside the bark it will reach.
   "tree-rings": {
     fonts: "Alfa+Slab+One&family=Archivo:wght@800&family=Barlow+Condensed:wght@700",
-    draw: ({ big, sub, rows, day, days }, { W, grey, line, random }) => {
+    draw: ({ big, sub, rows, day }, { W, grey, line, random }) => {
       const cx = W < 1000 ? 322 : 336, cy = 351, next = random(9), weeks = Math.max(1, Math.ceil(day / 7)), size = (n) => 10 + n * (W < 1000 ? 5.15 : 5.4);
       const ring = (r, k) => { let d = ""; for (let a = 0; a < 360; a += 4) { const t = (a * Math.PI) / 180, q = r * (1 + 0.045 * Math.sin(t * 2 + 0.5) + 0.03 * Math.sin(t * 3 + k * 0.2) + 0.012 * Math.sin(t * 7 + k)); d += `${a ? "L" : "M"}${(cx + q * Math.cos(t)).toFixed(1)} ${(cy + q * Math.sin(t)).toFixed(1)}`; } return d + "z"; };
       const r = size(weeks - 1), x = W < 1000 ? 672 : 700, w = W - x - 30, wide = w > 400;

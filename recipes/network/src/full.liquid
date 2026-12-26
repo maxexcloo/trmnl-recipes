@@ -23,7 +23,7 @@ window.designs = {
   glance: {
     fonts: "Anton&family=Archivo+Black&family=Archivo:wght@800",
     draw: ({ kick, big, sub, rows }, { W, line }) => {
-      const up = online(big), list = rows.slice(0, 3), base = list.length ? 466 : 702, white = { fill: "#fff" }, k = list.length ? (W > 1000 ? 1.12 : 1) : 1.2, x = W > 1000 ? W * 0.25 : list.length ? 252 : 290, left = x + 226 * k + 30, room = W - left - 30, at = { at: "end", fill: "#fff" };
+      const up = online(big), list = rows.slice(0, 3), base = list.length ? 466 : 702, k = list.length ? (W > 1000 ? 1.12 : 1) : 1.2, x = W > 1000 ? W * 0.25 : list.length ? 252 : 290, left = x + 226 * k + 30, room = W - left - 30, at = { at: "end", fill: "#fff" };
       return `<rect width="${W}" height="${base}"/><g transform="translate(${x} ${base / 2 + 118 * k}) scale(${k})"><path d="M-192 -156A270 270 0 0 1 192 -156M-124 -84A174 174 0 0 1 124 -84" stroke="#fff" stroke-width="36" fill="none" stroke-linecap="round"/><circle r="42" fill="#fff"/>${up ? "" : '<path d="M-150 26L150 -258" stroke="#000" stroke-width="66"/><path d="M-150 26L150 -258" stroke="#fff" stroke-width="30" stroke-linecap="round"/>'}</g>
         ${up ? line(W - 30, 122, kick, room, 104, "Archivo Black", at) + line(W - 30, 366, big, room, 260, "Anton", at) + line(W - 30, 436, sub, room, 62, "800 Archivo", at) : line(W - 30, base / 2 + 30, big, room, 170, "Archivo Black", at) + line(W - 30, base / 2 + 130, sub, room, 78, "800 Archivo", at)}
         ${list.map((row, i) => { const w = (W - 60) / list.length, x = [30, W / 2, W - 30][list.length === 2 && i ? 2 : i], at = ["start", "middle", "end"][list.length === 2 && i ? 2 : i]; return `${row.on ? `<rect x="${at === "start" ? 0 : at === "end" ? W - w - 14 : x - w / 2}" y="${base}" width="${w + 14}" height="236"/>` : ""}${line(x, 548, row.name, w - 26, 66, "800 Archivo", { at, fill: row.on ? "#fff" : "#000" })}${line(x, 682, row.value, w - 26, 134, "Anton", { at, fill: row.on ? "#fff" : "#000" })}`; }).join("")}`;
@@ -51,13 +51,13 @@ window.designs = {
       const rings = Array.from({ length: 25 }, (_, i) => { const y = ((i - 12) / 12.5) * r, half = Math.sqrt(r * r - y * y), thick = 4 + 9 * Math.abs(Math.sin(i * 0.9)); return `<path d="M${-half} ${y}Q0 ${y + r * 0.17 - thick / 2} ${half} ${y}Q0 ${y + r * 0.17 + thick} ${-half} ${y}z" stroke="#000" stroke-width="3"/>`; }).join("");
       return `${ball}<clipPath id="globe"><circle cx="${c}" cy="351" r="${r}"/></clipPath><g clip-path="url(#globe)"><g transform="translate(${c} 351) rotate(-16)">${rings}${[0.22, 0.52, 0.81].map((k) => `<ellipse rx="${r * k}" ry="${r}" fill="none" stroke="${grey(0.29)}" stroke-width="5"/>`).join("")}</g></g><circle cx="${c}" cy="351" r="${r}" fill="none" stroke="#000" stroke-width="9"/>
         ${line(right, list.length ? 122 : 250, kick, room, 104, P, at)}${line(right, list.length ? 314 : 430, big, room, 230, D, at)}${line(right, list.length ? 390 : 520, sub, room, 66, P, at)}
-        ${list.length ? `<path d="M${x + room * 0.25} 428H${right}" stroke="#000" stroke-width="5"/>` : ""}${list.map((row, i) => line(right, 540 + i * 118, i || /ms$/.test(row.value) ? `${row.name} ${row.value}` : `${row.value} ${row.name.toLowerCase()}`, room, i ? 76 : 100, D, at)).join("")}`;
+        ${list.length ? `<path d="M${x + room * 0.25} 428H${right}" stroke="#000" stroke-width="5"/>` : ""}${list.map((row, i) => line(right, 540 + i * 118, i || row.value.endsWith("ms") ? `${row.name} ${row.value}` : `${row.value} ${row.name.toLowerCase()}`, room, i ? 76 : 100, D, at)).join("")}`;
     },
   },
   // The download pressed on a record, the rest as sleeve notes.
   "vinyl-record": {
     fonts: "Limelight&family=Archivo:wght@800&family=Archivo+Narrow:wght@700",
-    draw: ({ kick, big, sub, rows }, { W, line, block }) => {
+    draw: ({ kick, big, sub, rows }, { W, line }) => {
       const A = "800 Archivo", c = W > 1000 ? 380 : 290, list = rows.slice(0, W > 1000 ? 4 : 3), up = online(big), x = c + 420, room = W - x - 20, step = 560 / Math.max(3, list.length), at = { at: "end", fill: "#fff" }, mid = { at: "middle" };
       return `<rect width="${W}" height="702"/><circle cx="${c}" cy="351" r="340" stroke="#fff" stroke-width="6"/>${Array.from({ length: 17 }, (_, i) => `<circle cx="${c}" cy="351" r="${184 + i * 9}" fill="none" stroke="#fff" stroke-width="${i % 6 === 5 ? 6 : 2.5}" stroke-dasharray="${300 + i * 37} ${26 + i * 5} ${520 + i * 21} 40" transform="rotate(${i * 31} ${c} 351)"/>`).join("")}<circle cx="${c}" cy="351" r="168" fill="#fff"/>
         ${line(c, 278, kick, 250, 64, "Limelight", mid)}<circle cx="${c}" cy="306" r="11"/>${line(c, 414, big, 300, 120, "Limelight", mid)}${line(c, 468, sub, 236, 52, "700 Archivo Narrow", mid)}
@@ -68,7 +68,7 @@ window.designs = {
   // A bunny whose ears pick up the signal, drooping when it is lost.
   animals: {
     fonts: "Fredoka:wght@700&family=Chewy",
-    draw: ({ kick, big, sub, rows }, { W, line, block }) => {
+    draw: ({ big, sub, rows }, { W, line, block }) => {
       const T = "700 Fredoka", up = online(big), c = W > 1000 ? 340 : 256, k = W > 1000 ? 1.08 : 1, right = W - 28, room = W - c - 300, at = { at: "end", fill: "#fff" }, row = rows[0], slow = parseFloat(big.replace(/,/g, "")) < 25;
       const ear = (s) => `<g transform="scale(${s} 1)"><g transform="${up ? "translate(70 -240) rotate(10)" : "translate(176 -30) rotate(152)"}"><ellipse rx="${up ? 50 : 46}" ry="${up ? 172 : 150}" fill="#fff" ${up ? "" : 'stroke="#000" stroke-width="10"'}/><path d="M0 ${up ? "-84V76" : "-76V60"}" stroke="#000" stroke-width="22" stroke-linecap="round"/></g></g>`;
       const waves = up ? [-1, 1].map((s) => `<g transform="scale(${s} 1)"><path d="M182 -370q34 52 0 116M${W > 1000 ? 226 : 214} -396q50 78 0 166" stroke="#fff" stroke-width="14" fill="none" stroke-linecap="round"/></g>`).join("") : "";

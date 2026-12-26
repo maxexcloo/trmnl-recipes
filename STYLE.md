@@ -84,7 +84,8 @@ pixels in a few even greys, and picks interface greys from the same set.
 
 A design draws the whole screen as one SVG from the markup above, so it gets the
 same live words and empty states as the styles. Define it in a script at the end of
-the recipe's `full.liquid` and add its key to the `style` options:
+the recipe's `full.liquid` and add its key to the `style` options, which hold only the
+recipe's own designs; `mise run build` puts the styles above in front of them:
 
 ```html
 <script>

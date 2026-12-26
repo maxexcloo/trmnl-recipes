@@ -46,7 +46,7 @@ window.designs = {
   // Hung in a gallery after hours, under one spotlight.
   "gallery-wall": {
     fonts: "Literata:wght@600",
-    draw: ({ photo, title, sub }, { W, levels, grey, shade, photo: print, line, block, width }) => {
+    draw: ({ photo, title, sub }, { W, grey, shade, photo: print, line, block, width }) => {
       if (!photo) return;
       const T = "600 Literata", a = photo.width / photo.height, fit = (w, h) => { const k = Math.min(w / a, h); return [k * a, k]; };
       const need = Math.max(...title.split(/\s+/).map((word) => width(word, T, 48)));

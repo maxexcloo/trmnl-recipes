@@ -5,13 +5,14 @@ require "/app/lib/trmnlp/screenshot"
 require "fileutils"
 require "json"
 require "yaml"
+require "zip"
 
 SIZES = [[800, 480], [960, 540], [1872, 1404]]
 OUT = "dist/gallery"
 
 rows = File.read("README.md").scan(/^\| \[(.+?)\]\((\S+\/([^\/]+)\.zip)\)\s*\| (.+?)\s*\| (.*?)\s*\|$/)
 recipes = rows.sort_by { it[2] }.map do |name, zip, slug, shows, needs|
-  settings = YAML.load_file("recipes/#{slug}/src/settings.yml")
+  settings = YAML.load(Zip::File.open("dist/#{slug}.zip") { it.read("src/settings.yml") })
   styles = settings["custom_fields"].find { it["keyname"] == "style" }["options"].map { it.first }
   { slug:, name:, about: needs.empty? ? shows : "#{shows}. Needs: #{needs}", zip:, styles: }
 end

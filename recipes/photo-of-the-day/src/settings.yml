@@ -14,22 +14,6 @@ custom_fields:
     multiple: true
     description: Tick several for a random one on each refresh.
     options:
-      - Quiet: quiet
-      - Editorial: edit
-      - Soft: soft
-      - Line: line
-      - Geometric: geo
-      - Glow: grain
-      - Dot Matrix: dot
-      - Op Art: op
-      - Ticket: ticket
-      - Route: route
-      - Blueprint: plan
-      - Ink: ink
-      - Woodcut: lino
-      - Contrast: bold
-      - Pixel: pixel
-      - Cute: cute
       - Viewfinder: viewfinder
       - Magazine Cover: magazine-cover
       - Big Picture: big-picture

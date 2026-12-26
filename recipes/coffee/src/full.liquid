@@ -33,7 +33,7 @@ window.designs = {
   // The layers of the drink as sheets of cut paper.
   "cut-paper": {
     fonts: "DM+Serif+Display",
-    draw: ({ big, sub, rows }, { W, line, shade }) => {
+    draw: ({ big, rows }, { W, line, shade }) => {
       const F = "DM Serif Display", top = rows.length > 4 ? 134 : 178, pour = layers(rows, 702 - top, rows.length > 3 ? 0.86 : 0.66);
       const edge = (i, x) => top + pour[i].y + (rows.length > 3 ? 13 : 25) * (Math.sin((x / W) * 6.6 + i * 1.9 + 2.4) + 0.4 * Math.sin((x / W) * 13 + i * 2.7));
       const paper = shade(0, 0, W, 702, (x, y) => {
@@ -85,7 +85,7 @@ window.designs = {
   // Pixel art: a steaming glass in lamplight.
   "still-life": {
     fonts: "VT323",
-    draw: ({ big, about, sub, rows }, { W, line, block, width, sprite }) => {
+    draw: ({ big, about, rows }, { W, line, block, width, sprite }) => {
       const F = "VT323", white = { fill: "#fff" }, steam = !cold(big), hash = (x, y) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
       const glass = (w, h) => ({ cx: w * 0.24, t: h * 0.33, b: h * 0.84, r: h * 0.205, table: Math.round(h * 0.77) });
       let marks = [];

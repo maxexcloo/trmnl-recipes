@@ -51,7 +51,7 @@ window.designs = {
   "ransom-note": {
     fonts: "Archivo+Black&family=Playfair+Display:wght@800&family=Alfa+Slab+One&family=Bungee&family=Special+Elite&family=Anton&family=Limelight&family=Rye&family=DM+Serif+Display",
     draw: (data, { W, line, width, grey }) => {
-      const { kick, big, rows } = data, { list, now, count } = warningsNow(data), typed = "Special Elite", paper = ["Archivo Black", "800 Playfair Display", "Alfa Slab One", "Bungee", typed, "Anton", "Limelight", "Rye", "DM Serif Display"];
+      const { kick, big } = data, { list, now, count } = warningsNow(data), typed = "Special Elite", paper = ["Archivo Black", "800 Playfair Display", "Alfa Slab One", "Bungee", typed, "Anton", "Limelight", "Rye", "DM Serif Display"];
       let k = 0;
       const cut = (s) => [...s.toUpperCase()].map((c) => [c, paper[k++ % 9]]), room = (word, z) => word.reduce((sum, [c, font]) => sum + width(c, font, z) + 16 + 4, 0);
       const paste = (words, x, y, z) => words.map((word) => { const out = word.map(([c, font], i) => { const w = width(c, font, z) + 16, dark = (x + i * 7 + z) % 3 < 1, at = x + w / 2, tilt = ((i * 37 + word.length * 5) % 9) - 4 || 3; x += w + 4; return `<g transform="translate(${at.toFixed(1)} ${y + (i % 2 ? 6 : -6)}) rotate(${tilt})"><rect x="${-w / 2 + 6}" y="${-z * 0.6 + 7}" width="${w}" height="${z * 1.16}" fill="${grey(0.7)}"/><rect x="${-w / 2}" y="${-z * 0.6}" width="${w}" height="${z * 1.16}" fill="${dark ? "#000" : "#fff"}" stroke="${dark ? "#fff" : "#000"}" stroke-width="4"/>${line(0, z * 0.34, c, w, z, font, { at: "middle", fill: dark ? "#fff" : "#000", min: 40 })}</g>`; }).join(""); x += z * 0.3; return out; }).join("");

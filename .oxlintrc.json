@@ -1,0 +1,8 @@
+{
+  "env": { "browser": true, "es2024": true },
+  "globals": { "__DATA__": "readonly" },
+  "rules": {
+    "no-undef": "error",
+    "unicorn/no-thenable": "off"
+  }
+}
